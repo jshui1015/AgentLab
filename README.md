@@ -22,6 +22,25 @@
 
 公开的 manager / agents-as-tools 与 handoff 模式仅作架构参考，不声称复刻 ChatGPT 未公开的内部实现，也不因此调用 OpenAI API。
 
+## 文件结构
+
+```text
+src/
+├── llm/              # DeepSeek / HKGAI 模型适配
+├── agents/           # Agent 角色提示词与决策循环
+├── orchestration/    # 任务图、调度与消息路由
+├── tools/            # 搜索、文件、代码与 Git 工具
+├── sandbox/          # 执行隔离与成果交接
+├── memory/           # 经验存储、检索与总结
+├── hitl/             # 人类澄清与审批
+├── evaluation/       # 任务验收与指标统计
+└── cli/              # 命令行用户交互
+tests/                # 自动化测试
+docs/                 # 项目设计与使用文档
+```
+
+`src/` 按职责划分运行时代码模块；`tests/` 存放对应测试，`docs/` 存放项目文档。随着实现推进，各模块可在对应目录下进一步组织。
+
 ## Week 1｜跑通闭环
 
 **目标：** 接收一个目标，写代码、受限执行、保存 Markdown，并自动记录结果。先建立可运行的骨架，不追求复杂协商。
