@@ -1,0 +1,57 @@
+import json
+
+from src.orchestration.models import Action
+
+
+ACTION_ARGUMENTS = {
+    "read_file": {"path"},
+    "write_file": {"path", "content"},
+    "run_python": {"path"},
+    "finish": set(),
+}
+
+
+class ActionParseError(ValueError):
+    pass
+
+
+def validate_action(action: Action) -> Action:
+    if not isinstance(action, Action):
+        raise ActionParseError("必须返回 Action")
+    if not isinstance(action.name, str) or action.name not in ACTION_ARGUMENTS:
+        raise ActionParseError("未知动作，只允许 read_file、write_file、run_python、finish")
+    if not isinstance(action.arguments, dict):
+        raise ActionParseError("arguments 必须是对象")
+    if set(action.arguments) != ACTION_ARGUMENTS[action.name]:
+        raise ActionParseError(f"{action.name} 的参数缺失或包含额外字段")
+    if not all(isinstance(value, str) for value in action.arguments.values()):
+        raise ActionParseError("所有动作参数必须是字符串")
+    if "path" in action.arguments and not action.arguments["path"].strip():
+        raise ActionParseError("path 不能为空")
+    return action
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ActionParseError(f"JSON 包含重复字段：{key}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value):
+    raise ActionParseError(f"不允许 JSON 常量：{value}")
+
+
+def parse_action(response: str) -> Action:
+    if not isinstance(response, str):
+        raise ActionParseError("模型响应必须是 JSON 文本")
+    try:
+        value = json.loads(response, object_pairs_hook=_unique_object,
+                           parse_constant=_reject_constant)
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ActionParseError("响应必须是单个 JSON 对象，不能带 Markdown 或解释文字") from exc
+    if not isinstance(value, dict) or set(value) != {"name", "arguments"}:
+        raise ActionParseError("响应必须且只能包含 name 和 arguments")
+    return validate_action(Action(value["name"], value["arguments"]))

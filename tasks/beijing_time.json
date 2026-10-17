@@ -1,0 +1,7 @@
+{
+  "name": "beijing_time",
+  "goal": "编写并通过 run_python 执行 Python 脚本，获取当前北京时间（UTC+08:00），将其写入 UTF-8 文件 beijing_time.txt。文件必须只有一行，格式为 YYYY-MM-DD HH:MM:SS+08:00，并以换行结尾。必须在脚本运行时动态获取时间，成功执行后再返回 finish。",
+  "inputs": {},
+  "outputs": ["beijing_time.txt"],
+  "validator": "beijing_time"
+}

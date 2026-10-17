@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+import json
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from src.tools.files import FileTools
+
+
+ALLOWED_VALIDATORS = {"word_count", "line_count", "normalize_spaces", "beijing_time"}
+
+
+@dataclass(frozen=True)
+class TaskDefinition:
+    name: str
+    goal: str
+    inputs: dict[str, Path]
+    outputs: tuple[str, ...]
+    validator: str
+
+
+def _safe_relative_path(value: object, field_name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field_name} 必须是非空字符串")
+    path = Path(value)
+    if path.is_absolute() or path.drive or ".." in path.parts:
+        raise ValueError(f"{field_name} 必须是安全的相对路径")
+    if path.suffix.lower() not in {".txt", ".md"}:
+        raise ValueError(f"{field_name} 只允许 .txt 或 .md")
+    return path.as_posix()
+
+
+def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
+    path = path.resolve()
+    project_root = project_root.resolve()
+    if not path.is_relative_to(project_root) or path.suffix.lower() != ".json":
+        raise ValueError("任务配置必须是项目目录内的 JSON 文件")
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"无法读取任务配置：{exc}") from exc
+    if not isinstance(raw, dict) or set(raw) != {"name", "goal", "inputs", "outputs", "validator"}:
+        raise ValueError("任务配置必须且只能包含 name、goal、inputs、outputs、validator")
+    if not isinstance(raw["name"], str) or not raw["name"].strip():
+        raise ValueError("任务 name 必须是非空字符串")
+    if not isinstance(raw["goal"], str) or not raw["goal"].strip():
+        raise ValueError("任务 goal 必须是非空字符串")
+    if not isinstance(raw["inputs"], dict):
+        raise ValueError("任务 inputs 必须是对象")
+    inputs = {}
+    for destination, source in raw["inputs"].items():
+        destination = _safe_relative_path(destination, "输入目标路径")
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError("输入源路径必须是非空字符串")
+        source_relative = Path(source)
+        if source_relative.is_absolute() or source_relative.drive or ".." in source_relative.parts:
+            raise ValueError("输入源路径必须相对任务配置目录且不能包含 ..")
+        source_path = (path.parent / source_relative).resolve()
+        if not source_path.is_relative_to(project_root) or not source_path.is_file():
+            raise ValueError(f"输入源文件不存在或越出项目目录：{source}")
+        if source_path.suffix.lower() not in {".txt", ".md"}:
+            raise ValueError("输入源文件只允许 .txt 或 .md")
+        inputs[destination] = source_path
+    if not isinstance(raw["outputs"], list) or not raw["outputs"]:
+        raise ValueError("任务 outputs 必须是非空数组")
+    outputs = tuple(_safe_relative_path(value, "输出路径") for value in raw["outputs"])
+    if len(outputs) != len(set(outputs)):
+        raise ValueError("任务 outputs 不能重复")
+    if set(inputs).intersection(outputs):
+        raise ValueError("输入文件与输出文件不能使用相同路径")
+    if raw["validator"] not in ALLOWED_VALIDATORS:
+        raise ValueError("未知 validator")
+    return TaskDefinition(raw["name"].strip(), raw["goal"].strip(), inputs,
+                          outputs, raw["validator"])
+
+
+def prepare_workspace(definition: TaskDefinition, workspace: Path) -> None:
+    files = FileTools(workspace)
+    for destination, source in definition.inputs.items():
+        target = files.resolve_path(destination)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)

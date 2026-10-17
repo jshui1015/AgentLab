@@ -1,0 +1,7 @@
+{
+  "name": "line_count",
+  "goal": "读取 input.txt，编写并通过 run_python 执行 Python 脚本，统计文本行数。将十进制行数和一个末尾换行写入 UTF-8 文件 result.txt。成功执行后再返回 finish。",
+  "inputs": {"input.txt": "fixtures/lines.txt"},
+  "outputs": ["result.txt"],
+  "validator": "line_count"
+}

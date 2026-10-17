@@ -1,5 +1,13 @@
 ﻿# AgentLab｜五周开发作战图
 
+## 已实现的开发原型
+
+目前支持 Mock Agent、离线 JSON 响应和真实 DeepSeek 三种模式。离线启动：`python src/cli/main.py --agent json-mock`；真实启动：`python src/cli/main.py --agent deepseek`（需配置本地 .env，消耗 API 额度）。运行测试：`python -m unittest discover -s tests -v`，测试不调用真实模型 API。
+
+执行流程见 [Mock Agent 说明](docs/mock-agent.md)，接口见 [模型接口说明](docs/model-interface.md)，真实调用见 [DeepSeek 使用说明](docs/deepseek.md)。以下五周计划不代表当前所有功能已完成。
+
+通用任务入口和三个示例任务见 [通用任务说明](docs/generic-tasks.md)。
+
 ## 项目目标
 
 构建一个能自主分解任务、让多个 Agent 协作、实际调用工具、在关键动作前询问人类，并从执行经验改进的后端平台。

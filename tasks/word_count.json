@@ -1,0 +1,7 @@
+{
+  "name": "word_count",
+  "goal": "读取 input.txt，编写并通过 run_python 执行 Python 脚本，统计以空白分隔的词频。将结果写入 UTF-8 Markdown 文件 result.md：第一行为 # 词频统计，第二行为空行，之后按单词字典序逐行写 - 单词: 次数，文件以换行结尾。成功执行后再返回 finish。",
+  "inputs": {"input.txt": "fixtures/word_count.txt"},
+  "outputs": ["result.md"],
+  "validator": "word_count"
+}

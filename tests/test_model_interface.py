@@ -1,0 +1,127 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+
+from src.agents.json_agent import JsonAgent
+from src.cli.main import run_demo
+from src.config import load_settings
+from src.llm.actions import ActionParseError, parse_action
+from src.llm.scripted import ScriptedClient
+from src.orchestration.models import Task, ToolResult
+
+
+class ActionParserTests(unittest.TestCase):
+    def test_valid_actions(self):
+        examples = [
+            {"name": "read_file", "arguments": {"path": "input.txt"}},
+            {"name": "write_file", "arguments": {"path": "demo.py", "content": "print('中文')"}},
+            {"name": "run_python", "arguments": {"path": "demo.py"}},
+            {"name": "finish", "arguments": {}},
+        ]
+        for value in examples:
+            with self.subTest(value=value):
+                action = parse_action(json.dumps(value, ensure_ascii=False))
+                self.assertEqual(action.name, value["name"])
+                self.assertEqual(action.arguments, value["arguments"])
+
+    def test_rejects_malformed_or_unsafe_action_shapes(self):
+        responses = [
+            "not json", '```json\n{"name":"finish","arguments":{}}\n```',
+            "[]", "null", '{"name":"finish"}',
+            '{"name":"shell","arguments":{"command":"echo no"}}',
+            '{"name":"run_python","arguments":{"path":12}}',
+            '{"name":"write_file","arguments":{"path":"demo.py"}}',
+            '{"name":"finish","arguments":{"extra":"no"}}',
+            '{"name":"finish","arguments":{},"extra":1}',
+            '{"name":"finish","arguments":[]}',
+            '{"name":[],"arguments":{}}',
+            '{"name":"run_python","arguments":{"path":" "}}',
+            '{"name":"finish","name":"run_python","arguments":{}}',
+            '{"name":"finish","arguments":{},"x":NaN}',
+            None,
+        ]
+        for response in responses:
+            with self.subTest(response=response):
+                with self.assertRaises(ActionParseError):
+                    parse_action(response)
+
+
+class JsonAgentTests(unittest.TestCase):
+    def test_corrects_one_malformed_response(self):
+        client = ScriptedClient(["bad JSON", '{"name":"finish","arguments":{}}'])
+        agent = JsonAgent(client)
+        action = agent.next_action(Task("example", Path("unused")), None)
+        self.assertEqual(action.name, "finish")
+        self.assertTrue(any("格式校验失败" in m["content"] for m in agent.history))
+
+    def test_repeated_invalid_response_fails_without_tool_execution(self):
+        client = Mock()
+        client.complete.return_value = '{"name":"shell","arguments":{}}'
+        runner = Mock()
+        with tempfile.TemporaryDirectory() as folder:
+            task = Task("example", Path(folder))
+            summary = run_demo(task, agent=JsonAgent(client), runner=runner)
+            self.assertEqual(summary["status"], "FAILED")
+            self.assertIn("格式重试次数已用完", summary["error"])
+            self.assertEqual(summary["events"], [])
+            self.assertFalse((Path(folder) / "word_count.py").exists())
+        self.assertEqual(client.complete.call_count, 2)
+        runner.run_python.assert_not_called()
+
+    def test_previous_action_and_tool_error_are_sent_to_client(self):
+        client = Mock()
+        client.complete.side_effect = [
+            '{"name":"run_python","arguments":{"path":"demo.py"}}',
+            '{"name":"write_file","arguments":{"path":"demo.py","content":"print(1)"}}',
+        ]
+        task = Task("fix script", Path("unused"))
+        agent = JsonAgent(client)
+        agent.next_action(task, None)
+        action = agent.next_action(task, ToolResult(False, error="SyntaxError"))
+        request = client.complete.call_args.args[0]
+        observation = json.loads(request[-1]["content"])
+        self.assertEqual(observation["goal"], task.goal)
+        self.assertEqual(observation["last_result"]["error"], "SyntaxError")
+        self.assertFalse(observation["last_result"]["success"])
+        self.assertTrue(any(m["role"] == "assistant" and "run_python" in m["content"]
+                            for m in request))
+        self.assertEqual(action.name, "write_file")
+
+    def test_does_not_share_history_between_tasks(self):
+        agent = JsonAgent(ScriptedClient(['{"name":"finish","arguments":{}}']))
+        agent.next_action(Task("first", Path("unused")), None)
+        with self.assertRaisesRegex(ValueError, "一个任务"):
+            agent.next_action(Task("second", Path("unused")), None)
+
+
+class ConfigTests(unittest.TestCase):
+    def test_offline_defaults_need_no_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            settings = load_settings(Path(folder), {})
+        self.assertEqual(settings.agent, "mock")
+        self.assertEqual(settings.api_key, "")
+
+    def test_environment_overrides_dotenv_and_key_is_not_in_repr(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".env").write_text(
+                '# example\nAGENTLAB_AGENT="mock"\nLLM_API_KEY=example-only-test-value\n',
+                encoding="utf-8",
+            )
+            settings = load_settings(root, {"AGENTLAB_AGENT": "json-mock"})
+        self.assertEqual(settings.agent, "json-mock")
+        self.assertEqual(settings.api_key, "example-only-test-value")
+        self.assertNotIn("example-only-test-value", repr(settings))
+
+    def test_unsupported_provider_and_mode_are_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for environment in ({"LLM_PROVIDER": "openai"}, {"AGENTLAB_AGENT": "llm"}):
+                with self.subTest(environment=environment):
+                    with self.assertRaises(ValueError):
+                        load_settings(Path(folder), environment)
+
+
+if __name__ == "__main__":
+    unittest.main()

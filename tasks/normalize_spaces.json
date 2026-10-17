@@ -1,0 +1,7 @@
+{
+  "name": "normalize_spaces",
+  "goal": "读取 input.txt，编写并通过 run_python 执行 Python 脚本。逐行去除行首行尾空白，并将每段连续空白替换为一个普通空格；保持原有行的数量和顺序。将结果写入 UTF-8 文件 result.txt，并以换行结尾。成功执行后再返回 finish。",
+  "inputs": {"input.txt": "fixtures/spaces.txt"},
+  "outputs": ["result.txt"],
+  "validator": "normalize_spaces"
+}
