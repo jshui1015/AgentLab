@@ -31,14 +31,14 @@ python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
 6. 拉取 python:3.13-slim。
 7. 配置本地 .env。
 8. 运行自动化测试。
+```powershell
 conda create -n agentlab python=3.13 -y
 conda activate agentlab
-
 git clone <仓库地址>
 cd agentlab
-
 docker pull python:3.13-slim
 python -m unittest discover -s tests -v
+```
 
 ## 硬性边界
 
