@@ -1,4 +1,4 @@
-﻿# AgentLab｜五周开发作战图
+﻿# AgentLab｜
 
 ## 当前运行入口
 
@@ -20,6 +20,25 @@ python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
 构建一个能自主分解任务、让多个 Agent 协作、实际调用工具、在关键动作前询问人类，并从执行经验改进的后端平台。
 
 本计划依据团队提供的课程要求整理。周安排、角色分工和实现策略是建议，不是老师公布的评分细则。
+
+## 最小安装清单
+每位队友需要：
+1. 安装 Git。
+2. 安装 Miniconda 或 Anaconda。
+3. 安装并启动 Docker Desktop。
+4. 创建 Python 3.13 环境。
+5. 克隆项目。
+6. 拉取 python:3.13-slim。
+7. 配置本地 .env。
+8. 运行自动化测试。
+conda create -n agentlab python=3.13 -y
+conda activate agentlab
+
+git clone <仓库地址>
+cd agentlab
+
+docker pull python:3.13-slim
+python -m unittest discover -s tests -v
 
 ## 硬性边界
 
