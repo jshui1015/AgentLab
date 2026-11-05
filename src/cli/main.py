@@ -20,6 +20,7 @@ from src.agents.mock import MockAgent
 from src.config import Settings, load_settings
 from src.llm.actions import ActionParseError, validate_action
 from src.llm.deepseek import DeepSeekClient
+from src.llm.hkgai import HKGAIClient
 from src.llm.scripted import task_client
 from src.orchestration.models import Action, Task, ToolResult
 from src.orchestration.tasks import load_task_definition, prepare_workspace
@@ -33,6 +34,12 @@ def create_agent(mode: str, settings: Settings, task_name: str = "word_count") -
         return MockAgent()
     if mode == "json-mock":
         return JsonAgent(task_client(task_name, "" if task_name == "beijing_time" else "input.txt"))
+    if mode == "hkgai":
+        if settings.provider != "hkgai":
+            raise ValueError("HKGAI 模式需要 LLM_PROVIDER=hkgai 或 AI_REVIEW_* 配置")
+        return JsonAgent(HKGAIClient(settings.api_key,
+            model=settings.model or "t2_hkgai-v3_fp8_1m_e7",
+            base_url=settings.base_url or "https://api1.hkgai.net/v1"))
     if mode != "deepseek":
         raise ValueError("未知 Agent 模式")
     if settings.provider != "deepseek":
@@ -61,7 +68,8 @@ def execute_action(action: Action, files: FileTools, runner: DockerRunner,
     return runner.run_python(files.workspace, action.arguments["path"])
 
 
-def run_demo(task: Task, agent: Agent | None = None, runner=None, max_steps: int = 6) -> dict:
+def run_demo(task: Task, agent: Agent | None = None, runner=None, max_steps: int = 6,
+             recover_tool_errors: bool = False) -> dict:
     agent = agent if agent is not None else MockAgent()
     runner = runner if runner is not None else DockerRunner()
     files = FileTools(task.workspace)
@@ -90,9 +98,12 @@ def run_demo(task: Task, agent: Agent | None = None, runner=None, max_steps: int
         print(f"[{step}] {action.name}: {'OK' if last_result.success else 'FAILED'}")
         if not last_result.success:
             error = last_result.error
+            if recover_tool_errors:
+                continue
             break
         if action.name == "finish":
             task.status = "SUCCEEDED"
+            error = ""
             break
     else:
         error = f"达到动作次数上限：{max_steps}"
@@ -115,7 +126,7 @@ def run_demo(task: Task, agent: Agent | None = None, runner=None, max_steps: int
 def main() -> int:
     parser = argparse.ArgumentParser(description="AgentLab 通用单 Agent 任务入口")
     parser.add_argument("--run-root", type=Path, default=PROJECT_ROOT / "runs")
-    parser.add_argument("--agent", choices=["mock", "json-mock", "deepseek"], default=None)
+    parser.add_argument("--agent", choices=["mock", "json-mock", "deepseek", "hkgai"], default=None)
     parser.add_argument("--task", type=Path,
                         default=PROJECT_ROOT / "tasks" / "word_count.json")
     args = parser.parse_args()
@@ -126,7 +137,9 @@ def main() -> int:
         agent = create_agent(mode, settings, definition.name)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    if mode == "deepseek":
+    if mode == "hkgai":
+        print(f"Agent 模式：hkgai（真实 API，模型：{settings.model or 't2_hkgai-v3_fp8_1m_e7'}）")
+    elif mode == "deepseek":
         print(f"Agent 模式：deepseek（真实 API，模型：{settings.model or 'deepseek-flash'}）")
     else:
         print(f"Agent 模式：{mode}（离线模拟，不调用模型 API）")

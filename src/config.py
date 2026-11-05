@@ -4,7 +4,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-CONFIG_KEYS = {"AGENTLAB_AGENT", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY"}
+CONFIG_KEYS = {"AGENTLAB_AGENT", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY",
+               "AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY"}
 
 
 @dataclass(frozen=True)
@@ -38,14 +39,21 @@ def load_settings(root: Path, environ: Mapping[str, str] | None = None) -> Setti
                 values[key] = value
     environment = os.environ if environ is None else environ
     values.update({key: environment[key] for key in CONFIG_KEYS if key in environment})
+    # Teacher-provided aliases take precedence over legacy provider settings.
+    if any(values.get(key) for key in ("AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY")):
+        values["LLM_PROVIDER"] = "hkgai"
+        for target, alias in (("LLM_BASE_URL", "AI_REVIEW_BASE_URL"),
+                              ("LLM_MODEL", "AI_REVIEW_MODEL"),
+                              ("LLM_API_KEY", "AI_REVIEW_API_KEY")):
+            values[target] = values.get(alias, "")
     settings = Settings(
         agent=values.get("AGENTLAB_AGENT", "mock"),
         provider=values.get("LLM_PROVIDER", "mock"),
         base_url=values.get("LLM_BASE_URL", ""), model=values.get("LLM_MODEL", ""),
         api_key=values.get("LLM_API_KEY", ""),
     )
-    if settings.agent not in {"mock", "json-mock", "deepseek"}:
-        raise ValueError("AGENTLAB_AGENT 只允许 mock、json-mock、deepseek")
+    if settings.agent not in {"mock", "json-mock", "deepseek", "hkgai"}:
+        raise ValueError("AGENTLAB_AGENT 只允许 mock、json-mock、deepseek、hkgai")
     if settings.provider not in {"mock", "deepseek", "hkgai"}:
         raise ValueError("LLM_PROVIDER 只允许 mock、deepseek、hkgai")
     return settings
