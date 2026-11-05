@@ -14,7 +14,7 @@ AI_REVIEW_MODEL=t2_hkgai-v3_fp8_1m_e7
 默认模式仍取决于 AGENTLAB_AGENT；显式运行：
 
 ```powershell
-python src/cli/main.py --agent hkgai --task tasks/beijing_time.json
+python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
 ```
 
 客户端使用教师指定网关的 /chat/completions、Bearer 鉴权和非流式响应。

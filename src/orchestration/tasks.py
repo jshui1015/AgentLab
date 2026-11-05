@@ -8,7 +8,7 @@ from pathlib import Path
 from src.tools.files import FileTools
 
 
-ALLOWED_VALIDATORS = {"word_count", "line_count", "normalize_spaces", "beijing_time"}
+ALLOWED_VALIDATORS = {"word_count", "line_count", "normalize_spaces", "beijing_time", "agent"}
 
 
 @dataclass(frozen=True)
@@ -20,14 +20,14 @@ class TaskDefinition:
     validator: str
 
 
-def _safe_relative_path(value: object, field_name: str) -> str:
+def _safe_relative_path(value: object, field_name: str, code=False) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{field_name} 必须是非空字符串")
     path = Path(value)
     if path.is_absolute() or path.drive or ".." in path.parts:
         raise ValueError(f"{field_name} 必须是安全的相对路径")
-    if path.suffix.lower() not in {".txt", ".md"}:
-        raise ValueError(f"{field_name} 只允许 .txt 或 .md")
+    if path.suffix.lower() not in ({".txt", ".md", ".py"} if code else {".txt", ".md"}):
+        raise ValueError(f"{field_name} 文件类型不受支持")
     return path.as_posix()
 
 
@@ -60,11 +60,11 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         if not source_path.is_relative_to(project_root) or not source_path.is_file():
             raise ValueError(f"输入源文件不存在或越出项目目录：{source}")
         if source_path.suffix.lower() not in {".txt", ".md"}:
-            raise ValueError("输入源文件只允许 .txt 或 .md")
+            raise ValueError("输入源文件文件类型不受支持")
         inputs[destination] = source_path
     if not isinstance(raw["outputs"], list) or not raw["outputs"]:
         raise ValueError("任务 outputs 必须是非空数组")
-    outputs = tuple(_safe_relative_path(value, "输出路径") for value in raw["outputs"])
+    outputs = tuple(_safe_relative_path(value, "输出路径", code=True) for value in raw["outputs"])
     if len(outputs) != len(set(outputs)):
         raise ValueError("任务 outputs 不能重复")
     if set(inputs).intersection(outputs):

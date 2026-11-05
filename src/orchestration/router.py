@@ -56,3 +56,20 @@ class MessageRouter:
     def inbox(self, actor_id: str, conversation_id: str) -> tuple[Message, ...]:
         return tuple(message for message in self.history(actor_id, conversation_id)
                      if actor_id in message.recipient_ids)
+
+    def snapshot(self):
+        from src.orchestration.models import to_record
+        return {"conversations": [to_record(c) for c in self._conversations.values()],
+                "messages": [to_record(m) for messages in self._messages.values() for m in messages]}
+
+    def restore(self, state):
+        # Validate into a temporary router before replacing current state.
+        restored = MessageRouter(self._registry)
+        for record in state["conversations"]:
+            conversation = Conversation(**{**record, "member_ids": tuple(record["member_ids"])})
+            restored.create_conversation(conversation.member_ids[0], conversation)
+        for record in state["messages"]:
+            message = Message(**{**record, "recipient_ids": tuple(record["recipient_ids"]),
+                                  "artifact_ids": tuple(record["artifact_ids"])})
+            restored.send(message.sender_id, message)
+        self._conversations, self._messages = restored._conversations, restored._messages

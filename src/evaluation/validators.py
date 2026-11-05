@@ -58,7 +58,15 @@ def _beijing_time(task: Task, files: FileTools) -> None:
         raise ValueError("输出时间与当前北京时间相差超过 120 秒")
 
 
+def _deliverables(task, files):
+    # Submission check only; final acceptance belongs to the independent Verifier.
+    for path in task.output_files:
+        if not _read_required(files, path).strip():
+            raise ValueError("交付物为空：" + path)
+
+
 VALIDATORS = {
+    "agent": _deliverables,
     "word_count": _word_count,
     "line_count": _line_count,
     "normalize_spaces": _normalize_spaces,

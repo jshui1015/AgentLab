@@ -43,3 +43,5 @@ python src/cli/main.py --agent deepseek --task tasks/beijing_time.json
 ## 增加任务
 
 增加任务时，先添加任务 JSON 和 `.txt`/`.md` 输入。如果现有验证器不适用，在 `src/evaluation/validators.py` 中实现并注册固定验证器，再把名称加入任务加载器的允许列表。Mock 模式还需要在 `src/agents/mock.py` 中添加固定脚本；真实 DeepSeek 模式无需预写脚本。
+
+新版动态任务可使用 `"validator": "agent"` 并声明 .py、.md、.txt 产物。参见 [通用 Agent 验收](agent-verification.md)。

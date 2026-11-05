@@ -1,12 +1,19 @@
 ﻿# AgentLab｜五周开发作战图
 
-## 已实现的开发原型
+## 当前运行入口
 
-目前支持 Mock Agent、离线 JSON 响应和真实 DeepSeek 三种模式。离线启动：`python src/cli/main.py --agent json-mock`；真实启动：`python src/cli/main.py --agent deepseek`（需配置本地 .env，消耗 API 额度）。运行测试：`python -m unittest discover -s tests -v`，测试不调用真实模型 API。
+课程联调统一使用 HKGAI。配置本地 .env 后，从仓库根目录运行：
 
-执行流程见 [Mock Agent 说明](docs/mock-agent.md)，接口见 [模型接口说明](docs/model-interface.md)，真实调用见 [DeepSeek 使用说明](docs/deepseek.md)。以下五周计划不代表当前所有功能已完成。
+```powershell
+python -m unittest discover -s tests -v
+python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
+```
 
-通用任务入口和三个示例任务见 [通用任务说明](docs/generic-tasks.md)。
+自动测试不调用真实模型，部分测试需要 Docker。动态入口使用真实 HKGAI 和 Docker。可离线执行 `python -m src.cli.main --agent json-mock`。
+
+动态入口支持按依赖调度、协商、主动委派、子任务产物交接、独立验收、有限返工和安全边界恢复。人类交互与审批、持久的 Agent 私有工作区、记忆和跨恢复统计仍待接入。
+
+参阅 [HKGAI 配置](docs/hkgai.md)、[动态任务图](docs/graph.md)、[岗位交接](docs/role1-handoff.md) 和 [联调接口规范](docs/AgentLab_联调接口规范_v1.md)。下文五周路线图保留为历史规划，当前分工及日期见 [四人分工认领书](docs/AgentLab_四人分工认领书.md)。
 
 ## 项目目标
 
@@ -16,7 +23,7 @@
 
 ## 硬性边界
 
-- 仅使用 DeepSeek 或 HKGAI API，不接 OpenAI / Anthropic 模型 API。
+- 课程运行统一使用 HKGAI API，不接 OpenAI / Anthropic 模型 API。
 - 文档任务只使用 Markdown / TXT；代码、配置和记忆可使用各自所需格式。
 - UI 保持简单，CLI 即可。
 - 每个 Agent 都有独立记忆、私有文件系统和受限执行环境。
@@ -253,7 +260,7 @@ Verifier 检查文件和测试证据；失败返回明确原因；限制协商�
 - [ ] 所有 Agent 独立沙箱（W3）：每个 Agent 具备私有工作区和受限执行环境；越界访问测试被拒。
 - [ ] 每个 Agent 的独立记忆（W3）：记忆按身份隔离，保存证据、经验和适用条件。
 - [ ] 可观察的经验改进（W3–4）：后续任务检索相关经验并影响行动；用实验报告实际效果。
-- [ ] 允许的模型与文件格式（ALL）：模型只使用 DeepSeek / HKGAI；文档任务限定 Markdown / TXT。
+- [ ] 允许的模型与文件格式（ALL）：课程模型统一使用 HKGAI；文档任务限定 Markdown / TXT。
 - [ ] 自动完成率与耗时（W1–4）：同时记录整体 / 子任务成功与总耗时；超时、崩溃和失败不漏算。
 - [ ] 正式评测与失败报告（W4–5）：遵守官方测试协议，保留配置、结果、失败模式和记忆变化。
 - [ ] 连续协作式开发（ALL）：每人有持续实质性代码贡献；保留真实提交记录和截图，不设伪造的最低 commit 数。

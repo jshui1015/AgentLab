@@ -1,4 +1,6 @@
-# 使用真实 DeepSeek API
+# 历史入口：DeepSeek API
+
+课程运行使用 [HKGAI](hkgai.md)。本文记录旧的单 Agent 接入。
 
 ## 配置
 
@@ -44,4 +46,4 @@ python -m unittest discover -s tests -v
 - https://api-docs.deepseek.com/
 - https://api-docs.deepseek.com/api/create-chat-completion/
 
-客户端使用 /chat/completions、JSON 输出、非流式响应和关闭思考模式。模型名由 LLM_MODEL 指定；如果服务更新，以官方文档和教师要求为准。HKGAI 尚未接入，不能只修改 provider 就调用。
+客户端使用 /chat/completions、JSON 输出、非流式响应和关闭思考模式。模型名由 LLM_MODEL 指定；如果服务更新，以官方文档和教师要求为准。HKGAI 使用独立客户端和配置。

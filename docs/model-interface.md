@@ -17,7 +17,7 @@ deepseek 是已接入的真实模型模式，需要本地有效密钥并消耗 A
 ## 调用关系与阅读顺序
 
 1. `src/agents/base.py` 定义 Agent Protocol，约定 `next_action(task, last_result) -> Action`。MockAgent 和 JsonAgent 通过相同方法满足该接口，无需强制继承。数据结构定义在 `src/orchestration/models.py`。
-2. `src/llm/client.py` 定义 ModelClient Protocol，约定 `complete(messages) -> str`。未来 DeepSeek/HKGAI 的 HTTP 适配器在这里接入。
+2. `src/llm/client.py` 定义 ModelClient Protocol，约定 `complete(messages) -> str`。DeepSeek 和 HKGAI 客户端均实现该接口。
 3. `src/llm/scripted.py` 用预设文本实现这个客户端接口，提供三条词频任务 JSON 响应。
 4. `src/agents/json_agent.py` 将任务目标、之前的动作及工具结果放入消息历史，调用客户端，并把响应交给解析器。
 5. `src/llm/actions.py` 用 json.loads 解析文本，严格检查动作名称、参数字段和类型，生成 Action。没有使用 eval。
@@ -57,4 +57,4 @@ LLM_PROVIDER 仅允许 mock、deepseek、hkgai。mock/json-mock 模式不会发�
 
 ## 真实模型接入
 
-DeepSeek 已通过 `src/llm/deepseek.py` 实现 ModelClient.complete，并把返回文本交给 JsonAgent；运行模式名称为 deepseek。教师发放 HKGAI 接口后，再按其鉴权方式和请求格式实现对应适配器，不预先假定兼容其他接口。
+DeepSeek 已通过 `src/llm/deepseek.py` 实现 ModelClient.complete，并把返回文本交给 JsonAgent；运行模式名称为 deepseek。HKGAI 已通过 src/llm/hkgai.py 接入，课程运行使用 hkgai 模式。配置见 [HKGAI](hkgai.md)。

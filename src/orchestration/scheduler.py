@@ -1,6 +1,9 @@
 """Validated dependency graph; execution handlers are runtime-owned."""
 import json
+from copy import deepcopy
+from src.orchestration.artifacts import artifact_paths
 from src.orchestration.models import SubTask, to_record
+from src.orchestration.delegation_policy import DelegationPolicy
 
 
 def parse_plan(response, task_id, registry, max_tasks=8):
@@ -12,12 +15,14 @@ def parse_plan(response, task_id, registry, max_tasks=8):
         raise ValueError("子任务数量超出预算")
     nodes, capabilities = [], {}
     for row in rows:
-        if not isinstance(row, dict) or set(row) != {"id", "goal", "capability", "dependencies", "acceptance_criteria"}:
+        required = {"id", "goal", "capability", "dependencies", "acceptance_criteria"}
+        file_fields = {"inputs", "outputs"}
+        if not isinstance(row, dict) or set(row) not in (required, required | file_fields):
             raise ValueError("子任务字段错误")
         for key in ("id", "goal", "capability"):
             if not isinstance(row[key], str) or not row[key].strip():
                 raise ValueError("子任务标识、目标和能力必须非空")
-        for key in ("dependencies", "acceptance_criteria"):
+        for key in ("dependencies", "acceptance_criteria", *sorted(file_fields & row.keys())):
             if not isinstance(row[key], list) or not all(isinstance(x, str) and x.strip() for x in row[key]):
                 raise ValueError("依赖和验收条件必须为字符串数组")
         if not row["acceptance_criteria"]:
@@ -30,7 +35,9 @@ def parse_plan(response, task_id, registry, max_tasks=8):
         capabilities[row["id"]] = row["capability"]
         nodes.append(SubTask(task_id, row["goal"], tuple(row["acceptance_criteria"]),
             id=row["id"], dependencies=tuple(row["dependencies"]),
-            assigned_agent_id=matches[0].id, max_attempts=1))
+            assigned_agent_id=matches[0].id, max_attempts=1,
+            input_files=artifact_paths(row.get("inputs", [])),
+            output_files=artifact_paths(row.get("outputs", []))))
     ids = set(capabilities)
     for node in nodes:
         if len(set(node.dependencies)) != len(node.dependencies) or any(d not in ids or d == node.id for d in node.dependencies):
@@ -45,17 +52,195 @@ def parse_plan(response, task_id, registry, max_tasks=8):
 
 
 class GraphScheduler:
-    def __init__(self, registry, handlers, max_tasks=8, negotiator=None):
+    def __init__(self, registry, handlers, max_tasks=8, negotiator=None,
+                 max_delegation_depth=2, max_delegations_per_task=2,
+                 delegation_policy=None, max_revisions=1):
+        for value in (max_tasks, max_delegation_depth, max_delegations_per_task):
+            if type(value) is not int or value < 0:
+                raise ValueError("调度预算必须为非负整数")
         self.registry, self.handlers, self.max_tasks = registry, handlers, max_tasks
         self.negotiator = negotiator
+        self.max_depth = max_delegation_depth
+        self.max_children = max_delegations_per_task
+        self.delegation_policy = delegation_policy if delegation_policy is not None else DelegationPolicy()
+        if type(max_revisions) is not int or not 0 <= max_revisions <= 3:
+            raise ValueError("max_revisions必须为0至3")
+        self.max_revisions = max_revisions
 
-    def run(self, response, task_id):
+    def run(self, response, task_id, checkpoint_store=None, resume=False, metadata=None):
         nodes = parse_plan(response, task_id, self.registry, self.max_tasks)
         # Validate all bindings before executing any side effects.
         if any(n.assigned_agent_id not in self.handlers for n in nodes):
             raise ValueError("Agent没有执行处理器")
         results, events = {}, []
         by_id = {n.id: n for n in nodes}
+        children = {}
+        history, revision_feedback = [], {}
+        revisions = 0
+        for node in nodes:
+            node.max_attempts = 1 + self.max_revisions
+        if resume:
+            from src.orchestration.checkpoints import RecoveryRequired
+            saved = checkpoint_store.load()
+            if saved["phase"] != "safe":
+                raise RecoveryRequired("上次退出发生在执行或委派处理中，需要核查，禁止自动重复执行：" + saved["phase"])
+            if saved["task_id"] != task_id or saved["plan"] != response:
+                raise ValueError("检查点与任务不匹配")
+            nodes = [SubTask(**{**r, "dependencies": tuple(r["dependencies"]),
+                     "acceptance_criteria": tuple(r["acceptance_criteria"]),
+                     "input_files": tuple(r.get("input_files", ())),
+                     "output_files": tuple(r.get("output_files", ()))}) for r in saved["nodes"]]
+            by_id = {n.id: n for n in nodes}
+            results, events, children = saved["results"], saved["events"], saved["children"]
+            history, revision_feedback, revisions = saved["history"], saved["feedback"], saved["revisions"]
+            if self.negotiator is not None and saved["negotiation"] is not None:
+                self.negotiator.restore(saved["negotiation"])
+            for node in nodes:
+                if node.status == "READY":
+                    node.status = "PENDING"
+
+        active = []
+        def save(phase="safe"):
+            if checkpoint_store is None:
+                return
+            if len(active) > 1:
+                phase = "delegation"
+            checkpoint_store.save({"task_id": task_id, "plan": response, "phase": phase,
+                "metadata": metadata or {}, "nodes": [to_record(n) for n in nodes],
+                "results": results, "events": events, "children": children,
+                "history": history, "feedback": revision_feedback, "revisions": revisions,
+                "negotiation": self.negotiator.snapshot() if self.negotiator else None})
+        if self.negotiator is not None:
+            self.negotiator.checkpoint = save
+
+        def emit(node, status, **extra):
+            node.status = status
+            events.append({"subtask_id": node.id, "status": status, **extra})
+
+        def delegate(parent, arguments):
+            # The actor and parent identity originate from the active negotiation frame.
+            sender = self.registry.get(parent.assigned_agent_id)
+            candidates = [p for p in self.registry.find(arguments["capability"])
+                          if p.id in self.handlers and self.delegation_policy.allows(
+                              sender, p, arguments["capability"])]
+            if not candidates:
+                events.append({"subtask_id": parent.id, "event_type": "delegation.denied", "status": parent.status,
+                    "actor_id": sender.id, "capability": arguments["capability"],
+                    "reason": "没有满足委派授权策略的接收Agent"})
+                return {"success": False, "error": "委派权限不足或没有获准接收Agent"}
+            if len(nodes) >= self.max_tasks:
+                return {"success": False, "error": "总子任务数量预算耗尽"}
+            if parent.delegation_depth >= self.max_depth:
+                return {"success": False, "error": "委派深度预算耗尽"}
+            if len(children.get(parent.id, [])) >= self.max_children:
+                return {"success": False, "error": "父任务委派次数预算耗尽"}
+            child = SubTask(task_id, arguments["goal"], tuple(arguments["acceptance_criteria"]),
+                assigned_agent_id=candidates[0].id, parent_subtask_id=parent.id,
+                dependencies=parent.dependencies, delegation_depth=parent.delegation_depth + 1,
+                max_attempts=1 + self.max_revisions)
+            nodes.append(child)
+            events.append({"subtask_id": parent.id, "event_type": "delegation.authorized", "status": parent.status,
+                "actor_id": sender.id, "recipient_id": child.assigned_agent_id,
+                "capability": arguments["capability"], "child_id": child.id})
+            by_id[child.id] = child
+            children.setdefault(parent.id, []).append(child.id)
+            emit(parent, "WAITING_DEPENDENCY", child_id=child.id)
+            execute(child)
+            emit(parent, "READY", resumed_from=child.id)
+            return {"subtask_id": child.id, "status": child.status, **results[child.id]}
+
+        def execute(node):
+            active.append(node.id)
+            emit(node, "READY")
+            try:
+                if node.attempt_count >= node.max_attempts:
+                    raise ValueError("节点执行次数预算耗尽")
+                for child_id in tuple(children.get(node.id, [])):
+                    if by_id[child_id].status == "PENDING":
+                        execute(by_id[child_id])
+                decision = self.negotiator(node, {d: results[d] for d in node.dependencies}) if self.negotiator else {"accepted": True}
+                if not isinstance(decision, dict) or type(decision.get("accepted")) is not bool:
+                    raise ValueError("协商结果格式错误")
+                if not decision["accepted"]:
+                    result = {"success": False, "error": decision.get("error", "任务被拒绝")}
+                else:
+                    emit(node, "RUNNING", agent_id=node.assigned_agent_id)
+                    node.attempt_count += 1
+                    # Add delegated evidence explicitly; parent is never a dependency of child.
+                    inputs = {d: results[d] for d in node.dependencies}
+                    inputs.update({c: results[c] for c in children.get(node.id, [])})
+                    if node.id in revision_feedback:
+                        inputs["__revision__"] = revision_feedback[node.id]
+                    save("handler:" + node.id)
+                    result = self.handlers[node.assigned_agent_id](node, inputs)
+                    if not isinstance(result, dict) or type(result.get("success")) is not bool:
+                        raise ValueError("执行结果必须包含布尔success")
+            except Exception as exc:
+                result = {"success": False, "error": type(exc).__name__}
+            if children.get(node.id):
+                result = {**result, "delegated_results": {c: results[c] for c in children[node.id]}}
+            results[node.id] = result
+            emit(node, "SUCCEEDED" if result["success"] else "FAILED")
+            active.pop()
+
+        def revise(verifier):
+            nonlocal revisions
+            result = results.get(verifier.id, {})
+            if (self.registry.get(verifier.assigned_agent_id).role != "verifier"
+                    or result.get("success") is not False
+                    or result.get("revision_required") is not True):
+                return
+            if revisions >= self.max_revisions:
+                events.append({"subtask_id": verifier.id, "status": "FAILED",
+                    "event_type": "revision.exhausted"})
+                return
+            # Find upstream Coder nodes; model-provided IDs cannot select arbitrary tasks.
+            upstream, pending = set(), list(verifier.dependencies)
+            while pending:
+                identity = pending.pop()
+                if identity not in upstream:
+                    upstream.add(identity)
+                    pending.extend(by_id[identity].dependencies)
+                    pending.extend(children.get(identity, []))
+            targets = {identity for identity in upstream
+                       if self.registry.get(by_id[identity].assigned_agent_id).role == "coder"}
+            if not targets:
+                return
+            affected = set(targets)
+            changed = True
+            while changed:
+                changed = False
+                for item in nodes:
+                    # A delegated child is part of its parent's execution generation.
+                    if (set(item.dependencies) & affected or item.parent_subtask_id in affected
+                            or set(children.get(item.id, [])) & affected):
+                        if item.id not in affected:
+                            affected.add(item.id)
+                            changed = True
+            if any(by_id[i].attempt_count >= by_id[i].max_attempts for i in affected):
+                events.append({"subtask_id": verifier.id, "status": "FAILED",
+                    "event_type": "revision.exhausted"})
+                return
+            revisions += 1
+            feedback = result.get("feedback") or result.get("error") or "验收失败，请修改后重新执行"
+            for item in nodes:
+                if item.id not in affected:
+                    continue
+                history.append({"subtask_id": item.id, "attempt": item.attempt_count,
+                    "revision": revisions, "status": item.status,
+                    "result": deepcopy(results.pop(item.id, None))})
+                revision_feedback[item.id] = {"revision": revisions, "feedback": feedback,
+                                              "verifier_id": verifier.id}
+                emit(item, "NEEDS_REVISION", event_type="result.invalidated", revision=revisions)
+                if self.negotiator is not None:
+                    self.negotiator.prepare_revision(item, feedback)
+                emit(item, "PENDING", revision=revisions)
+
+        if self.negotiator is not None:
+            if self.negotiator.delegate_callback is not None:
+                raise ValueError("协商器已绑定其他调度器")
+            self.negotiator.delegate_callback = delegate
+        save()
         while any(n.status == "PENDING" for n in nodes):
             for node in nodes:
                 if node.status != "PENDING":
@@ -64,27 +249,11 @@ class GraphScheduler:
                     node.status = "CANCELLED"
                     events.append({"subtask_id": node.id, "status": node.status, "reason": "依赖失败"})
                 elif all(by_id[d].status == "SUCCEEDED" for d in node.dependencies):
-                    node.status = "READY"
-                    events.append({"subtask_id": node.id, "status": "READY"})
-                    try:
-                        decision = self.negotiator(node, {d: results[d] for d in node.dependencies}) if self.negotiator else {"accepted": True}
-                        if not isinstance(decision, dict) or type(decision.get("accepted")) is not bool:
-                            raise ValueError("协商结果格式错误")
-                        if not decision["accepted"]:
-                            results[node.id] = {"success": False, "error": decision.get("error", "任务被拒绝")}
-                            node.status = "FAILED"
-                            events.append({"subtask_id": node.id, "status": "FAILED", "reason": results[node.id]["error"]})
-                            continue
-                        node.status, node.attempt_count = "RUNNING", 1
-                        events.append({"subtask_id": node.id, "status": "RUNNING", "agent_id": node.assigned_agent_id})
-                        result = self.handlers[node.assigned_agent_id](node, {d: results[d] for d in node.dependencies})
-                        if not isinstance(result, dict) or type(result.get("success")) is not bool:
-                            raise ValueError("执行结果必须包含布尔success")
-                    except Exception as exc:
-                        # Keep independent branches runnable after a handler crash.
-                        result = {"success": False, "error": type(exc).__name__}
-                    results[node.id] = result
-                    node.status = "SUCCEEDED" if result["success"] else "FAILED"
-                    events.append({"subtask_id": node.id, "status": node.status})
+                    execute(node)
+                    revise(node)
+                save()
+        if self.negotiator is not None:
+            self.negotiator.delegate_callback = None
         return {"task_id": task_id, "status": "SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED",
-                "subtasks": [to_record(n) for n in nodes], "results": results, "events": events}
+                "subtasks": [to_record(n) for n in nodes], "results": results, "events": events,
+                "revision_count": revisions, "invalidated_results": history}

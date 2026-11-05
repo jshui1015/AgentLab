@@ -21,6 +21,7 @@ class TaskStatus(str, Enum):
     RUNNING = "RUNNING"
     WAITING_HUMAN = "WAITING_HUMAN"
     WAITING_APPROVAL = "WAITING_APPROVAL"
+    WAITING_DEPENDENCY = "WAITING_DEPENDENCY"
     NEEDS_REVISION = "NEEDS_REVISION"
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
@@ -77,6 +78,8 @@ class SubTask:
     attempt_count: int = 0
     max_attempts: int = 2
     delegation_depth: int = 0
+    input_files: tuple[str, ...] = ()
+    output_files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

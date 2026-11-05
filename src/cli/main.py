@@ -69,7 +69,7 @@ def execute_action(action: Action, files: FileTools, runner: DockerRunner,
 
 
 def run_demo(task: Task, agent: Agent | None = None, runner=None, max_steps: int = 6,
-             recover_tool_errors: bool = False) -> dict:
+             recover_tool_errors: bool = False, require_python: bool = True) -> dict:
     agent = agent if agent is not None else MockAgent()
     runner = runner if runner is not None else DockerRunner()
     files = FileTools(task.workspace)
@@ -84,7 +84,7 @@ def run_demo(task: Task, agent: Agent | None = None, runner=None, max_steps: int
             action = agent.next_action(task, last_result)
             if not isinstance(action, Action):
                 raise ValueError("Agent 必须返回 Action")
-            if action.name == "finish" and not any(
+            if action.name == "finish" and require_python and not any(
                 event["action"] == "run_python" and event["result"]["success"]
                 for event in events
             ):

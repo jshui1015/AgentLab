@@ -1,0 +1,112 @@
+import json
+import unittest
+from collections import Counter
+from src.orchestration.models import AgentProfile, Conversation
+from src.orchestration.registry import AgentRegistry
+from src.orchestration.router import MessageRouter
+from src.orchestration.negotiation import Negotiator
+from src.orchestration.scheduler import GraphScheduler
+from src.llm.scripted import ScriptedClient
+
+
+def row(identity, role, dependencies=()):
+    return {"id": identity, "goal": identity, "capability": role,
+            "dependencies": list(dependencies), "acceptance_criteria": ["done"]}
+
+
+class GraphRevisionTests(unittest.TestCase):
+    def setup_graph(self):
+        registry = AgentRegistry()
+        for role in ("coder", "researcher", "verifier", "supervisor"):
+            registry.register(AgentProfile(role, role, (role,), ("delegate_task",)))
+        return registry
+
+    def test_rework_invalidates_downstream_and_keeps_independent_results(self):
+        registry = self.setup_graph()
+        calls, feedbacks = Counter(), []
+        def handler(node, inputs):
+            calls[node.id] += 1
+            if node.id == "code":
+                if calls[node.id] == 2:
+                    feedbacks.append(inputs["__revision__"]["feedback"])
+                return {"success": True, "version": calls[node.id]}
+            if node.id == "derived":
+                return {"success": True, "version": inputs["code"]["version"]}
+            if node.id == "review":
+                self.assertEqual(inputs["derived"]["version"], calls[node.id])
+                return {"success": calls[node.id] == 2, "revision_required": calls[node.id] == 1,
+                        "feedback": "修正内容"}
+            return {"success": True}
+        plan = json.dumps({"subtasks": [row("prep", "researcher"), row("code", "coder", ("prep",)),
+            row("derived", "researcher", ("code",)), row("independent", "researcher"),
+            row("review", "verifier", ("derived",))]})
+        result = GraphScheduler(registry, {r: handler for r in ("coder", "researcher", "verifier")}).run(plan, "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(calls, {"prep": 1, "code": 2, "derived": 2, "independent": 1, "review": 2})
+        self.assertEqual(feedbacks, ["修正内容"])
+        self.assertEqual({x["subtask_id"] for x in result["invalidated_results"]}, {"code", "derived", "review"})
+        self.assertEqual(result["results"]["code"]["version"], 2)
+
+    def test_repeated_failure_stops_at_budget(self):
+        registry = self.setup_graph()
+        counts = Counter()
+        def handler(node, inputs):
+            counts[node.id] += 1
+            return {"success": node.id != "v", "revision_required": node.id == "v", "feedback": "bad"}
+        plan = json.dumps({"subtasks": [row("c", "coder"), row("v", "verifier", ("c",))]})
+        result = GraphScheduler(registry, {"coder": handler, "verifier": handler}).run(plan, "task")
+        self.assertEqual(result["status"], "FAILED")
+        self.assertEqual(counts, {"c": 2, "v": 2})
+        self.assertTrue(any(e.get("event_type") == "revision.exhausted" for e in result["events"]))
+
+    def test_api_error_and_unmarked_failure_do_not_trigger_revision(self):
+        for crash in (False, True):
+            registry = self.setup_graph()
+            counts = Counter()
+            def handler(node, inputs):
+                counts[node.id] += 1
+                if node.id == "v" and crash:
+                    raise ValueError("API")
+                return {"success": node.id != "v"}
+            result = GraphScheduler(registry, {"coder": handler, "verifier": handler}).run(
+                json.dumps({"subtasks": [row("c", "coder"), row("v", "verifier", ("c",))]}), "task")
+            self.assertEqual(result["revision_count"], 0)
+            self.assertEqual(counts["c"], 1)
+
+    def test_negotiation_reopens_and_receives_revision_feedback(self):
+        registry = self.setup_graph()
+        router = MessageRouter(registry)
+        chat = router.create_conversation("supervisor", Conversation(("supervisor", "coder", "verifier")))
+        clients = {r: ScriptedClient(['{"name":"accept_task","arguments":{}}']*2) for r in ("coder", "verifier")}
+        clients["supervisor"] = ScriptedClient([])
+        negotiator = Negotiator(router, chat.id, clients)
+        counts = Counter()
+        def handler(node, inputs):
+            counts[node.id] += 1
+            return {"success": node.id != "v" or counts[node.id] == 2,
+                    "revision_required": node.id == "v" and counts[node.id] == 1, "feedback": "fix"}
+        result = GraphScheduler(registry, {"coder": handler, "verifier": handler}, negotiator=negotiator).run(
+            json.dumps({"subtasks": [row("c", "coder"), row("v", "verifier", ("c",))]}), "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertIn("fix", json.dumps(negotiator.visible_messages("coder", "task")))
+
+    def test_delegated_child_results_are_regenerated(self):
+        registry = self.setup_graph()
+        router = MessageRouter(registry)
+        chat = router.create_conversation("supervisor", Conversation(("supervisor", "coder", "researcher", "verifier")))
+        accept = '{"name":"accept_task","arguments":{}}'
+        clients = {"coder": ScriptedClient([
+            '{"name":"delegate_task","arguments":{"goal":"analyze","capability":"researcher","acceptance_criteria":["done"]}}', accept, accept]),
+            "researcher": ScriptedClient([accept]*2), "verifier": ScriptedClient([accept]*2), "supervisor": ScriptedClient([])}
+        counts = Counter()
+        def handler(node, inputs):
+            counts[node.assigned_agent_id] += 1
+            return {"success": node.assigned_agent_id != "verifier" or counts["verifier"] == 2,
+                "revision_required": node.assigned_agent_id == "verifier" and counts["verifier"] == 1,
+                "feedback": "redo", "version": counts[node.assigned_agent_id]}
+        result = GraphScheduler(registry, {r: handler for r in ("coder", "researcher", "verifier")},
+            negotiator=Negotiator(router, chat.id, clients)).run(json.dumps({"subtasks": [
+                row("c", "coder"), row("v", "verifier", ("c",))]}), "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(len(result["subtasks"]), 3)
+        self.assertEqual(counts, {"researcher": 2, "coder": 2, "verifier": 2})

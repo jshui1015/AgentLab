@@ -1,0 +1,22 @@
+# 通用 Agent 验收
+
+动态入口 `python -m src.cli.graph` 现在使用独立 Verifier 工具循环，不再强制调用任务专用硬规则。此说明更新 role1-handoff.md 中关于动态入口验收的历史描述。
+
+Coder 的 finish 只检查声明产物存在、可读且非空，不代表最终验收通过。Verifier 独立审查原目标、交付物和依赖证据，编写测试并在 Docker 的临时产物副本上执行；只可写入/执行 verification_tests/ 下的 Python 测试，不可通过文件工具修改原始交付物。副本仅包含声明输入与输出，因此所有运行依赖必须声明为交付物。
+
+声明输出含 .py 时，必须实际执行独立测试，且最近测试成功才能通过；测试修改后必须重跑。文档任务可直接审查。有效拒绝触发现有有限返工；格式错误可在16步预算内修正，预算耗尽为执行失败，不伪装成成果验收失败。verification_events 保存工具参数、生成测试内容、真实输出与错误，写入图节点结果；临时副本执行后删除。
+
+这不能证明模型测试完整、复杂度正确或结论绝对可靠。独立固定评测仍有必要。容器内测试代码可修改临时副本，其质量由Verifier负责；原始成果不受该副本内修改影响。
+
+新增通用任务配置使用 `"validator": "agent"`，输出允许 .py/.md/.txt；无需为每个算法增加运行时验证函数。旧专用验证器保留供单Agent、固定team入口及历史集成测试使用，这些入口尚未迁移；旧六类集成报告与新版最小堆运行对应不同版本。
+
+```powershell
+conda activate agentlab
+cd D:\hkust\NLP\agentlab
+python -m unittest discover -s tests -v
+python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
+```
+
+堆任务要求 MinHeap(iterable=())、push/pop/peek/len、重复值/负数和空堆异常，交付 heap.py、test_heap.py、README.md。真实运行会调用HKGAI并消耗额度。
+
+子任务版已有 94 项回归测试通过。真实 HKGAI 最小堆运行 `bb28c0fc7fa447ed9ba0fc147dd81cab` 的 5 个节点全部成功，三个 Coder 分别交付实现、测试和文档。最终 Verifier 通过 7 项测试及补充边界检查。该次未触发返工。

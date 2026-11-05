@@ -35,4 +35,4 @@ test_smoke.py 在临时目录中启动真实 Docker 容器，检查报告和三�
 
 ## 下一次替换的位置
 
-真实 DeepSeek 已通过 JsonAgent 和 DeepSeekClient 接入，见 [DeepSeek 使用说明](deepseek.md)。HKGAI 适配仍待实现。先继续使用同一个词频验收用例；支持任意目标时，再将固定的验收逻辑提取为按任务选择的验证器。
+真实 DeepSeek 已通过 JsonAgent 和 DeepSeekClient 接入，见 [DeepSeek 使用说明](deepseek.md)。课程真实运行使用 [HKGAI](hkgai.md)。先继续使用同一个词频验收用例；支持任意目标时，再将固定的验收逻辑提取为按任务选择的验证器。

@@ -1,13 +1,11 @@
-# 动态任务图 v1
+# 动态任务图
 
-运行：`python -m src.cli.graph --task tasks/word_count.json`。仅使用HKGAI，读取现有.env，运行会消耗模型额度并调用Docker。
+运行 `python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1`。使用 HKGAI、Docker 和本地 .env。
 
-Supervisor返回可变长度subtasks数组（最多8项），字段为id、goal、capability、dependencies、acceptance_criteria。所需能力由注册表映射到Agent，不接受模型指定执行器或代码路径。运行前检查完整图，拒绝重复ID、缺失或重复依赖、自依赖、循环、未知能力和超预算计划。
+Supervisor 生成最多 8 个节点。每项声明 id、goal、capability、dependencies、inputs、outputs 和 acceptance_criteria。新计划要求至少一个 Coder 和唯一最终 Verifier。每个输出有唯一 Coder 生产者。文件输入来自原始任务或直接依赖的有效产物，最终 Verifier 直接依赖所有最终产物的生产节点，并覆盖图中的其他节点。计划校验通过后才执行。
 
-调度器按依赖选择READY任务，逐个执行；依赖失败会取消下游，但独立分支仍继续。每个处理器只收到直接依赖的结果。状态事件、每项结果及整体耗时写入graph.json。最终Verifier必须汇聚所有节点，并同时通过规则验收；非法图在执行任何节点前拒绝。
+节点按依赖顺序协商和执行。Coder 使用独立临时目录，只交付本节点输出。节点通过局部验收后，产物写入可检查点保存的结果，下游据此获取输入。最终 Verifier 汇总验收，通过后发布交付物。Researcher 分析已提供的输入。
 
-Researcher当前只能分析给定文本，没有联网搜索；Coder执行完整原任务并生成产物；Verifier只读声明的输出。每个Coder子任务新建模型上下文。动态入口每节点执行一次，Coder内部最多6个动作可修复工具错误；暂未把原team入口的Verifier反馈返工迁移到任务图（需定义下游失效和重执行规则）。原team入口继续支持两轮返工。
+失败会取消依赖它的下游节点，独立分支继续。最终验收明确失败可触发有限返工，受影响的结果失效。运行目录保留 graph.json 和 checkpoint.sqlite，可用 `--resume <运行ID>` 从安全边界继续。
 
-此版本为顺序DAG调度，不提供并发、任意模型消息动作、主动委派、协商或每Agent沙箱。CLI通过受控直接依赖结果交接上下文，尚未接入MessageRouter事件；消息路由模块保持独立可用。验收条件供模型使用，硬性成功仍由既有注册验证器保证。
-
-测试：`python -m unittest discover -s tests -p test_scheduler.py -v`，离线、不调用Docker或模型。
+参考 [协商](negotiation.md)、[委派](delegation.md)、[验收](agent-verification.md)、[返工](graph-revision.md) 和 [恢复](checkpoints.md)。[联调接口规范](AgentLab_联调接口规范_v1.md) 定义后续人工审批、权限、记忆和指标的接入约定。

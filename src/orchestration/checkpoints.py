@@ -1,0 +1,62 @@
+"""Atomic JSON checkpoints in SQLite; no credentials or executable deserialization."""
+import json
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+
+
+class RecoveryRequired(ValueError):
+    pass
+
+
+class CheckpointStore:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS checkpoints (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)")
+
+    @contextmanager
+    def connect(self):
+        connection = sqlite3.connect(self.path)
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    def save(self, payload):
+        encoded = json.dumps({"version": 1, **payload}, ensure_ascii=False, allow_nan=False)
+        with self.connect() as db:
+            db.execute("INSERT OR REPLACE INTO checkpoints VALUES (1, ?)", (encoded,))
+
+    def load(self):
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM checkpoints WHERE id=1").fetchone()
+        if not row:
+            raise ValueError("检查点尚未创建")
+        data = json.loads(row[0])
+        if data.get("version") != 1:
+            raise ValueError("不支持的检查点版本")
+        return data
+
+    @contextmanager
+    def lease(self):
+        # OS releases the advisory lock even when the process exits unexpectedly.
+        import msvcrt
+        lock_path = self.path.with_suffix(".lock")
+        with lock_path.open("a+b") as stream:
+            stream.seek(0, 2)
+            if stream.tell() == 0:
+                stream.write(b"0")
+                stream.flush()
+            stream.seek(0)
+            try:
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError:
+                raise ValueError("该任务已由另一个进程运行") from None
+            try:
+                yield
+            finally:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
