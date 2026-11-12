@@ -14,7 +14,7 @@ AI_REVIEW_MODEL=t2_hkgai-v3_fp8_1m_e7
 默认模式仍取决于 AGENTLAB_AGENT；显式运行：
 
 ```powershell
-python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
+python -m src.cli.app run --task tasks/python_heap.json --max-revisions 1
 ```
 
 客户端使用教师指定网关的 /chat/completions、Bearer 鉴权和非流式响应。
@@ -23,3 +23,7 @@ python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
 参考：https://hkgai-studio.prod.hkchat.app/en/docs/modelhub
 
 HTTP 错误不输出原始响应和密钥。离线测试不会验证账户权限或真实模型可用性。
+
+客户端默认响应预算为 8192 tokens、单次请求超时 90 秒，以容纳代码和测试生成；可通过 `HKGAIClient(max_tokens=..., timeout=...)` 调整。被截断的响应仍会拒绝执行，网络错误不会自动重试。
+
+统一 CLI 的真实调用、Docker 执行和失败记录见 [真实验证记录](hkgai-cli-validation.md)。

@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -82,6 +83,19 @@ class RuntimeTests(unittest.TestCase):
         command = run.call_args_list[0].args[0]
         name = command[command.index("--name") + 1]
         self.assertEqual(run.call_args_list[1].args[0], ["docker", "rm", "--force", name])
+
+    @unittest.skipUnless(os.name == "posix", "POSIX user mapping")
+    def test_container_matches_host_user_without_relaxing_isolation(self):
+        self.files.write_file("example.py", "print('ok')\n")
+        with patch("src.sandbox.runner.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, "ok", "")
+            result = DockerRunner().run_python(self.workspace, "example.py")
+        self.assertTrue(result.success)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
+        self.assertEqual(command[command.index("--cap-drop") + 1], "ALL")
+        self.assertEqual(command[command.index("--network") + 1], "none")
+        self.assertIn("--read-only", command)
 
     def test_nonzero_script_exit_is_failure(self):
         self.files.write_file("bad.py", "raise RuntimeError('broken')\n")

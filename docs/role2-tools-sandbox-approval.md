@@ -46,6 +46,8 @@ python scripts\role2_contract_demo.py C:\path\to\role2-contract-demo.json
 
 ## 3. 岗位 1 调用接口
 
+统一 CLI 已接入人工请求查询和决定保存，采用每运行 `runs/<运行ID>/approval.sqlite`。下方 `runs/approval.sqlite` 为历史共享库示例，后续联调请使用 `application.human_requests.approval_database_path(run_id)`；详见 [人工请求 CLI](human-requests.md)。Graph 暂停与动作级恢复仍待接入。
+
 ```python
 from src.hitl.service import ExecutionContext, HumanApprovalService
 from src.hitl.store import ApprovalStore

@@ -1,0 +1,60 @@
+# 统一 CLI
+
+从项目根目录运行，无需新增 Python 依赖。统一入口调用 `src.application` 的运行、聊天和人工请求接口，参数解析和终端展示分别放在 `src/cli/runs.py`、`src/cli/formatting.py`。
+
+```bash
+# 真实 HKGAI / Docker，消耗 API 额度；同步运行到完成或退出
+python -m src.cli.app run --task tasks/python_heap.json --max-revisions 1
+
+# 将占位符替换成返回的 32 位小写十六进制运行 ID
+python -m src.cli.app status --run-id <运行ID>
+python -m src.cli.app metrics --run-id <运行ID>
+python -m src.cli.app resume --run-id <运行ID>
+```
+
+`run` 省略 `--task` 时默认使用 `tasks/word_count.json`，返工预算默认 1。也可使用 `python -m src.cli`。`python -m src.cli.graph --task ...` 和 `--resume ...` 保持可用。
+
+## 状态
+
+`status` 显示整体状态、检查点阶段、是否允许恢复，以及各子任务的 ID、角色身份、状态、累计执行次数、声明输入和输出。当前内置角色身份为 researcher、coder、verifier。
+
+不安全现场显示阶段（例如 `handler:<子任务ID>`）和人工核查提示；恢复会拒绝自动重放。整体错误和当前失败节点的错误摘要会展示，不输出私聊正文或完整审计记录。
+
+状态只是最后保存的快照，不代表进程仍在运行。“允许恢复”表示检查点处于安全边界；实际恢复仍检查写锁等条件。
+
+缺少检查点但存在有效 `graph.json` 时仍可查询；此时明确显示不能恢复。没有任何快照、文件损坏或运行 ID 非法时，输出错误并返回非零退出码，不创建新运行目录或数据库。
+
+## 指标
+
+`metrics` 显示：
+
+- 节点总数和成功、失败、取消、等待节点数。
+- 子任务完成率由应用层计算：成功节点数 / 终态节点数。终态包括 `SUCCEEDED`、`FAILED`、`CANCELLED`；等待、运行中和尚未就绪的节点不进入分母，没有终态节点时显示 `N/A`。委派节点按相同状态规则计数。
+- 所有节点累计执行次数和整张图返工次数。
+- 匹配当前快照的单次进程耗时；未采集或报告过期时显示 `N/A`。
+- 跨恢复累计耗时目前显示 `N/A`。
+
+等待节点按 `WAITING_*` 统计，包含等待人类、审批和依赖，不包含尚未就绪的 `PENDING` 节点。执行次数统计进入节点处理器的次数，不是工具调用次数。
+
+`status`、`metrics` 不读取模型配置、不调用 HKGAI、不修改运行目录。
+
+## 退出码
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 查询成功；或运行/恢复返回 SUCCEEDED、WAITING_APPROVAL、WAITING_HUMAN |
+| 1 | 任务运行失败、取消或返回其他非正常完成/暂停状态 |
+| 2 | 参数或应用异常，例如缺少 `--run-id`、运行不存在、检查点损坏或不安全恢复 |
+| 130 | 用户中断 |
+
+成功查询到失败任务时，查询命令仍返回 0；任务失败状态在输出中展示。
+
+## 当前范围
+
+本版提供运行、状态、指标、安全恢复、聊天和人工请求命令。`requests / answer / approve / reject` 已接入岗位 2 服务，仅查询或保存决定；Graph 审批暂停与动作级恢复仍待接入。详见 [人工请求说明](human-requests.md)。
+
+测试：`python -m unittest tests.test_cli_app -v`；持久化快照与异常验收：`python -m unittest discover -s tests -p test_cli.py -v`。测试使用临时 SQLite 和图报告，覆盖正常输出、错误路径、只读查询、命令分派和旧入口兼容，不调用真实模型。
+
+## 自由对话
+
+`python -m src.cli.app chat` 启动连续 HKGAI 对话，可通过 `--session-id` 继续历史会话，并在聊天中显式使用 `/run` 调用现有任务。详细命令与边界见 [聊天说明](chat.md)。

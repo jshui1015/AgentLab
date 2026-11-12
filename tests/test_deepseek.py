@@ -101,7 +101,7 @@ class DeepSeekTests(unittest.TestCase):
                     client.complete([])
 
     def test_offline_modes_do_not_construct_http_client(self):
-        with patch("src.cli.main.DeepSeekClient") as client:
+        with patch("src.orchestration.runtime.DeepSeekClient") as client:
             create_agent("mock", Settings())
             create_agent("json-mock", Settings())
         client.assert_not_called()
