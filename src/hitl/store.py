@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import shutil
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -20,19 +22,71 @@ EXECUTION_COLUMNS = (
 class ApprovalStore:
     """SQLite persistence for human requests and tool execution records."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, read_only=False, initialize=True):
         self.path = Path(path).resolve()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._initialize()
+        self.read_only = read_only
+        self.initialize = initialize
+        if read_only or not initialize:
+            if not self.path.is_file():
+                raise FileNotFoundError("找不到审批数据库")
+        else:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._initialize()
+
+    def _signature(self):
+        def signature(path):
+            try:
+                info = path.stat()
+                return (info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+            except FileNotFoundError:
+                return None
+        return (signature(self.path), signature(Path(str(self.path) + "-wal")))
+
+    @contextmanager
+    def _snapshot(self):
+        # A normal SQLite ro connection can create WAL/SHM files in the source
+        # directory. Copy a stable DB+WAL pair and rebuild the index only in /tmp.
+        with tempfile.TemporaryDirectory(prefix="agentlab-approval-query-") as folder:
+            target = Path(folder) / "approval.sqlite"
+            wal = Path(str(self.path) + "-wal")
+            target_wal = Path(str(target) + "-wal")
+            for _ in range(3):
+                before = self._signature()
+                if before[0] is None:
+                    raise FileNotFoundError("找不到审批数据库")
+                try:
+                    shutil.copyfile(self.path, target)
+                    if before[1] is not None:
+                        shutil.copyfile(wal, target_wal)
+                    else:
+                        target_wal.unlink(missing_ok=True)
+                except FileNotFoundError:
+                    continue  # A checkpoint may have removed WAL while copying.
+                if before == self._signature():
+                    yield target
+                    return
+            raise ValueError("审批记录正在变化，无法取得一致快照，请重试")
 
     @contextmanager
     def _connect(self):
-        connection = sqlite3.connect(self.path, timeout=30)
-        connection.row_factory = sqlite3.Row
-        try:
-            yield connection
-        finally:
-            connection.close()
+        if self.read_only:
+            with self._snapshot() as path:
+                connection = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=30)
+                connection.row_factory = sqlite3.Row
+                try:
+                    yield connection
+                finally:
+                    connection.close()
+        else:
+            # initialize=False opens an existing database without changing its
+            # schema or journal mode, and never silently creates a missing DB.
+            connection = (sqlite3.connect(self.path, timeout=30) if self.initialize else
+                          sqlite3.connect(self.path.as_uri() + "?mode=rw", uri=True, timeout=30))
+            connection.row_factory = sqlite3.Row
+            try:
+                yield connection
+            finally:
+                connection.close()
 
     def _initialize(self):
         with self._connect() as db:

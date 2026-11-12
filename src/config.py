@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 CONFIG_KEYS = {"AGENTLAB_AGENT", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY",
-               "AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY"}
+               "AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY", "AGENTLAB_GIT_REMOTE", "AGENTLAB_WEB_ALLOW_FAKE_IP"}
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,8 @@ class Settings:
     base_url: str = ""
     model: str = ""
     api_key: str = field(default="", repr=False)
+    git_remote: str = ""
+    web_allow_fake_ip: bool = False
 
 
 def load_settings(root: Path, environ: Mapping[str, str] | None = None) -> Settings:
@@ -51,6 +53,8 @@ def load_settings(root: Path, environ: Mapping[str, str] | None = None) -> Setti
         provider=values.get("LLM_PROVIDER", "mock"),
         base_url=values.get("LLM_BASE_URL", ""), model=values.get("LLM_MODEL", ""),
         api_key=values.get("LLM_API_KEY", ""),
+        git_remote=values.get("AGENTLAB_GIT_REMOTE", ""),
+        web_allow_fake_ip=values.get("AGENTLAB_WEB_ALLOW_FAKE_IP", "0") == "1",
     )
     if settings.agent not in {"mock", "json-mock", "deepseek", "hkgai"}:
         raise ValueError("AGENTLAB_AGENT 只允许 mock、json-mock、deepseek、hkgai")

@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 
 from src.application.runs import PROJECT_ROOT, resume_run, start_run
+from src.cli.runs import result_exit_code
 
 
 def main():
@@ -26,7 +27,7 @@ def main():
     print(f"任务状态：{result['status']}；输出：{result['workspace']}")
     if result.get("error"):
         print(result["error"])
-    return 0 if result["status"] == "SUCCEEDED" else 1
+    return result_exit_code(result["status"])
 
 
 if __name__ == "__main__":

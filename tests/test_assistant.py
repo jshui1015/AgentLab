@@ -197,7 +197,7 @@ class AssistantTests(unittest.TestCase):
             return {"status": "SUCCEEDED"}
         with patch.object(runs, "load_settings", return_value=object()), \
              patch.object(runs, "create_agent", side_effect=lambda *args: agents.pop(0)), \
-             patch.object(runs, "run_demo", side_effect=execute), \
+             patch.object(runs, "run_tool_loop", side_effect=execute), \
              patch.object(runs, "verify_with_agent", return_value={"success": True}):
             answer = self.session.reply("请生成hello文档并实际保存")
         self.assertIn("SUCCEEDED", answer)

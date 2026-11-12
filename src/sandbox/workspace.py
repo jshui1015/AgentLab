@@ -72,13 +72,18 @@ class WorkspaceManager:
         subtask_id: str | None,
         attempt: int,
         actor_id: str,
+        *,
+        directory_id: str | None = None,
     ) -> WorkspacePaths:
         task = _safe_component(task_id, "task_id")
-        subtask = _safe_component(subtask_id or "task", "subtask_id")
+        subtask = subtask_id or "task"
+        if not isinstance(subtask, str) or not subtask.strip():
+            raise ValueError("subtask_id 必须是非空字符串")
+        component = _safe_component(directory_id if directory_id is not None else subtask, "subtask_id")
         actor = _safe_component(actor_id, "actor_id")
         if type(attempt) is not int or attempt < 1 or attempt > 1000:
             raise ValueError("attempt 必须是 1 到 1000 之间的整数")
-        root = self.root / task / subtask / f"attempt_{attempt}" / actor
+        root = self.root / task / component / f"attempt_{attempt}" / actor
         work = root / "work"
         inputs = work / "inputs"
         published = root / "published"

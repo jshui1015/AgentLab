@@ -24,6 +24,12 @@ class MessageRouter:
         self._messages[snapshot.id] = []
         return snapshot
 
+    def conversations(self, actor_id: str) -> tuple[Conversation, ...]:
+        if not self._registry.contains(actor_id):
+            raise ValueError("身份未注册")
+        return tuple(conversation for conversation in self._conversations.values()
+                     if actor_id in conversation.member_ids)
+
     def _conversation_for(self, actor_id, conversation_id):
         conversation = self._conversations.get(conversation_id)
         if conversation is None or actor_id not in conversation.member_ids:

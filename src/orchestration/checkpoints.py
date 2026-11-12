@@ -1,6 +1,7 @@
 """Atomic JSON checkpoints in SQLite; no credentials or executable deserialization."""
 import json
 import sqlite3
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -10,15 +11,21 @@ class RecoveryRequired(ValueError):
 
 
 class CheckpointStore:
-    def __init__(self, path):
+    def __init__(self, path, *, initialize=True):
         self.path = Path(path)
+        self.initialize = initialize
+        if not initialize:
+            if not self.path.is_file():
+                raise FileNotFoundError("找不到该运行的检查点")
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS checkpoints (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)")
 
     @contextmanager
     def connect(self):
-        connection = sqlite3.connect(self.path)
+        connection = (sqlite3.connect(self.path) if self.initialize else
+                      sqlite3.connect(self.path.resolve().as_uri() + "?mode=rw", uri=True))
         try:
             with connection:
                 yield connection
@@ -43,7 +50,6 @@ class CheckpointStore:
     @contextmanager
     def lease(self):
         # OS releases the advisory lock even when the process exits unexpectedly.
-        import msvcrt
         lock_path = self.path.with_suffix(".lock")
         with lock_path.open("a+b") as stream:
             stream.seek(0, 2)
@@ -52,11 +58,19 @@ class CheckpointStore:
                 stream.flush()
             stream.seek(0)
             try:
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
                 raise ValueError("该任务已由另一个进程运行") from None
             try:
                 yield
             finally:
                 stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                if os.name == "nt":
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_UN)

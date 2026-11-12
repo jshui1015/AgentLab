@@ -10,6 +10,6 @@
 
 当前为保守策略：多个上游Coder全部重跑，未做精确归因。委派子节点在父节点执行前重新生成；不重复创建已有子节点，但模型仍可在剩余全局预算内新建委派。候选任务列表和权限、深度限制保持有效。
 
-验收未通过且预算耗尽时FAILED，events记录revision.exhausted。graph.json包含revision_count、invalidated_results及每节点累计attempt_count。新版子任务工作区为临时目录，各轮执行结果可在 graph.json 当前结果与失效历史中查看。
+验收未通过且预算耗尽时FAILED，events记录revision.exhausted。graph.json包含revision_count、invalidated_results及每节点累计attempt_count。新版 Coder 子任务工作区为按 attempt 分配的持久目录，各轮执行结果可在 graph.json 当前结果与失效历史中查看。
 
 新版图按各节点的输入、输出和验收条件执行。下游从当前依赖结果取得产物，缺失即报错。旧产物结果只供审计。进程退出后的恢复边界见 [检查点](checkpoints.md)。

@@ -58,6 +58,8 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16):
                     return {"success": passed, "revision_required": not passed,
                             "feedback": args["feedback"], "verification_events": events}
                 action = parse_action(raw)
+                if action.name not in {"read_file", "write_file", "run_python"}:
+                    raise ValueError("Verifier 不允许使用该工具")
                 path = action.arguments.get("path", "")
                 if action.name == "read_file":
                     if path not in task.input_files + task.output_files:

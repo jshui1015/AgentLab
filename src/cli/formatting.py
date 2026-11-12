@@ -46,6 +46,8 @@ def show_run_result(result):
     print(f"输出目录：{_text(result['workspace'])}")
     if result.get("error"):
         show_error(result["error"])
+    if result["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
+        print(f"查看人工请求：python -m src.cli.app requests --run-id {result['run_id']}")
     print(f"查看状态：python -m src.cli.app status --run-id {result['run_id']}")
 
 
@@ -139,3 +141,42 @@ def print_request_decision(run_id, record):
     print("决定已保存，本命令未执行工具，也未自动恢复任务。")
     print(f"继续前先检查状态：python -m src.cli.app status --run-id {_text(run_id)}")
     print(f"从支持的安全边界恢复：python -m src.cli.app resume --run-id {_text(run_id)}")
+
+
+def print_conversations(records):
+    if not records:
+        print("当前没有可访问的会话")
+        return
+    print(_table(["会话 ID", "类型", "成员"], [
+        [record["id"], record["kind"], ", ".join(record["member_ids"])] for record in records]))
+
+
+def print_run_messages(records):
+    if not records:
+        print("当前没有可见消息")
+        return
+    for message in records:
+        print(f"[{_text(message['created_at'])}] {_text(message['sender_id'])} → {_text(', '.join(message['recipient_ids']))}")
+        print_chat_message("正文", message["content"])
+        print()
+
+
+def print_message_sent(message):
+    print(f"消息已保存并投递：{_text(message['id'])}")
+    print("消息不会自动启动 Agent 或重跑已完成节点；后续协商或执行时读取。")
+
+
+
+def print_research_event(event):
+    if event["phase"] == "start":
+        import json
+        print(f"[联网 {event['index']}/3] {_text(event['tool'])} "
+              f"{_text(json.dumps(event['arguments'], ensure_ascii=False))}", flush=True)
+    else:
+        result = event["result"]
+        print(f"[联网结果] {'成功' if result['success'] else '失败'}；候选来源数：{event['source_count']}；"
+              f"耗时：{format_seconds(result['elapsed'])}", flush=True)
+        if result.get("error"):
+            print(f"[联网错误] {_text(result['error'])}", flush=True)
+        if event.get("warning"):
+            print(f"[联网提示] {_text(event['warning'])}", flush=True)

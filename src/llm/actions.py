@@ -8,7 +8,16 @@ ACTION_ARGUMENTS = {
     "write_file": {"path", "content"},
     "run_python": {"path"},
     "finish": set(),
+    "update_file": {"path", "content"},
+    "delete_file": {"path"},
+    "web_search": {"query"},
+    "fetch_url": {"url"},
+    "git_commit": {"message"},
+    "git_push": set(),
 }
+
+OPTIONAL_ARGUMENTS = {"web_search": {"limit"}, "fetch_url": {"max_chars"},
+                      "git_commit": {"paths"}, "git_push": {"remote", "branch"}}
 
 
 class ActionParseError(ValueError):
@@ -19,10 +28,11 @@ def validate_action(action: Action) -> Action:
     if not isinstance(action, Action):
         raise ActionParseError("必须返回 Action")
     if not isinstance(action.name, str) or action.name not in ACTION_ARGUMENTS:
-        raise ActionParseError("未知动作，只允许 read_file、write_file、run_python、finish")
+        raise ActionParseError("未知或未启用的动作")
     if not isinstance(action.arguments, dict):
         raise ActionParseError("arguments 必须是对象")
-    if set(action.arguments) != ACTION_ARGUMENTS[action.name]:
+    keys = set(action.arguments)
+    if not ACTION_ARGUMENTS[action.name] <= keys or keys - ACTION_ARGUMENTS[action.name] - OPTIONAL_ARGUMENTS.get(action.name, set()):
         raise ActionParseError(f"{action.name} 的参数缺失或包含额外字段")
     if not all(isinstance(value, str) for value in action.arguments.values()):
         raise ActionParseError("所有动作参数必须是字符串")

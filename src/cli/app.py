@@ -4,6 +4,7 @@ import argparse
 from src.cli.runs import add_run_commands
 from src.cli.chat import add_chat_commands
 from src.cli.human_requests import add_human_request_commands
+from src.cli.messaging import add_messaging_commands
 from src.cli.formatting import show_error
 
 
@@ -13,6 +14,7 @@ def build_parser():
     add_run_commands(subparsers)
     add_chat_commands(subparsers)
     add_human_request_commands(subparsers)
+    add_messaging_commands(subparsers)
     return parser
 
 

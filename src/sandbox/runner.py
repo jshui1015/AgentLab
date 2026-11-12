@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 from time import monotonic
@@ -25,8 +26,12 @@ class DockerRunner:
             return ToolResult(False, error=str(exc), elapsed=monotonic() - started)
 
         name = "agentlab-" + uuid4().hex
+        # With all capabilities dropped, container root cannot bypass a Linux
+        # workspace's owner permissions. Match the caller rather than widening
+        # directory permissions or restoring container capabilities.
+        user = ["--user", f"{os.getuid()}:{os.getgid()}"] if os.name == "posix" else []
         command = [
-            "docker", "run", "--rm", "--name", name,
+            "docker", "run", "--rm", "--name", name, *user,
             "--network", "none", "--cpus", "1", "--memory", "256m",
             "--pids-limit", "64", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges", "--read-only",

@@ -57,8 +57,11 @@ class Negotiator:
             content, kind=kind, task_id=node.task_id, subtask_id=node.id))
 
     def visible_messages(self, actor, task_id):
-        return [to_record(m) for m in self.router.history(actor, self.conversation_id)
-                if m.task_id == task_id]
+        visible = [message for conversation in self.router.conversations(actor)
+                   for message in self.router.history(actor, conversation.id)
+                   if message.task_id == task_id]
+        visible.sort(key=lambda message: (message.created_at, message.id))
+        return [to_record(message) for message in visible]
 
     def prepare_revision(self, node, feedback):
         self.task_ids.discard(node.id)

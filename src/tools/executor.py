@@ -16,7 +16,7 @@ from src.hitl.service import (
 from src.orchestration.models import Action, ToolResult
 from src.sandbox.runner import DockerRunner
 from src.tools.files import FileTools
-from src.tools.git import GitTools
+from src.tools.git import GitTools, _safe_git_value, validate_remote_target
 from src.tools.web import WebTools
 
 
@@ -54,6 +54,8 @@ class ToolExecutor:
         web=None,
         git=None,
         allowed_tools=None,
+        read_only_paths=(),
+        bind_git_target=False,
     ):
         self.workspace = Path(workspace).resolve()
         self.human = human_service
@@ -62,8 +64,9 @@ class ToolExecutor:
         self.git = git if git is not None else GitTools(self.workspace)
         self.files = FileTools(
             self.workspace,
-            read_only_paths=(self.workspace / "inputs",),
+            read_only_paths=(self.workspace / "inputs", *read_only_paths),
         )
+        self.bind_git_target = bind_git_target
         self.allowed_tools = frozenset(
             _ACTION_ARGUMENTS if allowed_tools is None else allowed_tools
         )
@@ -74,8 +77,8 @@ class ToolExecutor:
         action: Action,
         question: str | None = None,
     ) -> dict:
-        self._validate_action(action)
-        return self.human.request_approval(context, action, question)
+        arguments = self._validate_action(action)
+        return self.human.request_approval(context, self._approval_action(action, arguments), question)
 
     def list_requests(self, task_id: str, status: str = "PENDING") -> list[dict]:
         return self.human.list_requests(task_id, status)
@@ -111,9 +114,13 @@ class ToolExecutor:
         if action.name not in self.allowed_tools:
             return self._failed(f"运行时未启用工具：{action.name}")
 
+        try:
+            approval_action = self._approval_action(action, normalized)
+        except ValueError as exc:
+            return self._failed(str(exc))
         if action.name in _SENSITIVE_ACTIONS:
             if approval_id is None:
-                request = self.human.request_approval(context, action)
+                request = self.human.request_approval(context, approval_action)
                 return ExecutionOutcome(
                     execution_id=None,
                     status="WAITING_APPROVAL",
@@ -121,7 +128,7 @@ class ToolExecutor:
                     request_id=request["id"],
                 )
             try:
-                self.human.assert_approved(context, action, approval_id)
+                self.human.assert_approved(context, approval_action, approval_id)
             except ApprovalPending:
                 return ExecutionOutcome(
                     None, "WAITING_APPROVAL",
@@ -138,12 +145,12 @@ class ToolExecutor:
 
         execution_key = None
         if action.name in _IDEMPOTENT_ACTIONS:
-            execution_key = self._execution_key(context, action, approval_id)
+            execution_key = self._execution_key(context, approval_action, approval_id)
 
         try:
             execution, created = self.human.begin_execution(
                 context,
-                action,
+                approval_action,
                 request_id=approval_id if action.name in _SENSITIVE_ACTIONS else None,
                 execution_key=execution_key,
             )
@@ -185,6 +192,20 @@ class ToolExecutor:
         return ExecutionOutcome(
             execution["id"], status, result, execution.get("request_id")
         )
+
+    def _approval_action(self, action, arguments):
+        if action.name != "git_push" or not self.bind_git_target:
+            return action
+        _safe_git_value(arguments["remote"], "remote")
+        if arguments["branch"] is not None:
+            _safe_git_value(arguments["branch"], "branch")
+        remote = self.git._run(["remote", "get-url", "--", arguments["remote"]])
+        commit = self.git._run(["rev-parse", "--verify", arguments["branch"] or "HEAD"])
+        if not remote.success or not commit.success:
+            raise ValueError("git_push 需要已配置的远端和有效提交；请先 git_commit")
+        validate_remote_target(remote.output)
+        return Action(action.name, {**action.arguments, "resolved_remote": remote.output,
+                                   "commit_sha": commit.output, "repository": str(self.workspace)})
 
     def _dispatch(self, action: Action, arguments: dict) -> ToolResult:
         if action.name == "read_file":

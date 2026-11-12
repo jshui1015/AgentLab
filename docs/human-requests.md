@@ -79,9 +79,9 @@ python -m src.cli.app status --run-id <运行ID>
 python -m src.cli.app resume --run-id <运行ID>
 ```
 
-**本次完成的是人工请求命令与服务适配，尚未接通 Graph 的审批暂停和动作级恢复。** 当前普通 Graph 运行不会自动产生这些请求；CLI 可处理工具后端按上述约定保存的真实请求。
+Graph 的 Coder 工具循环现已接入 ToolExecutor：`git_push`、`delete_file` 会生成真实请求并暂停，CLI 保存决定后可从原动作边界恢复。详见 [Graph 工具与审批主链路](graph-hitl.md)。
 
-后续需将 `ToolExecutor` 接入 Agent 循环，在 `WAITING_APPROVAL/WAITING_HUMAN` 保存请求、动作、上下文和持久工作区。恢复时使用原轮次和原审批 ID；拒绝、参数变化和 UNKNOWN 均按岗位 2 的规则处理，不得将任意 handler 中断直接标记为安全。
+恢复保持原 Agent、子任务和 attempt；参数或实际 Git 目标变化重新审批，UNKNOWN 或 handler 中断仍禁止自动重放。澄清后端和 answer 命令可用，模型主动澄清动作不在本次新增动作范围内。
 
 ## 验证
 

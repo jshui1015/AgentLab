@@ -76,3 +76,7 @@ python -m unittest discover -s tests -p test_checkpoints.py -v
 应用接口测试使用真实调度器、SQLite 和文件交接，替换模型和工具执行，无需真实 API 或 Docker。完整测试集仍含需要 Docker 的集成用例。
 
 统一命令行使用方法见 [CLI 说明](cli.md)。
+
+`start_run` 可选关键字 `on_started(run_id)` 在执行前通知调用方，用于聊天保存运行链接。Graph 的 Coder 工具和审批等待现已接入，详见 [Graph HITL](graph-hitl.md)。
+
+运行消息层通过 `get_run_workspace(run_id)` 和 `read_run_checkpoint(run_id)` 获取已校验目录及只读快照，不再访问私有目录字段。用法见 [运行消息说明](run-messaging.md)。

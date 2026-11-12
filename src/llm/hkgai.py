@@ -9,7 +9,9 @@ from src.llm.deepseek import ModelAPIError, _NoRedirect
 
 class HKGAIClient:
     def __init__(self, api_key, model="t2_hkgai-v3_fp8_1m_e7",
-                 base_url="https://api1.hkgai.net/v1", timeout=60):
+                 base_url="https://api1.hkgai.net/v1", timeout=90, max_tokens=8192):
+        if type(max_tokens) is not int or max_tokens < 1:
+            raise ValueError("max_tokens 必须为正整数")
         if not api_key.strip() or any(c.isspace() for c in api_key):
             raise ValueError("请在本地 .env 填写有效的 HKGAI API Key")
         if not model.strip():
@@ -20,12 +22,13 @@ class HKGAIClient:
             raise ValueError("HKGAI 地址必须为 https://api1.hkgai.net/v1")
         self.endpoint = base_url.rstrip("/") + "/chat/completions"
         self.model, self._api_key, self.timeout = model, api_key, timeout
+        self.max_tokens = max_tokens
         self._opener = build_opener(_NoRedirect())
 
     def complete(self, messages):
         # Avoid DeepSeek-specific thinking and optional JSON-mode parameters.
         payload = {"model": self.model, "messages": messages, "stream": False,
-                   "max_tokens": 2048, "temperature": 0.2}
+                   "max_tokens": self.max_tokens, "temperature": 0.2}
         request = Request(self.endpoint, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                           headers={"Authorization": "Bearer " + self._api_key,
                                    "Content-Type": "application/json"}, method="POST")

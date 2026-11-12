@@ -1,0 +1,97 @@
+{
+  "mode": "real HKGAI + CLI + local Git remote",
+  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "run_id": "58aa7ba9d1df4685b4cbc72ad8a2dc73",
+  "task": "tasks/generated/f4bd5694cfc04fc897d1ccdbaee34a6a.json",
+  "remote": "/mnt/d/hkust/NLP/agentlab/runs/hitl-smoke-f4bd5694cfc04fc897d1ccdbaee34a6a/remote.git",
+  "status": "SUCCEEDED",
+  "metrics_before_terminal_reexport": {
+    "run_id": "58aa7ba9d1df4685b4cbc72ad8a2dc73",
+    "status": "SUCCEEDED",
+    "node_count": 3,
+    "node_status_counts": {
+      "SUCCEEDED": 3
+    },
+    "terminal_node_count": 3,
+    "succeeded_node_count": 3,
+    "completion_rate": 1.0,
+    "execution_count": 3,
+    "node_execution_counts": {
+      "create-readme": 1,
+      "commit-and-push": 1,
+      "verify": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 58.24182059499981,
+    "cumulative_elapsed_seconds": null
+  },
+  "requests": [
+    {
+      "id": "82a54d5239e34b1e8deeb483eaf77624",
+      "subtask_id": "create-readme",
+      "agent": "coder",
+      "attempt": 1,
+      "status": "APPROVED",
+      "action_name": "git_push",
+      "action": {
+        "branch": "main",
+        "commit_sha": "e8565831b4a69765783ad4c1aafcffec79186804",
+        "remote": "origin",
+        "repository": "/mnt/d/hkust/NLP/agentlab/runs/58aa7ba9d1df4685b4cbc72ad8a2dc73/workspaces/58aa7ba9d1df4685b4cbc72ad8a2dc73/393985a638b8df1a7f34593fff4aab39af26f4fae4bba9a0f13e169c5cab0f6c/attempt_1/coder/work",
+        "resolved_remote": "/mnt/d/hkust/NLP/agentlab/runs/hitl-smoke-f4bd5694cfc04fc897d1ccdbaee34a6a/remote.git"
+      },
+      "reason": "本地隔离测试仓库，已核对远端和提交"
+    },
+    {
+      "id": "94840de42dd344879c4269f39ae310e1",
+      "subtask_id": "commit-and-push",
+      "agent": "coder",
+      "attempt": 1,
+      "status": "REJECTED",
+      "action_name": "git_push",
+      "action": {
+        "branch": "main",
+        "commit_sha": "46d46349c9c6765ecc60e05a3425b4fd10bba73b",
+        "remote": "origin",
+        "repository": "/mnt/d/hkust/NLP/agentlab/runs/58aa7ba9d1df4685b4cbc72ad8a2dc73/workspaces/58aa7ba9d1df4685b4cbc72ad8a2dc73/f0a3f6f16e9ca0f9ad42bb7ba45a33cfebf9ddfc478bb5de401b93a9466931df/attempt_1/coder/work",
+        "resolved_remote": "/mnt/d/hkust/NLP/agentlab/runs/hitl-smoke-f4bd5694cfc04fc897d1ccdbaee34a6a/remote.git"
+      },
+      "reason": "前置节点已完成提交和推送，拒绝重复推送；请记录本节点被拒绝和前置执行证据。"
+    }
+  ],
+  "push_executions": [
+    {
+      "id": "3fb8f7efb04f4ef68c3c7e720ae2a863",
+      "request_id": "82a54d5239e34b1e8deeb483eaf77624",
+      "subtask_id": "create-readme",
+      "agent_id": "coder",
+      "attempt": 1,
+      "action_name": "git_push",
+      "status": "SUCCEEDED"
+    }
+  ],
+  "remote_refs_before_repeat": [
+    "e8565831b4a69765783ad4c1aafcffec79186804 refs/heads/main"
+  ],
+  "artifacts": {
+    "README.md": "AgentLab HITL smoke test\n"
+  },
+  "terminal_resume": {
+    "push_executions_after": [
+      {
+        "id": "3fb8f7efb04f4ef68c3c7e720ae2a863",
+        "request_id": "82a54d5239e34b1e8deeb483eaf77624",
+        "subtask_id": "create-readme",
+        "agent_id": "coder",
+        "attempt": 1,
+        "action_name": "git_push",
+        "status": "SUCCEEDED"
+      }
+    ],
+    "remote_refs_after": [
+      "e8565831b4a69765783ad4c1aafcffec79186804 refs/heads/main"
+    ],
+    "same_execution_ids": true,
+    "remote_refs_unchanged": true
+  }
+}

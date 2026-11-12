@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import hashlib
 import sqlite3
 from collections import Counter
 import time
@@ -11,6 +12,12 @@ from pathlib import Path
 from uuid import uuid4
 
 from src.orchestration.runtime import create_agent, run_demo
+from src.orchestration.tool_loop import run_tool_loop, CODER_TOOLS
+from src.hitl.service import HumanApprovalService, ExecutionContext
+from src.hitl.store import ApprovalStore
+from src.tools.executor import ToolExecutor
+from src.tools.git import GitTools, validate_remote_target
+from src.sandbox.workspace import WorkspaceManager
 from src.config import load_settings
 from src.evaluation.verifier import verify_with_agent
 from src.orchestration.artifacts import collect_inputs, read_text, validate_contracts, write_text
@@ -22,6 +29,7 @@ from src.orchestration.registry import AgentRegistry
 from src.orchestration.scheduler import GraphScheduler, parse_plan
 from src.orchestration.tasks import load_task_definition, prepare_workspace
 from src.tools.files import FileTools
+from src.tools.web import WebTools
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -30,18 +38,33 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 def _execute(task, settings, store, max_revisions, saved=None):
     registry = AgentRegistry()
     for role in ("researcher", "coder", "verifier"):
-        grants = ("delegate_task",) if role in {"coder", "verifier"} else ()
+        grants = (("delegate_task", *CODER_TOOLS) if role == "coder" else
+                  ("delegate_task",) if role == "verifier" else ())
         registry.register(AgentProfile(role, role, (role,), grants))
     registry.register(AgentProfile("supervisor", "supervisor", ("supervisor",), ("delegate_task",)))
     clients = {role: create_agent("hkgai", settings).client for role in ("supervisor", "researcher", "coder", "verifier")}
+    registry.register_human("human:user")
     router = MessageRouter(registry)
-    chat = router.create_conversation("supervisor", Conversation(tuple(clients)))
-    negotiator = Negotiator(router, chat.id, clients)
+    if saved and saved.get("negotiation"):
+        # Scheduler.restore loads the exact historical conversations. Never add
+        # human membership or private conversations to old checkpoints silently.
+        conversation_id = saved["negotiation"]["conversation_id"]
+    else:
+        members = tuple(clients) if saved else ("human:user", *clients)
+        group = router.create_conversation("supervisor", Conversation(members, kind="group"))
+        conversation_id = group.id
+        if not saved:
+            for agent_id in clients:
+                router.create_conversation("human:user", Conversation(("human:user", agent_id), kind="direct"))
+    negotiator = Negotiator(router, conversation_id, clients)
+    git_remote = saved.get("metadata", {}).get("git_remote", "") if saved else getattr(settings, "git_remote", "")
+    if git_remote:
+        validate_remote_target(git_remote)
     started = time.monotonic()
     result = {"task_id": task.id, "status": "FAILED"}
     try:
         plan = saved["plan"] if saved else clients["supervisor"].complete([
-            {"role": "system", "content": '只返回JSON：{"subtasks":[{"id":"唯一ID","goal":"局部目标","capability":"researcher或coder或verifier","dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["可检查条件"]}]}。最多8项。每项必须有inputs/outputs文件路径数组。每个Coder仅完成自己负责的局部工作，至少一个独占产物，所有总任务产物必须有且只有一个生产者。按需拆分实现、测试和文档，避免重复工作。inputs只能引用总任务输入或直接依赖的产物，读取产物必须显式依赖生产节点。Researcher只分析，不生成文件。唯一最终Verifier的dependencies必须逐一列出全部其他节点ID（包括Researcher和独立分支，不得遗漏），inputs包含所有最终交付物。Verifier的outputs为空。文件使用相对路径。'},
+            {"role": "system", "content": '只返回JSON：{"subtasks":[{"id":"唯一ID","goal":"局部目标","capability":"researcher或coder或verifier","dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["可检查条件"]}]}。最多8项。每项必须有inputs/outputs文件路径数组。每个Coder仅完成自己负责的局部工作，至少一个独占产物，所有总任务产物必须有且只有一个生产者。按需拆分实现、测试和文档，避免重复工作。inputs只能引用总任务输入或直接依赖的产物，读取产物必须显式依赖生产节点。Researcher只分析，不生成文件。唯一最终Verifier的dependencies必须逐一列出全部其他节点ID（包括Researcher和独立分支，不得遗漏），inputs包含所有最终交付物。Verifier的outputs为空。当目标要求联网查证时，由有搜索工具的Coder先交付sources.md，再由下游Coder读取该声明产物撰写报告；Researcher只分析不调用搜索。Verifier需核对来源、地点、日期和不确定性，不允许缺数据时编造。文件使用相对路径。'},
             {"role": "user", "content": json.dumps({"goal": task.goal, "inputs": task.input_files, "outputs": task.output_files}, ensure_ascii=False)}])
         nodes = parse_plan(plan, task.id, registry)
         final = [n for n in nodes if n.assigned_agent_id == "verifier"]
@@ -63,12 +86,12 @@ def _execute(task, settings, store, max_revisions, saved=None):
             evidence = {"original_goal": task.goal, "subtask": node.goal,
                 "acceptance_criteria": node.acceptance_criteria,
                 "dependency_results": {key: {k: v for k, v in item.items() if k != "artifacts"}
-                                       for key, item in dependencies.items()},
+                                       for key, item in dependencies.items() if key != "__continuation__"},
                 "messages": negotiator.visible_messages(node.assigned_agent_id, task.id)}
             if scoped:
                 inputs = collect_inputs(node, files, dependencies, task.input_files)
                 if node.assigned_agent_id in {"coder", "verifier"}:
-                    return execute_scoped(node, inputs, evidence)
+                    return execute_scoped(node, inputs, evidence, dependencies.get("__continuation__"))
                 evidence["files"] = inputs
             if node.assigned_agent_id == "coder":
                 agent = create_agent("hkgai", settings)
@@ -88,44 +111,70 @@ def _execute(task, settings, store, max_revisions, saved=None):
                     or not isinstance(answer.get("feedback"), str)):
                 raise ValueError("模型执行结果格式错误")
             return {"success": answer["success"], "feedback": answer["feedback"]}
-        def execute_scoped(node, inputs, evidence):
-            with TemporaryDirectory(prefix="agentlab-node-") as folder:
-                workspace = Path(folder)
-                write_text(workspace, inputs)
-                criteria = "\n".join(f"- {item}" for item in node.acceptance_criteria)
-                goal = f"{node.goal}\n本节点验收条件：\n{criteria}"
-                if node.assigned_agent_id == "verifier":
+        def execute_scoped(node, inputs, evidence, continuation=None):
+            criteria = "\n".join(f"- {item}" for item in node.acceptance_criteria)
+            goal = f"{node.goal}\n本节点验收条件：\n{criteria}"
+            if node.assigned_agent_id == "verifier":
+                with TemporaryDirectory(prefix="agentlab-final-review-") as folder:
+                    workspace = Path(folder)
+                    write_text(workspace, inputs)
                     context = replace(task, workspace=workspace, goal=task.goal + "\n" + goal,
                         input_files=tuple(path for path in inputs if path not in task.output_files))
                     return verify_with_agent(context, clients["verifier"], evidence)
-                context = replace(task, workspace=workspace, validator="agent",
-                    id=task.id + "-" + node.id, goal=goal, input_files=node.input_files,
-                    output_files=node.output_files)
-                agent = create_agent("hkgai", settings)
+            manager = WorkspaceManager(task.workspace / "workspaces")
+            component = hashlib.sha256(node.id.encode("utf-8")).hexdigest()
+            paths = manager.open_workspace(task.id, node.id, node.attempt_count, node.assigned_agent_id, directory_id=component)
+            workspace = paths.work
+            if continuation is None:
+                write_text(workspace, inputs)
+                for path in inputs:
+                    FileTools(workspace).resolve_path(path).chmod(0o444)
+                _initialize_git(workspace, git_remote, paths.root / "repository.git")
+            context = replace(task, workspace=workspace, validator="agent",
+                id=task.id + "-" + node.id, goal=goal, input_files=node.input_files,
+                output_files=node.output_files)
+            agent = create_agent("hkgai", settings)
+            if continuation is None:
                 agent.history.append({"role": "user", "content": json.dumps({
-                    **evidence, "scope": "总目标仅作背景。只交付本节点声明的输出，输入不可修改。"
+                    **evidence, "scope": "总目标仅作背景。只交付本节点声明的输出，输入不可修改。",
+                    "allowed_tools": CODER_TOOLS, "git": "独立任务仓库，origin仅在运行时配置后可用。"
                 }, ensure_ascii=False)})
-                execution = run_demo(context, agent, max_steps=16, recover_tool_errors=True,
-                    require_python=False, verbose=False)
-                result = {"success": False, "execution": execution}
-                if execution["status"] != "SUCCEEDED":
-                    return result
-                local_files = FileTools(workspace)
-                artifacts = {path: read_text(local_files, path) for path in node.output_files}
-                with TemporaryDirectory(prefix="agentlab-review-") as review_folder:
-                    review_workspace = Path(review_folder)
-                    write_text(review_workspace, inputs | artifacts)
-                    review = verify_with_agent(replace(context, workspace=review_workspace),
-                        clients["verifier"], {"scope": "仅验收本节点产物及条件", "execution": execution})
-                result.update(success=review["success"], local_verification=review)
-                if result["success"]:
-                    result["artifacts"] = artifacts
+            # Imported lazily to avoid a cycle with application.human_requests.
+            from src.application.human_requests import approval_database_path
+            human = HumanApprovalService(ApprovalStore(approval_database_path(task.id)))
+            executor = ToolExecutor(workspace, human,
+                web=WebTools(allow_fake_ip=getattr(settings, "web_allow_fake_ip", False)),
+                git=GitTools(workspace, git_dir=paths.root / "repository.git"),
+                allowed_tools=registry.get(node.assigned_agent_id).allowed_tools,
+                read_only_paths=tuple(workspace / path for path in inputs), bind_git_target=True)
+            execution_context = ExecutionContext(task.id, node.assigned_agent_id, node.id,
+                node.attempt_count, registry.get(node.assigned_agent_id).allowed_tools)
+            execution = run_tool_loop(context, agent, executor, execution_context,
+                                      continuation=continuation, max_steps=16, visible_messages=evidence["messages"])
+            result = {"success": False, "execution": {k: v for k, v in execution.items() if k != "continuation"}}
+            if execution["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
+                result.update(status=execution["status"], continuation=execution["continuation"],
+                              request_id=execution.get("request_id"), error=execution.get("error"))
                 return result
+            if execution["status"] != "SUCCEEDED":
+                return result
+            local_files = FileTools(workspace)
+            artifacts = {path: read_text(local_files, path) for path in node.output_files}
+            with TemporaryDirectory(prefix="agentlab-review-") as review_folder:
+                review_workspace = Path(review_folder)
+                write_text(review_workspace, inputs | artifacts)
+                review = verify_with_agent(replace(context, workspace=review_workspace),
+                    clients["verifier"], {"scope": "仅验收本节点产物及条件", "execution": execution})
+            result.update(success=review["success"], local_verification=review)
+            if result["success"]:
+                result["artifacts"] = artifacts
+                result["published_artifacts"] = [a.to_record() for a in manager.publish_artifacts(paths, node.output_files)]
+            return result
 
         result = GraphScheduler(registry, {r: handler for r in ("researcher", "coder", "verifier")},
             negotiator=negotiator, max_revisions=max_revisions).run(plan, task.id,
             checkpoint_store=store, resume=bool(saved),
-            metadata={"task": to_record(task), "max_revisions": max_revisions})
+            metadata={"task": to_record(task), "max_revisions": max_revisions, "git_remote": git_remote})
         if scoped and result["status"] == "SUCCEEDED":
             delivered = collect_inputs(final[0], files, result["results"], task.input_files)
             write_text(task.workspace, {path: delivered[path] for path in task.output_files})
@@ -141,6 +190,23 @@ def _execute(task, settings, store, max_revisions, saved=None):
     return {**result, "run_id": task.id, "workspace": str(task.workspace)}
 
 
+def _initialize_git(workspace, remote, git_dir):
+    """Never let Git discover and mutate the parent project repository."""
+    initialized = GitTools(workspace)._run(["init", "--initial-branch=main", f"--separate-git-dir={git_dir}"])
+    if not initialized.success:
+        raise ValueError("独立Git工作区初始化失败：" + initialized.error)
+    git = GitTools(workspace, git_dir=git_dir)
+    commands = [["config", "user.name", "AgentLab"],
+                ["config", "user.email", "agentlab@localhost"]]
+    if remote:
+        validate_remote_target(remote)
+        commands.append(["remote", "add", "origin", remote])
+    for command in commands:
+        result = git._run(command)
+        if not result.success:
+            raise ValueError("独立Git工作区初始化失败：" + result.error)
+
+
 def _workspace(run_id):
     if not isinstance(run_id, str) or not re.fullmatch(r"[0-9a-f]{32}", run_id):
         raise ValueError("运行ID必须是32位小写十六进制字符串")
@@ -151,6 +217,24 @@ def _workspace(run_id):
     if not workspace.is_dir():
         raise FileNotFoundError("找不到该运行：" + run_id)
     return workspace
+
+
+def get_run_workspace(run_id: str) -> Path:
+    """Return an existing, validated run directory without creating files."""
+    return _workspace(run_id)
+
+
+def read_run_checkpoint(run_id: str) -> dict:
+    """Read and validate a persisted checkpoint without initializing a store."""
+    workspace = _workspace(run_id)
+    path = workspace / "checkpoint.sqlite"
+    if path.is_symlink() or path.resolve().parent != workspace:
+        raise ValueError("检查点必须位于当前运行目录且不能是符号链接")
+    saved = _read_checkpoint(workspace)
+    if saved is None:
+        raise ValueError("该运行还没有可用检查点")
+    _validate_checkpoint(saved, run_id)
+    return saved
 
 
 def _read_checkpoint(workspace):
@@ -315,6 +399,8 @@ def get_run_status(run_id: str) -> dict:
         status = graph["status"]
     elif states and states <= {"SUCCEEDED", "FAILED", "CANCELLED"}:
         status = "SUCCEEDED" if states == {"SUCCEEDED"} else "FAILED"
+    elif "UNKNOWN" in states:
+        status = "UNKNOWN"
     elif "WAITING_APPROVAL" in states:
         status = "WAITING_APPROVAL"
     elif "WAITING_HUMAN" in states:

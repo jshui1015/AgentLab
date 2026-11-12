@@ -5,7 +5,7 @@ import shlex
 
 from src.application.assistant import create_assistant as create_chat, resume_assistant as resume_chat
 from src.application.runs import start_run
-from src.cli.formatting import print_chat_message, show_error, show_run_result
+from src.cli.formatting import print_chat_message, show_error, show_run_result, print_research_event
 
 HELP = """命令：
   /help                     查看帮助
@@ -13,7 +13,7 @@ HELP = """命令：
   /clear                    清空本会话历史
   /run tasks/example.json   执行已有任务配置（真实模型与工具）
   /exit 或 /quit            退出（也可按 Ctrl+D）
-普通问题直接回答；明确的全新代码/文档任务会自动执行，结果返回聊天。
+普通问题直接回答；实时信息自动搜索；全新代码/文档任务自动执行并返回结果。
 /run 仍可显式运行已有任务。"""
 
 
@@ -42,6 +42,7 @@ def handle_chat(args):
     session = resume_chat(args.session_id) if args.session_id else create_chat()
     session.on_task_started = lambda run_id: print(
         f"已启动任务：{run_id}；可在另一终端用 status --run-id 查询进展。", flush=True)
+    session.on_research_event = print_research_event
     print(f"聊天会话 ID：{session.session_id}")
     print(f"继续会话：python -m src.cli.app chat --session-id {session.session_id}")
     print("已连接 HKGAI 配置；发送消息会调用真实模型并消耗额度。")

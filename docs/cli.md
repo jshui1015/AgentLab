@@ -51,10 +51,14 @@ python -m src.cli.app resume --run-id <运行ID>
 
 ## 当前范围
 
-本版提供运行、状态、指标、安全恢复、聊天和人工请求命令。`requests / answer / approve / reject` 已接入岗位 2 服务，仅查询或保存决定；Graph 审批暂停与动作级恢复仍待接入。详见 [人工请求说明](human-requests.md)。
+本版提供运行、状态、指标、安全恢复、聊天和人工请求命令。`requests / answer / approve / reject` 已接入岗位 2 服务，仅查询或保存决定；Graph 已支持明确的审批等待与原动作恢复；未知执行现场仍需人工核查。详见 [人工请求说明](human-requests.md)。
 
 测试：`python -m unittest tests.test_cli_app -v`；持久化快照与异常验收：`python -m unittest discover -s tests -p test_cli.py -v`。测试使用临时 SQLite 和图报告，覆盖正常输出、错误路径、只读查询、命令分派和旧入口兼容，不调用真实模型。
 
 ## 自由对话
 
 `python -m src.cli.app chat` 启动连续 HKGAI 对话，可通过 `--session-id` 继续历史会话，并在聊天中显式使用 `/run` 调用现有任务。详细命令与边界见 [聊天说明](chat.md)。
+
+## Graph 运行消息
+
+`conversations / messages / send` 已支持运行级群聊和私聊，CLI 身份固定 `human:user`。新运行创建人类群聊及四个私聊；旧运行不自动迁移。发送只在安全检查点且运行锁可用时保存，不会自动唤醒 Agent。详见 [运行消息说明](run-messaging.md)。

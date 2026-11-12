@@ -68,3 +68,10 @@ class MessagingTests(unittest.TestCase):
         self.router.send("coder", Message(self.group.id, "coder", recipients, "hello"))
         recipients.append("human:user")
         self.assertEqual(self.router.inbox("human:user", self.group.id), ())
+
+    def test_conversations_only_lists_registered_memberships(self):
+        owned = self.router.conversations("human:user")
+        self.assertEqual({c.id for c in owned}, {self.group.id, self.private.id})
+        self.assertEqual([c.id for c in self.router.conversations("verifier")], [self.group.id])
+        with self.assertRaisesRegex(ValueError, "未注册"):
+            self.router.conversations("outsider")

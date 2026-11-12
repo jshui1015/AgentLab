@@ -73,6 +73,7 @@ class GraphScheduler:
         if any(n.assigned_agent_id not in self.handlers for n in nodes):
             raise ValueError("Agent没有执行处理器")
         results, events = {}, []
+        continuations = {}
         by_id = {n.id: n for n in nodes}
         children = {}
         history, revision_feedback = [], {}
@@ -92,6 +93,7 @@ class GraphScheduler:
                      "output_files": tuple(r.get("output_files", ()))}) for r in saved["nodes"]]
             by_id = {n.id: n for n in nodes}
             results, events, children = saved["results"], saved["events"], saved["children"]
+            continuations = saved.get("continuations", {})
             history, revision_feedback, revisions = saved["history"], saved["feedback"], saved["revisions"]
             if self.negotiator is not None and saved["negotiation"] is not None:
                 self.negotiator.restore(saved["negotiation"])
@@ -103,12 +105,16 @@ class GraphScheduler:
         def save(phase="safe"):
             if checkpoint_store is None:
                 return
+            unknown = next((n.id for n in nodes if n.status == "UNKNOWN"), None)
+            if unknown is not None:
+                phase = "unknown:" + unknown
             if len(active) > 1:
                 phase = "delegation"
             checkpoint_store.save({"task_id": task_id, "plan": response, "phase": phase,
                 "metadata": metadata or {}, "nodes": [to_record(n) for n in nodes],
                 "results": results, "events": events, "children": children,
                 "history": history, "feedback": revision_feedback, "revisions": revisions,
+                "continuations": continuations,
                 "negotiation": self.negotiator.snapshot() if self.negotiator else None})
         if self.negotiator is not None:
             self.negotiator.checkpoint = save
@@ -149,37 +155,52 @@ class GraphScheduler:
             emit(parent, "READY", resumed_from=child.id)
             return {"subtask_id": child.id, "status": child.status, **results[child.id]}
 
-        def execute(node):
+        def execute(node, continuing=False):
             active.append(node.id)
-            emit(node, "READY")
+            if not continuing:
+                emit(node, "READY")
             try:
-                if node.attempt_count >= node.max_attempts:
+                if not continuing and node.attempt_count >= node.max_attempts:
                     raise ValueError("节点执行次数预算耗尽")
-                for child_id in tuple(children.get(node.id, [])):
-                    if by_id[child_id].status == "PENDING":
-                        execute(by_id[child_id])
-                decision = self.negotiator(node, {d: results[d] for d in node.dependencies}) if self.negotiator else {"accepted": True}
+                if not continuing:
+                    for child_id in tuple(children.get(node.id, [])):
+                        if by_id[child_id].status == "PENDING":
+                            execute(by_id[child_id])
+                decision = ({"accepted": True} if continuing else
+                    self.negotiator(node, {d: results[d] for d in node.dependencies}) if self.negotiator else {"accepted": True})
                 if not isinstance(decision, dict) or type(decision.get("accepted")) is not bool:
                     raise ValueError("协商结果格式错误")
                 if not decision["accepted"]:
                     result = {"success": False, "error": decision.get("error", "任务被拒绝")}
                 else:
                     emit(node, "RUNNING", agent_id=node.assigned_agent_id)
-                    node.attempt_count += 1
-                    # Add delegated evidence explicitly; parent is never a dependency of child.
+                    if not continuing:
+                        node.attempt_count += 1
                     inputs = {d: results[d] for d in node.dependencies}
                     inputs.update({c: results[c] for c in children.get(node.id, [])})
                     if node.id in revision_feedback:
                         inputs["__revision__"] = revision_feedback[node.id]
+                    if continuing:
+                        inputs["__continuation__"] = continuations[node.id]
                     save("handler:" + node.id)
                     result = self.handlers[node.assigned_agent_id](node, inputs)
                     if not isinstance(result, dict) or type(result.get("success")) is not bool:
                         raise ValueError("执行结果必须包含布尔success")
+                    if result.get("status") in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
+                        if len(active) > 1 or not isinstance(result.get("continuation"), dict):
+                            raise ValueError("缺少安全续执行状态或处于嵌套委派")
+                        continuations[node.id] = result["continuation"]
+                        results[node.id] = {key: value for key, value in result.items() if key != "continuation"}
+                        emit(node, result["status"])
+                        active.pop()
+                        save()
+                        return
             except Exception as exc:
-                result = {"success": False, "error": type(exc).__name__}
+                result = {"success": False, "error": str(exc) or type(exc).__name__}
             if children.get(node.id):
                 result = {**result, "delegated_results": {c: results[c] for c in children[node.id]}}
             results[node.id] = result
+            continuations.pop(node.id, None)
             emit(node, "SUCCEEDED" if result["success"] else "FAILED")
             active.pop()
 
@@ -226,6 +247,7 @@ class GraphScheduler:
             for item in nodes:
                 if item.id not in affected:
                     continue
+                continuations.pop(item.id, None)
                 history.append({"subtask_id": item.id, "attempt": item.attempt_count,
                     "revision": revisions, "status": item.status,
                     "result": deepcopy(results.pop(item.id, None))})
@@ -241,7 +263,18 @@ class GraphScheduler:
                 raise ValueError("协商器已绑定其他调度器")
             self.negotiator.delegate_callback = delegate
         save()
-        while any(n.status == "PENDING" for n in nodes):
+        paused_states = {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}
+        if resume:
+            for node in nodes:
+                if node.status in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
+                    if node.id not in continuations:
+                        raise ValueError("等待节点缺少续执行检查点")
+                    execute(node, continuing=True)
+                    revise(node)
+                    save()
+                    if node.status in paused_states:
+                        break
+        while any(n.status == "PENDING" for n in nodes) and not any(n.status in paused_states for n in nodes):
             for node in nodes:
                 if node.status != "PENDING":
                     continue
@@ -252,8 +285,11 @@ class GraphScheduler:
                     execute(node)
                     revise(node)
                 save()
+                if node.status in paused_states:
+                    break
         if self.negotiator is not None:
             self.negotiator.delegate_callback = None
-        return {"task_id": task_id, "status": "SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED",
+        waiting = next((n.status for n in nodes if n.status in paused_states), None)
+        return {"task_id": task_id, "status": waiting or ("SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED"),
                 "subtasks": [to_record(n) for n in nodes], "results": results, "events": events,
                 "revision_count": revisions, "invalidated_results": history}

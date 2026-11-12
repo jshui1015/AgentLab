@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import re
 import subprocess
+import os
 from pathlib import Path
 from time import monotonic
+from urllib.parse import urlsplit
 
 from src.orchestration.models import ToolResult
 
@@ -18,18 +20,35 @@ def _safe_git_value(value: str, label: str) -> str:
     return value
 
 
+def validate_remote_target(remote):
+    if not isinstance(remote, str) or not remote or remote.startswith("-") or any(c in remote for c in "\r\n"):
+        raise ValueError("Git远端地址无效")
+    parsed = urlsplit(remote)
+    if parsed.scheme not in {"", "file", "https", "ssh"} and not Path(remote).is_absolute():
+        raise ValueError("Git远端只允许本地路径、file、HTTPS或SSH")
+    if parsed.password or (parsed.scheme in {"https", "file"} and parsed.username):
+        raise ValueError("Git远端不能内嵌凭据，请使用系统凭据管理或SSH")
+
+
 class GitTools:
     """Explicit git operations with no shell interpolation."""
 
-    def __init__(self, repository: Path, timeout: float = 30):
+    def __init__(self, repository: Path, timeout: float = 30, git_dir: Path | None = None):
         self.repository = Path(repository).resolve()
         self.timeout = timeout
+        self.git_dir = Path(git_dir).absolute() if git_dir is not None else None
 
     def _run(self, arguments: list[str]) -> ToolResult:
         started = monotonic()
         try:
+            command = ["git"]
+            if self.git_dir is not None:
+                if not self.git_dir.is_dir() or self.git_dir.is_symlink():
+                    raise ValueError("独立任务 Git 元数据不存在或不安全，禁止向父仓库回退")
+                command += [f"--git-dir={self.git_dir}", f"--work-tree={self.repository}",
+                            "-c", f"core.hooksPath={os.devnull}", "-c", "commit.gpgsign=false"]
             result = subprocess.run(
-                ["git", *arguments],
+                [*command, *arguments],
                 cwd=self.repository,
                 capture_output=True,
                 text=True,
@@ -54,7 +73,7 @@ class GitTools:
                 error=f"结果不确定：git 命令超过 {self.timeout} 秒，请人工核查",
                 elapsed=monotonic() - started,
             )
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             return ToolResult(False, error=str(exc), elapsed=monotonic() - started)
 
     def status(self) -> ToolResult:

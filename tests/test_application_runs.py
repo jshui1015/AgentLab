@@ -48,7 +48,7 @@ class ApplicationRunTests(unittest.TestCase):
         stack = contextlib.ExitStack()
         stack.enter_context(patch.object(runs, "load_settings", return_value=object()))
         stack.enter_context(patch.object(runs, "create_agent", side_effect=create))
-        stack.enter_context(patch.object(runs, "run_demo", side_effect=execute))
+        stack.enter_context(patch.object(runs, "run_tool_loop", side_effect=execute))
         stack.enter_context(patch.object(runs, "verify_with_agent", side_effect=verify))
         return stack
 
@@ -58,6 +58,7 @@ class ApplicationRunTests(unittest.TestCase):
             result = runs.start_run("tasks/example.json")
         self.assertEqual(output.getvalue(), "")
         self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(result["results"]["code"]["published_artifacts"][0]["subtask_id"], "code")
         self.assertEqual((Path(result["workspace"]) / "report.md").read_text(), "verified report")
         snapshot = runs.get_run_status(result["run_id"])
         self.assertEqual(snapshot["source"], "checkpoint")
@@ -91,7 +92,7 @@ class ApplicationRunTests(unittest.TestCase):
                 runs.start_run(self.task_path)
         run_id = next((self.root / "runs").iterdir()).name
         self.assertEqual(runs.get_run_status(run_id)["status"], "RUNNING")
-        with self.runtime(resume=True), patch.object(runs, "run_demo", side_effect=AssertionError("replayed coder")):
+        with self.runtime(resume=True), patch.object(runs, "run_tool_loop", side_effect=AssertionError("replayed coder")):
             result = runs.resume_run(run_id)
         self.assertEqual(result["status"], "SUCCEEDED")
         self.assertEqual(runs.get_run_metrics(run_id)["execution_count"], 2)
