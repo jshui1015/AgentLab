@@ -1,0 +1,87 @@
+{
+  "generated_at": "2026-11-12T10:13:39.017038+00:00",
+  "mode": "pre-integration contract demo",
+  "provider": "none (no HKGAI call)",
+  "scenarios": [
+    {
+      "scenario": "pending_approval",
+      "status": "WAITING_APPROVAL",
+      "request_id": "93a48b5ceed445db8d23b9d99002f5e0",
+      "execution_id": null,
+      "tool_success": false,
+      "tool_output": "",
+      "tool_error": "关键动作正在等待人工审批",
+      "remote_refs_before_decision": []
+    },
+    {
+      "scenario": "reject_never_executes",
+      "status": "REJECTED",
+      "request_id": "7f3f4789623c4a8ead3056cc866b6203",
+      "execution_id": null,
+      "tool_success": false,
+      "tool_output": "",
+      "tool_error": "demo rejection",
+      "approval_status": "REJECTED",
+      "reason": "demo rejection",
+      "rejected_branch_refs": []
+    },
+    {
+      "scenario": "approve_executes_once",
+      "status": "SUCCEEDED",
+      "request_id": "93a48b5ceed445db8d23b9d99002f5e0",
+      "execution_id": "6021b566eb04480f93a2785dd3062ee5",
+      "tool_success": true,
+      "tool_output": "",
+      "tool_error": "",
+      "approval_status": "APPROVED",
+      "remote_refs_after_approval": [
+        "c06d1fc50f029caba632374e43458f8542556e89\trefs/heads/master"
+      ]
+    },
+    {
+      "scenario": "repeat_same_approval_reuses_execution",
+      "status": "SUCCEEDED",
+      "request_id": "93a48b5ceed445db8d23b9d99002f5e0",
+      "execution_id": "6021b566eb04480f93a2785dd3062ee5",
+      "tool_success": true,
+      "tool_output": "",
+      "tool_error": "",
+      "same_execution_id": true,
+      "remote_refs_after_repeat": [
+        "c06d1fc50f029caba632374e43458f8542556e89\trefs/heads/master"
+      ]
+    },
+    {
+      "scenario": "changed_parameter_is_mismatch",
+      "status": "MISMATCH",
+      "request_id": "93a48b5ceed445db8d23b9d99002f5e0",
+      "execution_id": null,
+      "tool_success": false,
+      "tool_output": "",
+      "tool_error": "动作、参数、目标或执行轮次已变化，必须重新审批",
+      "changed_branch_refs": []
+    }
+  ],
+  "approved_execution_record": {
+    "id": "6021b566eb04480f93a2785dd3062ee5",
+    "execution_key": "337d47d6c356ac08a44680befe7493d757d9431604cf8385f5a3ab1d5504159e",
+    "request_id": "93a48b5ceed445db8d23b9d99002f5e0",
+    "task_id": "role2-contract-demo",
+    "subtask_id": "push-demo",
+    "agent_id": "coder",
+    "attempt": 1,
+    "action_name": "git_push",
+    "action_digest": "2ee2197294e48f1b7389be64a0e521cc220168f31035efb684f23b28cde83a74",
+    "status": "SUCCEEDED",
+    "created_at": "2026-11-12T10:13:41.571088+00:00",
+    "started_at": "2026-11-12T10:13:41.571088+00:00",
+    "finished_at": "2026-11-12T10:13:42.404500+00:00",
+    "result": {
+      "success": true,
+      "output": "",
+      "error": "",
+      "elapsed": 0.8081791999998131
+    }
+  },
+  "all_passed": true
+}
