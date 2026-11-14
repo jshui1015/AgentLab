@@ -42,6 +42,8 @@ class Task:
     status: str = TaskStatus.PENDING.value
     conversation_id: str | None = None
     created_at: str = field(default_factory=utc_now)
+    permission_policy: dict = field(default_factory=dict)
+    memory_mode: str = "off"
 
 
 @dataclass(frozen=True)
@@ -170,6 +172,7 @@ class RunEvent:
     id: str = field(default_factory=new_id)
     created_at: str = field(default_factory=utc_now)
     schema_version: str = "1.0"
+    seq: int = 0
 
 
 def to_record(value) -> dict:

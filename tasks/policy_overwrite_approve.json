@@ -1,0 +1,9 @@
+{
+  "name": "policy_overwrite_approve",
+  "goal": "由唯一Coder先write_file新建report.md内容为old，再必须使用write_file将其覆盖为new，不能改用update_file。覆盖要等待人工审批；被拒绝则保留old并finish，不再申请。批准后覆盖为new再finish。 不要生成额外产物。无论批准还是拒绝，遵从用户决定并保留相应报告即为成功，Verifier应据实际审批结果验收。",
+  "inputs": {},
+  "outputs": [
+    "report.md"
+  ],
+  "validator": "agent"
+}

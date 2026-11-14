@@ -1,0 +1,84 @@
+"""Bounded, private execution copies; manifests cover all mounted input bytes."""
+import hashlib
+import json
+import shutil
+import tempfile
+from pathlib import Path
+
+ALLOWED={'.py','.txt','.md','.json','.csv'}
+MAX_BYTES=8*1024*1024
+
+
+class ExecutionSnapshot:
+    def __init__(self, workspace, entry, runner, outputs=(), *, context=None, phase="coder"):
+        self.workspace=Path(workspace).resolve()
+        self.temp=tempfile.TemporaryDirectory(prefix='agentlab-approved-python-')
+        self.root=Path(self.temp.name)/'inputs';self.root.mkdir()
+        self.output_root=Path(self.temp.name)/'outputs';self.output_root.mkdir()
+        self.outputs=tuple(sorted(outputs))
+        self.output_state={}
+        self.manifest=[];size=0
+        previews={}
+        try:
+            for source in sorted(self.workspace.rglob('*')):
+                relative=source.relative_to(self.workspace)
+                if relative.parts[0] in {'.git','__pycache__'} or '__pycache__' in relative.parts:
+                    continue
+                if source.is_symlink():
+                    raise ValueError('执行快照不允许符号链接：'+str(relative))
+                if source.is_dir(): continue
+                if not source.is_file() or source.suffix.lower() not in ALLOWED:
+                    raise ValueError('无法安全纳入执行快照：'+str(relative))
+                with source.open("rb") as stream:
+                    data=stream.read(MAX_BYTES-size+1)
+                size+=len(data)
+                if size>MAX_BYTES: raise ValueError('执行快照超过8MiB')
+                if source.suffix.lower()=='.py':
+                    text=data.decode('utf-8-sig')
+                    previews[relative.as_posix()]={'content':text[:12000],'truncated':len(text)>12000}
+                target=self.root/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+                self.manifest.append({'path':relative.as_posix(),'size':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+                if len(self.manifest)>256: raise ValueError('执行快照超过256个文件')
+            candidate=self.root/entry
+            if not candidate.resolve().is_relative_to(self.root) or not candidate.is_file() or candidate.suffix.lower()!='.py':
+                raise ValueError('执行入口必须是快照内Python文件')
+            entry=candidate.resolve().relative_to(self.root).as_posix()
+            for output in self.outputs:
+                target=self.root/output
+                if not target.resolve().is_relative_to(self.root) or target.suffix.lower() not in {'.md','.txt','.json','.csv'}:
+                    raise ValueError('只允许声明的数据/文档输出可写，不能将代码或目录设为可写')
+                target.parent.mkdir(parents=True,exist_ok=True)
+                destination=self.output_root/output;destination.parent.mkdir(parents=True,exist_ok=True)
+                self.output_state[output]={'existed':target.exists(),
+                    'sha256':hashlib.sha256(target.read_bytes() if target.exists() else b'').hexdigest()}
+                if target.exists(): shutil.copyfile(target,destination)
+                else:
+                    target.touch();destination.touch()
+                    self.manifest.append({'path':output,'size':0,'sha256':hashlib.sha256(b'').hexdigest()})
+            self.manifest.sort(key=lambda item:item['path'])
+            self.binding={'identity':{'task_id':context.task_id,'subtask_id':context.subtask_id,'agent_id':context.agent_id,'attempt':context.attempt},'phase':phase,'workspace':str(self.workspace),'entry':entry,'manifest':self.manifest,
+                          'code_previews':previews,'writable_outputs':list(self.outputs),'output_state':self.output_state,'sandbox':runner.execution_config()}
+        except BaseException:
+            self.close();raise
+
+    def close(self):
+        self.temp.cleanup()
+
+    def digest(self):
+        return hashlib.sha256(json.dumps(self.binding,sort_keys=True).encode()).hexdigest()
+
+    def execute(self,runner):
+        import copy
+        pinned=copy.copy(runner)
+        pinned.image=self.binding['sandbox']['image']
+        result=pinned.run_snapshot(self.root,self.binding['entry'],self.output_root,self.outputs)
+        if result.success:
+            for output in self.outputs:
+                source=self.output_root/output
+                if source.is_symlink() or not source.is_file(): raise ValueError('非法执行产物')
+                if hashlib.sha256(source.read_bytes()).hexdigest()==self.output_state[output]['sha256']:
+                    continue  # Do not publish untouched placeholders or overwrite unchanged outputs.
+                target=self.workspace/output
+                if not target.resolve().is_relative_to(self.workspace): raise ValueError('产物回收越界')
+                target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
+        return result

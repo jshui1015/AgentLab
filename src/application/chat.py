@@ -1,5 +1,6 @@
 """Persistent free-form HKGAI conversations shared by terminal and future UI."""
 from pathlib import Path
+from contextlib import closing
 import json
 import sqlite3
 import re
@@ -67,6 +68,7 @@ class ChatSession:
         with self.store.lease():
             record = _load(self.store, self.session_id)
             record["messages"] = []
+            record.pop("pending_input_request", None)
             self.store.save(record)
 
     def reply(self, text):
@@ -104,6 +106,41 @@ class ChatSession:
             record["messages"] = history + [user, {"role": "assistant", "content": answer}]
             self.store.save(record)
             return answer
+
+
+def list_recent_sessions(limit=20):
+    """List saved conversations without creating sessions or contacting the model."""
+    root = PROJECT_ROOT / "runs" / "chats"
+    if not root.is_dir():
+        return []
+    candidates = []
+    for folder in root.iterdir():
+        if not re.fullmatch(r"[0-9a-f]{32}", folder.name):
+            continue
+        try:
+            path = _session_path(folder.name)
+            if folder.is_symlink() or path.is_symlink() or path.resolve() != path:
+                continue
+            candidates.append((path.stat().st_mtime_ns, folder.name, path))
+        except (OSError, ValueError):
+            continue
+    sessions = []
+    for _, session_id, path in sorted(candidates, reverse=True):
+        try:
+            with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+                row = db.execute("SELECT payload FROM checkpoints WHERE id=1").fetchone()
+            record = json.loads(row[0]) if row else {}
+            if (record.get("kind"), record.get("session_id")) != ("chat", session_id):
+                continue
+            title = next((" ".join(m["content"].split()) for m in record["messages"]
+                          if m["role"] == "user"), "")
+            if title:
+                sessions.append((title[:42] + ("…" if len(title) > 42 else ""), session_id))
+        except (OSError, sqlite3.Error, ValueError, AttributeError, KeyError, TypeError):
+            continue
+        if len(sessions) >= limit:
+            break
+    return sessions
 
 
 def create_chat():

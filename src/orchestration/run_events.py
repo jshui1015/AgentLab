@@ -1,0 +1,97 @@
+"""Checkpoint-owned events and clocks. Counts remain scheduler-owned."""
+from datetime import datetime, timezone
+import time
+
+from src.orchestration.models import RunEvent, to_record
+from src.orchestration.activity import activity
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def seconds(start, end):
+    return max(0.0, (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds())
+
+
+class RunClock:
+    def __init__(self, task_id, saved=None):
+        self.task_id = task_id
+        self.events = list((saved or {}).get("run_events", []))
+        self.seq = max((e["seq"] for e in self.events), default=0)
+        self.timing = dict(saved["timing"]) if saved and isinstance(saved.get("timing"), dict) else None
+        self.process_start = time.monotonic()
+        self.base = self.timing["active_elapsed_seconds"] if self.timing else 0.0
+        if saved is None:
+            self.timing = {"started_at": utc_now(), "finished_at": None,
+                           "active_elapsed_seconds": 0.0, "human_wait_elapsed_seconds": 0.0,
+                           "total_elapsed_seconds": None}
+            self.emit("task.started", created_at=self.timing["started_at"])
+
+    def emit(self, event_type, node=None, data=None, created_at=None):
+        self.seq += 1
+        event = RunEvent(self.task_id, event_type, node.assigned_agent_id if node else "supervisor",
+                         subtask_id=node.id if node else None, data=data or {}, seq=self.seq,
+                         created_at=created_at or utc_now())
+        self.events.append(to_record(event))
+        if event_type == "subtask.attempt.started":
+            activity(f"{event.actor_id} 开始子任务 {event.subtask_id}")
+        elif event_type == "subtask.attempt.finished":
+            activity(f"{event.actor_id} 完成子任务 {event.subtask_id} · {event.data['status']}")
+        elif event_type == "human.requested":
+            activity(f"子任务 {event.subtask_id} 等待人工处理")
+        elif event_type == "revision.started":
+            activity(f"开始第 {event.data['revision_no']} 轮返工")
+
+    def requested(self, node, result):
+        request_id = result.get("request_id")
+        if request_id and not any(e["event_type"] == "human.requested" and e["data"]["request_id"] == request_id for e in self.events):
+            self.emit("human.requested", node, {"request_id": request_id,
+                "request_type": "clarification" if result["status"] == "WAITING_HUMAN" else "approval",
+                "status": "PENDING", "attempt": node.attempt_count,
+                "execution_phase": result.get("continuation", {}).get("stage", "coder")})
+            self.events[-1]["actor_id"] = result.get("approval_actor_id", node.assigned_agent_id)
+
+    def resolve(self, store):
+        if store is None or not (store.path.parent / "approval.sqlite").is_file():
+            return
+        from src.hitl.service import HumanApprovalService
+        from src.hitl.store import ApprovalStore
+        service = HumanApprovalService(ApprovalStore(store.path.parent / "approval.sqlite", read_only=True, initialize=False))
+        resolved = {e["data"]["request_id"] for e in self.events if e["event_type"] == "human.resolved"}
+        for event in list(self.events):
+            if event["event_type"] != "human.requested" or event["data"]["request_id"] in resolved:
+                continue
+            data = event["data"]
+            request = service.get_request(self.task_id, data["request_id"])
+            if (request["kind"] != data["request_type"] or request["subtask_id"] != event["subtask_id"]
+                    or request["requesting_agent_id"] != event["actor_id"] or request["attempt"] != data["attempt"]):
+                raise ValueError("人工请求与运行事件身份不匹配")
+            if request["status"] in {"ANSWERED", "APPROVED", "REJECTED"}:
+                self.emit("human.resolved", data={**data, "status": request["status"],
+                    "resolved_at": request["resolved_at"]}, created_at=request["resolved_at"])
+                self.events[-1]["subtask_id"] = event["subtask_id"]
+                self.events[-1]["actor_id"] = event["actor_id"]
+                resolved.add(data["request_id"])
+
+    def finish(self, status):
+        if not self.timing or self.timing["finished_at"]:
+            return
+        self.timing["active_elapsed_seconds"] = self.base + max(0, time.monotonic() - self.process_start)
+        self.timing["status"] = status
+        self.timing["finished_at"] = utc_now()
+        self.timing["total_elapsed_seconds"] = seconds(self.timing["started_at"], self.timing["finished_at"])
+        self.emit("task.finished", data={"status": status}, created_at=self.timing["finished_at"])
+
+    def snapshot(self):
+        if not self.timing:
+            return {"run_events": self.events, "timing": None}
+        timing = dict(self.timing)
+        if not timing["finished_at"]:
+            timing["active_elapsed_seconds"] = self.base + max(0, time.monotonic() - self.process_start)
+        resolved = {e["data"]["request_id"]: e["data"]["resolved_at"]
+                    for e in self.events if e["event_type"] == "human.resolved"}
+        now = timing["finished_at"] or utc_now()
+        timing["human_wait_elapsed_seconds"] = sum(seconds(e["created_at"], resolved.get(e["data"]["request_id"], now))
+            for e in self.events if e["event_type"] == "human.requested")
+        return {"run_events": self.events, "timing": timing}

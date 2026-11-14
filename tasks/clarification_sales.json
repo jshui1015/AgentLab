@@ -1,0 +1,11 @@
+{
+  "name": "clarification_sales",
+  "goal": "读取sales.txt统计品类销量，生成report.md。先读取实际输入并计算；如果有并列销量，必须由负责生成报告的Coder执行request_clarification询问并列排序规则，不能由Supervisor/Researcher代问，不能自行假设排序。等待用户回答后在原轮次继续，报告按销量降序，并列按用户选择的规则排序。只需一个Coder负责计算和报告，再由Verifier验收。",
+  "inputs": {
+    "sales.txt": "fixtures/sales.txt"
+  },
+  "outputs": [
+    "report.md"
+  ],
+  "validator": "agent"
+}

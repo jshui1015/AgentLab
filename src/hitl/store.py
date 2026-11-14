@@ -236,6 +236,11 @@ class ApprovalStore:
                 raise
         return self.get_request(task_id, request_id)
 
+    def find_execution_for_request(self, request_id):
+        with self._connect() as db:
+            row = db.execute(f"SELECT {EXECUTION_COLUMNS} FROM executions WHERE request_id=?", (request_id,)).fetchone()
+        return self._execution_record(row) if row else None
+
     def begin_execution(self, record: dict) -> tuple[dict, bool]:
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")

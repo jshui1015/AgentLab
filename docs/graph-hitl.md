@@ -66,3 +66,5 @@ python -m unittest discover -s tests -v
 真实 HKGAI 验证运行 `58aa7ba9d1df4685b4cbc72ad8a2dc73`：模型生成 Git push 动作并等待审批；CLI 批准后完成一次向 runs 下本地 bare 仓库的推送。后续节点提出重复推送，CLI 拒绝后原因返回 Agent，继续完成局部及最终验收，整体 SUCCEEDED，3 个节点各执行一次。再次恢复完成任务后，push 执行记录仍为 1，远端引用不变。
 
 证据见 [Graph HITL CLI JSON](evidence/graph-hitl-cli.json)。本次未向 GitHub 推送，不代表正式课程测试成绩。`answer` 和澄清后端命令仍可用，但本次新增的模型动作不包含主动澄清动作；Graph 模型发起澄清的完整链路需单独接入。
+
+当前审批已扩展为[运行时目标策略](runtime-approval-policy.md)：write_file覆盖、update_file和git_commit均先审批；Git任务通常先等待commit批准，再单独等待push批准。原命令与恢复机制不变，历史仅push审批的证据不代表当前请求数量仍为1。

@@ -4,9 +4,11 @@ from dataclasses import asdict
 
 from src.orchestration.models import Action, ToolResult
 from src.evaluation.validators import validate_task
+from src.llm.actions import validate_action
+from src.tools.executor import ExecutionOutcome
 
 CODER_TOOLS = ("read_file", "write_file", "update_file", "delete_file", "run_python",
-               "web_search", "fetch_url", "git_commit", "git_push")
+               "web_search", "fetch_url", "git_commit", "git_push", "request_clarification")
 
 
 def run_tool_loop(task, agent, executor, context, *, continuation=None, max_steps=16, visible_messages=()):
@@ -40,7 +42,23 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
         try:
             pending = state["pending"]
             action = Action(**pending["action"]) if pending else agent.next_action(task, last)
-            if action.name == "finish":
+            if action.name == "request_clarification":
+                validate_action(action)
+                request = (executor.human.get_request(context.task_id, pending["request_id"]) if pending else
+                           executor.human.request_clarification(context, action.arguments["question"]))
+                expected = {"kind": "clarification", "task_id": context.task_id,
+                    "subtask_id": context.subtask_id, "requesting_agent_id": context.agent_id,
+                    "attempt": context.attempt, "question": action.arguments["question"].strip()}
+                if any(request.get(key) != value for key, value in expected.items()):
+                    raise ValueError("澄清请求身份或问题不匹配，需要人工核查")
+                if request["status"] == "PENDING":
+                    return pause(ExecutionOutcome(None, "WAITING_HUMAN", ToolResult(False,
+                        error="等待用户回答：" + request["question"]), request["id"]), action)
+                if request["status"] != "ANSWERED" or not isinstance(request.get("response"), str) or not request["response"].strip():
+                    raise ValueError("澄清请求状态或回答无效，需要人工核查")
+                result = ToolResult(True, output=request["response"])
+                status, execution_id, request_id = "ANSWERED", None, request["id"]
+            elif action.name == "finish":
                 result = validate_task(task, task.workspace)
                 status, execution_id, request_id = ("SUCCEEDED" if result.success else "FAILED"), None, None
             else:
@@ -49,7 +67,6 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 if outcome.status == "MISMATCH":
                     request = executor.request_approval(context, action)
                     # Persist a new binding; never substitute parameters into old approval.
-                    from src.tools.executor import ExecutionOutcome
                     outcome = ExecutionOutcome(None, "WAITING_APPROVAL", outcome.result, request["id"])
                 if outcome.status in {"WAITING_APPROVAL", "UNKNOWN"}:
                     return pause(outcome, action)

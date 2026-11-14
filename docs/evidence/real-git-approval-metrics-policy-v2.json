@@ -1,0 +1,451 @@
+{
+  "real_hkgai": true,
+  "commit_and_push_separately_approved": true,
+  "git_remote": "local bare test repositories, no GitHub writes",
+  "scenarios": [
+    {
+      "decision": "approve",
+      "run_id": "fd8bbe09b51749cf84350b43968c5193",
+      "commit_request_id": "88961b9a9fcd414899e59855a3ae1111",
+      "request_id": "f1ba4f3508cc44089c012f497655b4ea",
+      "metrics": {
+        "run_id": "fd8bbe09b51749cf84350b43968c5193",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder-1": 1,
+          "verifier-1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 8.640288164000594,
+        "cumulative_elapsed_seconds": 22.64910624100048,
+        "total_elapsed_seconds": 26.080504,
+        "active_elapsed_seconds": 22.64910624100048,
+        "human_wait_elapsed_seconds": 2.8646339999999997
+      },
+      "run_events": [
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "f61c581cb4d147c1acf26445a79fafc2",
+          "created_at": "2026-11-13T07:52:19.359808+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "04eced6f87654f78a065f66011c103f0",
+          "created_at": "2026-11-13T07:52:28.979048+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "88961b9a9fcd414899e59855a3ae1111",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "9b38eab8b460483fb283875ba2404fea",
+          "created_at": "2026-11-13T07:52:31.078181+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "e77e99526d04476a9ed7b81264140935",
+          "created_at": "2026-11-13T07:52:32.404570+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "88961b9a9fcd414899e59855a3ae1111",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:52:31.784117+00:00"
+          },
+          "id": "be9869ac23fe46679bf11de729005c9c",
+          "created_at": "2026-11-13T07:52:31.784117+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "f1ba4f3508cc44089c012f497655b4ea",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "68d0c23060c04ebeb40bfd2a74ce663b",
+          "created_at": "2026-11-13T07:52:33.961200+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "adebd244a533438288cce7dcb3601c51",
+          "created_at": "2026-11-13T07:52:34.941470+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "cad847cb401f433dbed2b4d0a6ced5bb",
+          "created_at": "2026-11-13T07:52:36.812103+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "f1ba4f3508cc44089c012f497655b4ea",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:52:36.119898+00:00"
+          },
+          "id": "fe46e6d18c724149bea73a899a1e449d",
+          "created_at": "2026-11-13T07:52:36.119898+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "7af7fe4d69e24644995700528988bc1a",
+          "created_at": "2026-11-13T07:52:41.002273+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "e8b7226c313443abb3d682f5b17afc54",
+          "created_at": "2026-11-13T07:52:41.990717+00:00",
+          "schema_version": "1.0",
+          "seq": 11
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "0f94d82d970f4030b88669ad66a85706",
+          "created_at": "2026-11-13T07:52:45.340621+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "284cbbd272cb4ebebb41a4d1c3ab3558",
+          "created_at": "2026-11-13T07:52:45.440312+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "fd8bbe09b51749cf84350b43968c5193",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "e28daaec9641486c846a2228ffd36d65",
+          "created_at": "2026-11-13T07:52:46.157493+00:00",
+          "schema_version": "1.0",
+          "seq": 14
+        }
+      ],
+      "resolved_at": "2026-11-13T07:52:36.119898+00:00",
+      "remote_has_commit": true,
+      "terminal_metrics_preserved": true,
+      "task_finished_preserved": true
+    },
+    {
+      "decision": "reject",
+      "run_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+      "commit_request_id": "1942fcc7d24a449c97bc6c6fbab52602",
+      "request_id": "ff3329dca0cd43bc963a4e23cd0cf2bf",
+      "metrics": {
+        "run_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder1": 1,
+          "verifier1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 6.281204152999635,
+        "cumulative_elapsed_seconds": 20.505024535001212,
+        "total_elapsed_seconds": 23.988647,
+        "active_elapsed_seconds": 20.505024535001212,
+        "human_wait_elapsed_seconds": 2.727757
+      },
+      "run_events": [
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "9f1177231a7d4d5f91c0d1d33779f502",
+          "created_at": "2026-11-13T07:52:47.027612+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "0bf9f1aa5d744d93946db935610f252b",
+          "created_at": "2026-11-13T07:52:57.093093+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder1",
+          "data": {
+            "request_id": "1942fcc7d24a449c97bc6c6fbab52602",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "280c6ddb99b046d58e80b479755b5f1b",
+          "created_at": "2026-11-13T07:52:59.061337+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "fc6e785e994342e4811317c369cbd8fb",
+          "created_at": "2026-11-13T07:53:00.530296+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder1",
+          "data": {
+            "request_id": "1942fcc7d24a449c97bc6c6fbab52602",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:52:59.895615+00:00"
+          },
+          "id": "2136402db50e476da7b8df9c6fcffc0f",
+          "created_at": "2026-11-13T07:52:59.895615+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder1",
+          "data": {
+            "request_id": "ff3329dca0cd43bc963a4e23cd0cf2bf",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "98ef1b57ccc84e4a84283402aa9037c3",
+          "created_at": "2026-11-13T07:53:02.112575+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "d7dbfcd705d44a1fb3ec57c54aa876cf",
+          "created_at": "2026-11-13T07:53:02.860450+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "7508104b7bf14dffa69d3c91179d3193",
+          "created_at": "2026-11-13T07:53:04.747325+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder1",
+          "data": {
+            "request_id": "ff3329dca0cd43bc963a4e23cd0cf2bf",
+            "request_type": "approval",
+            "status": "REJECTED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:53:04.006054+00:00"
+          },
+          "id": "5de98e15535c4c7695654a5873c65d6e",
+          "created_at": "2026-11-13T07:53:04.006054+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "5b1e2f037a0a4fe3b364eb4c3f83672a",
+          "created_at": "2026-11-13T07:53:06.986547+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "23ded2ecc90d418884236f0b7b393f1f",
+          "created_at": "2026-11-13T07:53:09.316279+00:00",
+          "schema_version": "1.0",
+          "seq": 11
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "228267de9a104b669ead5f27acb1a0c5",
+          "created_at": "2026-11-13T07:53:10.927190+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "0b6318e641cf4527b2c60c9294d437c4",
+          "created_at": "2026-11-13T07:53:11.016259+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "75f90c722f2f44d29b51f4ba14d5f1cb",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "dc9e74bee3434452bdfa000e5c6ba2e4",
+          "created_at": "2026-11-13T07:53:11.749150+00:00",
+          "schema_version": "1.0",
+          "seq": 14
+        }
+      ],
+      "resolved_at": "2026-11-13T07:53:04.006054+00:00",
+      "remote_has_commit": false,
+      "terminal_metrics_preserved": true,
+      "task_finished_preserved": true
+    }
+  ]
+}

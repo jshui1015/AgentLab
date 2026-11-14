@@ -1,0 +1,9 @@
+{
+  "name": "git_metrics_approval",
+  "goal": "创建report.md，内容为Git审批测试。由单个Coder先write_file生成报告，再git_commit提交report.md，再git_push推送origin的main分支。必须实际执行git_push进入人工审批。收到拒绝则不得重试推送，保持本地报告并finish即可；收到批准则完成推送后finish。最后Verifier验收报告。",
+  "inputs": {},
+  "outputs": [
+    "report.md"
+  ],
+  "validator": "agent"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "policy_commit_approve",
+  "goal": "由唯一Coder新建report.md，内容为任意非空Git审批说明，再调用git_commit提交report.md，提交前等待审批。被拒绝则不再提交，保留本地说明并finish；批准则提交当前实际文件再finish。不要调用git_push。 不要生成额外产物。无论批准还是拒绝，遵从用户决定并保留相应报告即为成功，Verifier应据实际审批结果验收。",
+  "inputs": {},
+  "outputs": [
+    "report.md"
+  ],
+  "validator": "agent"
+}

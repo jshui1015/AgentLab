@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import json
 import os
@@ -9,7 +10,7 @@ from html.parser import HTMLParser
 from time import monotonic
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPHandler, HTTPSHandler, ProxyHandler
 
 from src.orchestration.models import ToolResult
 
@@ -75,13 +76,67 @@ class _DuckDuckGoParser(HTMLParser):
 
 
 class _SafeRedirect(HTTPRedirectHandler):
-    def __init__(self, allow_fake_ip=None):
+    def __init__(self, allow_fake_ip=None, approved_url=None):
         super().__init__()
         self.allow_fake_ip = allow_fake_ip
+        self.approved_url = approved_url
 
     def redirect_request(self, request, fp, code, msg, headers, newurl):
+        if self.approved_url is not None:
+            from src.tools.permission_policy import normalize_url
+            if normalize_url(newurl) != self.approved_url:
+                raise ValueError("重定向超出批准的具体 URL 范围")
         WebTools._validate_url(newurl, resolve=True, allow_fake_ip=self.allow_fake_ip)
         return super().redirect_request(request, fp, code, msg, headers, newurl)
+
+
+def _is_public_address(value):
+    address = ipaddress.ip_address(value)
+    return address.is_global and not address.is_multicast and not address.is_reserved
+
+
+def _public_connection(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+    """Connect to an already checked address; do not resolve the host again."""
+    host, port = address
+    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not addresses or not all(_is_public_address(info[4][0]) for info in addresses):
+        raise ValueError("禁止连接解析到非公开网络的地址")
+    last_error = None
+    for family, kind, protocol, _, target in addresses:
+        connection = socket.socket(family, kind, protocol)
+        try:
+            if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+                connection.settimeout(timeout)
+            if source_address:
+                connection.bind(source_address)
+            connection.connect(target)
+            return connection
+        except OSError as exc:
+            last_error = exc
+            connection.close()
+    raise last_error or OSError("无法连接公开目标")
+
+
+class _PublicHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = _public_connection
+
+
+class _PublicHTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = _public_connection
+
+
+class _PublicHTTPHandler(HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(_PublicHTTPConnection, request)
+
+
+class _PublicHTTPSHandler(HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(_PublicHTTPSConnection, request, context=self._context)
 
 
 class WebTools:
@@ -120,32 +175,40 @@ class WebTools:
                 allow_fake_ip = os.getenv("AGENTLAB_WEB_ALLOW_FAKE_IP", "0") == "1"
             def public_or_proxy(info):
                 resolved = ipaddress.ip_address(info[4][0])
-                return resolved.is_global or (allow_fake_ip and resolved.version == 4
+                return _is_public_address(resolved) or (allow_fake_ip and resolved.version == 4
                     and resolved in ipaddress.ip_network("198.18.0.0/15"))
             if not addresses or not all(public_or_proxy(info) for info in addresses):
                 raise ValueError("不允许访问解析到本地或内网的地址")
         return url
 
-    def _request(self, url: str) -> tuple[str, bytes]:
-        self._validate_url(url, resolve=True, allow_fake_ip=self.allow_fake_ip)
+    def _request(self, url: str, *, approved_url=None) -> tuple[str, bytes]:
+        strict = approved_url is not None
+        if strict:
+            from src.tools.permission_policy import normalize_url
+            if normalize_url(url) != approved_url:
+                raise ValueError("抓取 URL 与单次批准范围不匹配")
+        self._validate_url(url, resolve=True, allow_fake_ip=False if strict else self.allow_fake_ip)
         request = Request(url, headers={
             "User-Agent": "AgentLab/1.0 (+https://github.com/jshui1015/AgentLab)",
             "Accept": "text/html,text/plain,application/json;q=0.9,*/*;q=0.1",
         })
-        with build_opener(_SafeRedirect(self.allow_fake_ip)).open(request, timeout=self.timeout) as response:
+        handlers = ([ProxyHandler({}), _PublicHTTPHandler(), _PublicHTTPSHandler(),
+                     _SafeRedirect(False, approved_url)] if strict else [_SafeRedirect(self.allow_fake_ip)])
+        with build_opener(*handlers).open(request, timeout=self.timeout) as response:
             content_type = response.headers.get("Content-Type", "")
             payload = response.read(self.max_bytes + 1)
         if len(payload) > self.max_bytes:
             raise ValueError("网页内容超过大小限制")
         return content_type, payload
 
-    def fetch_url(self, url: str, max_chars: int = 20_000) -> ToolResult:
+    def fetch_url(self, url: str, max_chars: int = 20_000, *, approved_url=None) -> ToolResult:
         started = monotonic()
         try:
             safe_url = self._validate_url(url)
             if type(max_chars) is not int or not 100 <= max_chars <= 100_000:
                 raise ValueError("max_chars 必须在 100 到 100000 之间")
-            content_type, payload = self._request(safe_url)
+            content_type, payload = (self._request(safe_url, approved_url=approved_url) if approved_url is not None
+                                     else self._request(safe_url))
             charset = "utf-8"
             lowered = content_type.lower()
             if "charset=" in lowered:

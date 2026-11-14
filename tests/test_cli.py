@@ -70,7 +70,7 @@ class UnifiedCliTests(unittest.TestCase):
         code, out, err = self.invoke("metrics", "--run-id", self.run_id)
         self.assertEqual((code, err), (0, ""))
         for text in ("节点总数", "成功节点", "失败节点", "取消节点", "等待节点", "33.33% (1/3)",
-                     "累计执行次数", "返工次数", "1.23 秒", "跨恢复累计耗时", "N/A"):
+                     "累计执行次数", "返工次数", "1.23 秒", "跨恢复总耗时（含等待）", "N/A"):
             self.assertIn(text, out)
         self.assertRegex(out, r"节点总数\s*\| 5")
         for label in ("成功节点", "失败节点", "取消节点", "等待节点", "返工次数"):
