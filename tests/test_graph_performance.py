@@ -41,7 +41,9 @@ class ShortPlanTests(unittest.TestCase):
                 self.assertEqual(set(nodes[0].output_files),set(task.output_files))
 
     def test_external_or_complex_work_keeps_model_planning(self):
-        for goal in ('搜索 Dijkstra 最新资料','实现 Fibonacci 并推送 GitHub','多模块最小堆服务和数据库','实现一般应用'):
+        for goal in ('搜索 Dijkstra 最新资料','实现 Fibonacci 并推送 GitHub','多模块最小堆服务和数据库','实现一般应用',
+                     '实现最小堆，请先安排独立 Researcher 节点',
+                     '支持负权边，Researcher 比较 Dijkstra 与 Bellman–Ford，Coder 显式依赖其分析'):
             self.assertIsNone(short_plan(Task(goal,Path('/tmp'),output_files=('solution.py',))))
 
     def test_short_path_skips_planning_and_negotiation_models_and_persists_choice(self):

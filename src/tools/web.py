@@ -142,6 +142,8 @@ class _PublicHTTPSHandler(HTTPSHandler):
 class WebTools:
     """Small standard-library web search and URL fetcher."""
 
+    supports_alternate_search = True
+
     def __init__(self, timeout: float = 15, max_bytes: int = 2_000_000, search_provider="bing", allow_fake_ip=None):
         if search_provider not in {"bing", "duckduckgo"}:
             raise ValueError("未知搜索提供方")
@@ -223,14 +225,14 @@ class WebTools:
         except (OSError, UnicodeError, LookupError, ValueError, ET.ParseError, HTTPError, URLError) as exc:
             return ToolResult(False, error=str(exc), elapsed=monotonic() - started)
 
-    def search(self, query: str, limit: int = 5) -> ToolResult:
+    def search(self, query: str, limit: int = 5, *, alternate: bool = False) -> ToolResult:
         started = monotonic()
         try:
             if not isinstance(query, str) or not query.strip():
                 raise ValueError("搜索关键词必须是非空字符串")
             if type(limit) is not int or not 1 <= limit <= 10:
                 raise ValueError("limit 必须在 1 到 10 之间")
-            if self.search_provider == "bing":
+            if (self.search_provider == "bing") != alternate:
                 url = "https://cn.bing.com/search?" + urlencode({"q": query.strip(), "format": "rss"})
             else:
                 url = "https://html.duckduckgo.com/html/?" + urlencode({"q": query.strip()})

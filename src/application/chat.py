@@ -138,9 +138,19 @@ def list_recent_sessions(limit=20):
                 sessions.append((title[:42] + ("…" if len(title) > 42 else ""), session_id))
         except (OSError, sqlite3.Error, ValueError, AttributeError, KeyError, TypeError):
             continue
-        if len(sessions) >= limit:
+        if limit is not None and len(sessions) >= limit:
             break
     return sessions
+
+
+def delete_chat(session_id):
+    path = _session_path(session_id)
+    if path.resolve() != path or not path.is_file():
+        raise ValueError("找不到可删除的会话")
+    store = CheckpointStore(path)
+    with store.lease():
+        _load(store, session_id)
+        path.unlink()
 
 
 def create_chat():

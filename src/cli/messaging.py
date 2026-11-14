@@ -5,9 +5,9 @@ from src.cli.formatting import print_conversations, print_run_messages, print_me
 
 def add_messaging_commands(subparsers):
     for name, help_text, handler in (
-        ("conversations", "查看当前用户可访问的运行会话", handle_conversations),
-        ("messages", "查看当前用户在会话中可见的消息", handle_messages),
-        ("send", "向安全暂停的运行会话保存消息", handle_send),
+        ("conversations", "List visible run conversations", handle_conversations),
+        ("messages", "List visible conversation messages", handle_messages),
+        ("send", "Send a message to a paused run", handle_send),
     ):
         command = subparsers.add_parser(name, help=help_text)
         command.add_argument("--run-id", required=True)
@@ -15,7 +15,7 @@ def add_messaging_commands(subparsers):
         if name != "conversations":
             command.add_argument("--conversation", required=True)
         if name == "send":
-            command.add_argument("--to", action="append", required=True, help="接收者ID，可重复使用 --to")
+            command.add_argument("--to", action="append", required=True, help="Recipient ID; repeat --to for multiple recipients")
             command.add_argument("--text", required=True)
         command.set_defaults(handler=handler)
 

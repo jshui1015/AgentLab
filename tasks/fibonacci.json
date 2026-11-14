@@ -1,7 +1,11 @@
 {
   "name": "fibonacci",
-  "goal": "实现 Python 函数 fibonacci(n)：fibonacci(0)=0，fibonacci(1)=1，接受非负整数，负数抛 ValueError，非整数（包括 bool）抛 TypeError。使用迭代法，O(n) 时间、O(1) 额外空间，不使用递归。一个 Coder 同时交付 fibonacci.py、test_fibonacci.py 和 README.md。test_fibonacci.py 使用标准库 unittest，覆盖边界、错误输入和随机对拍。Coder 在同一测试脚本中实际运行测试一次；独立 Verifier 把自己的边界、随机对拍与交付 unittest 套件放在同一脚本一次执行，直接导入模块和加载测试，不启动子进程。README 简述接口和运行方式。",
+  "goal": "Implement an iterative Python fibonacci(n) function with O(n) time and O(1) extra space. Return 0 and 1 for the base cases. Raise ValueError for negative integers and TypeError for non-integers, including bool. Deliver fibonacci.py, test_fibonacci.py, and README.md. Use unittest to cover boundaries, invalid inputs, and randomized cross-checks. Run the tests. The independent Verifier should combine its checks and the delivered test suite in one execution by importing both modules directly. Include usage in the README.",
   "inputs": {},
-  "outputs": ["fibonacci.py", "test_fibonacci.py", "README.md"],
+  "outputs": [
+    "fibonacci.py",
+    "test_fibonacci.py",
+    "README.md"
+  ],
   "validator": "agent"
 }

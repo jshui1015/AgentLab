@@ -20,6 +20,7 @@ class TaskDefinition:
     validator: str
     permission_policy: dict = field(default_factory=dict)
     memory_mode: str = "off"
+    planning: dict | None = None
 
 
 def _safe_relative_path(value: object, field_name: str, code=False) -> str:
@@ -42,7 +43,7 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"无法读取任务配置：{exc}") from exc
-    if not isinstance(raw, dict) or set(raw) - {"name", "goal", "inputs", "outputs", "validator", "permission_policy", "memory_mode"} or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
+    if not isinstance(raw, dict) or set(raw) - {"name", "goal", "inputs", "outputs", "validator", "permission_policy", "memory_mode", "planning"} or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
         raise ValueError("任务配置必须包含 name、goal、inputs、outputs、validator，可选 permission_policy、memory_mode")
     if not isinstance(raw["name"], str) or not raw["name"].strip():
         raise ValueError("任务 name 必须是非空字符串")
@@ -78,8 +79,10 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
     mode = raw.get("memory_mode", "off")
     if mode not in ("on", "off"):
         raise ValueError("memory_mode 必须为 on 或 off")
+    from src.orchestration.planning import validate_planning
+    planning = validate_planning(raw["planning"]) if "planning" in raw else None
     return TaskDefinition(raw["name"].strip(), raw["goal"].strip(), inputs,
-                          outputs, raw["validator"], policy, mode)
+                          outputs, raw["validator"], policy, mode, planning)
 
 
 def prepare_workspace(definition: TaskDefinition, workspace: Path) -> None:

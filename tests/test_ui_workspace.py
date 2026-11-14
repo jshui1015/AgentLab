@@ -36,13 +36,13 @@ class WorkspaceViewTests(unittest.TestCase):
         (self.work / "unlisted.py").write_text("private", encoding="utf-8")
         (self.work.parent / "private.txt").write_text("private", encoding="utf-8")
         choices, selection, text, _ = workspace_view(self.run_id)
-        self.assertEqual(choices, [("草稿 · main.py · code", selection)])
+        self.assertEqual(choices, [("Draft · main.py · code", selection)])
         self.assertEqual(text, "draft")
 
         (self.root / "main.py").write_text("final", encoding="utf-8")
         self.saved["timing"] = {"status": "SUCCEEDED", "finished_at": "2026-11-14"}
         choices, current, text, _ = workspace_view(self.run_id, selection)
-        self.assertEqual(choices, [("已验收 · main.py", current)])
+        self.assertEqual(choices, [("Verified · main.py", current)])
         self.assertEqual(text, "final")
 
     def test_pending_preview_uses_bound_contents_after_live_file_changes(self):
@@ -53,10 +53,10 @@ class WorkspaceViewTests(unittest.TestCase):
             }], "code_previews": {"main.py": {"content": "original", "truncated": False}}}),
         }})
         choices, selection, text, _ = workspace_view(self.run_id)
-        self.assertEqual(choices, [("待审批 · main.py · code", selection)])
+        self.assertEqual(choices, [("Pending approval · main.py · code", selection)])
         self.assertEqual(text, "original")
 
     def test_planning_and_empty_runs(self):
         self.saved = None
-        self.assertEqual(workspace_view(self.run_id), ([], None, "", "正在准备任务。"))
+        self.assertEqual(workspace_view(self.run_id), ([], None, "", "Preparing the task."))
         self.assertEqual(workspace_view(""), ([], None, "", ""))

@@ -18,7 +18,7 @@ from src.tools.executor import ToolExecutor
 from src.tools.git import GitTools, validate_remote_target
 from src.sandbox.workspace import WorkspaceManager
 from src.config import load_settings
-from src.evaluation.verifier import verify_with_agent
+from src.evaluation.verifier import _function_review_without_cli, verify_with_agent
 from src.orchestration.artifacts import collect_inputs, read_text, validate_contracts, write_text
 from src.orchestration.models import AgentProfile, Task, Conversation, to_record
 from src.orchestration.checkpoints import CheckpointStore, RecoveryRequired
@@ -30,7 +30,7 @@ from src.orchestration.run_events import RunClock
 from src.orchestration.tasks import load_task_definition, prepare_workspace
 from src.tools.files import FileTools
 from src.tools.web import WebTools
-from src.orchestration.planning import short_plan
+from src.orchestration.planning import short_plan, validate_collaboration
 from src.orchestration.context import dependency_summary, relevant_messages, parallel_node
 
 
@@ -76,25 +76,67 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     run_clock = RunClock(task.id, saved)
     result = {"task_id": task.id, "status": "FAILED"}
     try:
-        plan = saved["plan"] if saved else fast_plan or clients["supervisor"].complete([
+        planning_messages = [
             {"role": "system", "content": '只返回JSON：{"subtasks":[{"id":"唯一ID","goal":"局部目标","capability":"researcher或coder或verifier","dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["可检查条件"]}]}。最多8项。每项必须有inputs/outputs文件路径数组。所有输入、输出和中间产物仅支持.py/.md/.txt，不能声明.json或.csv；统计中间结果可存为stats.txt或直接生成报告。每个Coder仅完成自己负责的局部工作，至少一个独占产物，所有总任务产物必须有且只有一个生产者。按需拆分实现、测试和文档，避免重复工作。inputs只能引用总任务输入或直接依赖的产物，读取产物必须显式依赖生产节点。Researcher只分析，不生成文件。唯一最终Verifier的dependencies必须逐一列出全部其他节点ID（包括Researcher和独立分支，不得遗漏），inputs包含所有最终交付物。Verifier的outputs为空。当目标要求联网查证时，由有搜索工具的Coder先交付sources.md，再由下游Coder读取该声明产物撰写报告；Researcher只分析不调用搜索。Verifier需核对来源、地点、日期和不确定性，不允许缺数据时编造。文件使用相对路径。'},
-            {"role": "system", "content": "保持用户约束，不为节点额外发明复杂度要求。简单算法和单模块 Python 小任务优先只拆一个 Coder 和一个最终 Verifier。Coder 可一起交付实现、测试和说明。只有存在独立资料分析、联网查证或实际模块依赖时才增加节点。"},
-            {"role": "user", "content": json.dumps({"goal": task.goal, "inputs": task.input_files, "outputs": task.output_files}, ensure_ascii=False)}])
-        nodes = parse_plan(plan, task.id, registry)
-        final = [n for n in nodes if n.assigned_agent_id == "verifier"]
-        if len(final) != 1 or not any(n.assigned_agent_id == "coder" for n in nodes):
-            raise ValueError("计划必须含Coder和唯一最终Verifier")
-        by_id = {n.id: n for n in nodes}
-        def ancestors(node):
-            return set(node.dependencies).union(*(ancestors(by_id[d]) for d in node.dependencies))
-        if ancestors(final[0]) != set(by_id) - {final[0].id}:
-            raise ValueError("最终Verifier必须依赖全部其他任务")
-        rows = json.loads(plan)["subtasks"]
-        scoped = all("inputs" in row and "outputs" in row for row in rows)
-        if not scoped and (not saved or any("inputs" in row or "outputs" in row for row in rows)):
-            raise ValueError("新计划的每个节点必须声明 inputs 和 outputs")
-        if scoped:
-            validate_contracts(task, nodes, final[0])
+            {"role": "system", "content": "用户描述目标和交付物即可，由你决定角色、节点数量和依赖。简单算法和单模块小任务优先由一个 Coder 交付实现、测试和说明。若有接口清晰、可独立验收和分别交付的模块，主动为各模块安排独立 Coder；接口已明确且互不依赖时不要添加串行依赖。需要先比较方案或明确接口时安排 Researcher，并让使用其结论的 Coder 直接依赖该节点。分别交付的模块完成后，由最终 Verifier 验证组合行为。保留用户明确约束，不因文件数量或角色数量机械拆分。"},
+            {"role": "user", "content": json.dumps({"goal": task.goal, "inputs": task.input_files, "outputs": task.output_files, "planning": task.planning}, ensure_ascii=False)}]
+        planning_client = clients['supervisor']
+        complete_plan = (planning_client.complete_json
+                         if callable(getattr(type(planning_client), 'complete_json', None))
+                         else planning_client.complete)
+        plan = saved['plan'] if saved else fast_plan
+        planning_trace = []
+        def request_plan():
+            from src.llm.hkgai import HKGAIResponseTruncated
+            try:
+                return complete_plan(planning_messages)
+            except HKGAIResponseTruncated:
+                return planning_client.retry_truncated_json(planning_messages)
+        def validate_graph_contracts(nodes, candidate):
+            final = [n for n in nodes if n.assigned_agent_id == "verifier"]
+            if len(final) != 1 or not any(n.assigned_agent_id == "coder" for n in nodes):
+                raise ValueError("计划必须含Coder和唯一最终Verifier")
+            by_id = {n.id: n for n in nodes}
+            def ancestors(node):
+                return set(node.dependencies).union(*(ancestors(by_id[d]) for d in node.dependencies))
+            if ancestors(final[0]) != set(by_id) - {final[0].id}:
+                raise ValueError("最终Verifier必须依赖全部其他任务")
+            rows = json.loads(candidate)["subtasks"]
+            scoped = all("inputs" in row and "outputs" in row for row in rows)
+            if not scoped and (not saved or any("inputs" in row or "outputs" in row for row in rows)):
+                raise ValueError("新计划的每个节点必须声明 inputs 和 outputs")
+            if scoped:
+                validate_contracts(task, nodes, final[0])
+            return final, scoped
+
+        if plan is None:
+            plan = request_plan()
+        for planning_attempt in range(2):
+            planning_trace.append({'attempt': planning_attempt + 1, 'response': plan})
+            if not saved and not fast_plan:
+                (task.workspace / 'planning_trace.json').write_text(
+                    json.dumps(planning_trace, ensure_ascii=False, indent=2), encoding='utf-8')
+            try:
+                nodes = parse_plan(plan, task.id, registry)
+                validate_collaboration(nodes, task.planning)
+                final, scoped = validate_graph_contracts(nodes, plan)
+                break
+            except ValueError as exc:
+                planning_trace[-1]['error'] = str(exc)
+                if not saved and not fast_plan:
+                    (task.workspace / 'planning_trace.json').write_text(
+                        json.dumps(planning_trace, ensure_ascii=False, indent=2), encoding='utf-8')
+                if saved or fast_plan or planning_attempt:
+                    raise ValueError(f"规划错误：{exc}") from exc
+                planning_trace.append({'response': plan, 'error': str(exc)})
+                planning_messages.extend([
+                    {'role': 'assistant', 'content': plan},
+                    {'role': 'user', 'content': '计划校验失败：' + str(exc) +
+                     '。请按最初的同一输出契约修正。顶层必须且只能包含 subtasks 数组；'
+                     '最小节点示例：{"id":"research","goal":"比较算法","capability":"researcher",'
+                     '"dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["给出结论"]}。'
+                     '返回完整计划，不返回任务配置、解释或 Markdown。'}])
+                plan = request_plan()
         # A single Coder's final Python files can go straight to independent
         # final review when no intermediate node consumes its results.
         coder_nodes = [node for node in nodes if node.assigned_agent_id == "coder"]
@@ -115,6 +157,10 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 "messages": relevant_messages(negotiator.visible_messages(node.assigned_agent_id, task.id), node.id)}
             if node.assigned_agent_id == "coder":
                 evidence.pop("original_goal")
+            import hashlib
+            context_path = task.workspace / ('context-' + hashlib.sha256(node.id.encode()).hexdigest()[:16] + '.json')
+            context_path.write_text(json.dumps({'subtask_id': node.id, 'agent_id': node.assigned_agent_id,
+                                               'evidence': evidence}, ensure_ascii=False, indent=2), encoding='utf-8')
             if scoped:
                 inputs = collect_inputs(node, files, dependencies, task.input_files)
                 if node.assigned_agent_id in {"coder", "verifier"}:
@@ -215,7 +261,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             execution_context = ExecutionContext(task.id, node.assigned_agent_id, node.id,
                 node.attempt_count, registry.get(node.assigned_agent_id).allowed_tools)
             execution = local_continuation["coder_execution"] if local_continuation else run_tool_loop(context, agent, executor, execution_context,
-                                      continuation=continuation, max_steps=16, visible_messages=evidence["messages"])
+                                      continuation=continuation, max_steps=16, visible_messages=evidence["messages"],
+                                      revise_generated_tests=_function_review_without_cli(task.goal))
             approval_decisions = {}
             for event in execution.get("events", []):
                 if event.get("request_id"):
@@ -431,7 +478,7 @@ def start_run(task_path: str | Path, max_revisions: int = 1, *, on_started=None,
     run_id = uuid4().hex
     task = Task(definition.goal, PROJECT_ROOT / "runs" / run_id, id=run_id,
         name=definition.name, input_files=tuple(definition.inputs),
-        output_files=definition.outputs, validator=definition.validator, permission_policy=definition.permission_policy)
+        output_files=definition.outputs, validator=definition.validator, permission_policy=definition.permission_policy, planning=definition.planning)
     prepare_workspace(definition, task.workspace)
     store = CheckpointStore(task.workspace / "checkpoint.sqlite")
     with store.lease():

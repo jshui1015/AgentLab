@@ -44,6 +44,7 @@ class Task:
     created_at: str = field(default_factory=utc_now)
     permission_policy: dict = field(default_factory=dict)
     memory_mode: str = "off"
+    planning: dict | None = None
 
 
 @dataclass(frozen=True)

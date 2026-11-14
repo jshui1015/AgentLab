@@ -106,7 +106,7 @@ def _parent_init_call(node, parents):
             and scope.name == "__init__" and isinstance(parents.get(scope), ast.ClassDef))
 
 
-def review_reasons(snapshot):
+def review_reasons(snapshot, *, proposed_source=None):
     """Inspect all complete sources in the actual mounted copy."""
     local_test_modules = {
         path.stem for item in snapshot.manifest
@@ -122,8 +122,11 @@ def review_reasons(snapshot):
         path = item["path"]
         if not path.lower().endswith(".py"):
             continue
+        if proposed_source is not None and path != proposed_source[0]:
+            continue
         try:
-            tree = ast.parse((snapshot.root / path).read_bytes())
+            source = (snapshot.root / path).read_bytes() if proposed_source is None else proposed_source[1]
+            tree = ast.parse(source)
         except (SyntaxError, UnicodeError, RecursionError):
             reasons.append(f"{path}：无法解析 Python 源码")
             continue

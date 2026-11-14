@@ -29,7 +29,7 @@ def read_preview(path):
     with path.open("rb") as stream:
         content = stream.read(1024 * 1024 + 1)
     if len(content) > 1024 * 1024:
-        raise ValueError("文件超过 1 MiB，无法在页面预览")
+        raise ValueError("The file exceeds the 1 MiB preview limit.")
     return content
 
 
@@ -42,7 +42,7 @@ def _pending_files(root, request):
     binding = json.loads(encoded)
     directory = Path(binding["workspace"])
     if not directory.is_absolute() or directory == root or not directory.is_relative_to(root):
-        raise ValueError("审批工作区不属于当前运行")
+        raise ValueError("The approval workspace does not belong to this run.")
     files = {item["path"]: (directory, item["sha256"], binding.get("code_previews", {}).get(item["path"]))
              for item in binding["manifest"] if _relative_file(item["path"]) is not None
              and Path(item["path"]).suffix.lower() == ".py"}
@@ -55,15 +55,15 @@ def pending_code(run_id, request, filename=None):
     root = runs.get_run_workspace(run_id)
     files, entry = _pending_files(root, request)
     if not entry:
-        return [], None, "该审批记录未保存代码快照。"
+        return [], None, "This request has no saved code snapshot."
     entry = filename or entry
     if entry not in files:
-        raise ValueError("该文件不属于待审批快照")
+        raise ValueError("This file is outside the approval snapshot.")
     directory, digest, preview = files[entry]
     try:
         content = _read(root, directory, entry, digest, preview)
     except (OSError, ValueError) as exc:
-        content = f"无法预览审批代码：{exc}"
+        content = f"Cannot preview approval code: {exc}"
     return list(files), entry, content
 
 
@@ -77,10 +77,10 @@ def _read(root, directory, name, digest=None, preview=None):
             return text
     path = _file(root, directory, name)
     if path is None:
-        raise ValueError("文件已移除或不在当前工作区")
+        raise ValueError("The file was removed or is outside this workspace.")
     data = read_preview(path)
     if digest and hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError("文件已变化，恢复时会重新核对审批")
+        raise ValueError("The file changed. Approval will be checked on resume.")
     return data.decode("utf-8-sig")
 
 
@@ -91,7 +91,7 @@ def workspace_view(run_id, selected=None):
     root = runs.get_run_workspace(run_id)
     saved = runs.read_run_checkpoint(run_id, allow_missing=True)
     if saved is None:
-        return [], None, "", "正在准备任务。"
+        return [], None, "", "Preparing the task."
 
     files = {}
 
@@ -102,6 +102,9 @@ def workspace_view(run_id, selected=None):
         label = f"{stage} · {name}" + (f" · {owner}" if owner else "")
         files[key] = (label, directory, name, digest, preview)
 
+    for name in saved['metadata']['task'].get('input_files', ()):
+        add('Input', name, root)
+
     outputs = saved["metadata"]["task"]["output_files"]
     timing = saved.get("timing") or {}
     succeeded = timing.get("status") == "SUCCEEDED" and timing.get("finished_at")
@@ -111,14 +114,14 @@ def workspace_view(run_id, selected=None):
     if succeeded:
         for name in outputs:
             if _file(root, root, name):
-                add("已验收", name, root)
+                add("Verified", name, root)
                 delivered.add(name)
 
     pending_paths = set()
     for request in human_requests.list_requests(run_id):
         pending, _ = _pending_files(root, request)
         for name, (directory, digest, preview) in pending.items():
-            add("待审批", name, directory, owner=request["subtask_id"], request_id=request["id"],
+            add("Pending approval", name, directory, owner=request["subtask_id"], request_id=request["id"],
                 digest=digest, preview=preview)
             pending_paths.add((directory, name))
 
@@ -129,14 +132,16 @@ def workspace_view(run_id, selected=None):
         directory = root / "workspaces" / run_id / component / f"attempt_{node['attempt_count']}" / "coder" / "work"
         for name in node.get("output_files", ()):
             if name not in delivered and (directory, name) not in pending_paths:
-                add("草稿", name, directory, owner=node["id"])
+                add("Draft", name, directory, owner=node["id"])
 
     if not files:
-        return [], None, "", "交付文件生成后会显示在这里。"
-    selected = selected if selected in files else next(iter(files))
+        return [], None, "", "Deliverables will appear here."
+    if selected not in files:
+        selected = next((key for key, item in files.items() if item[2] in delivered and item[1] == root
+                         and item[0].startswith("Verified")), next(iter(files)))
     _, directory, name, digest, preview = files[selected]
     try:
         content = _read(root, directory, name, digest, preview)
     except (OSError, ValueError) as exc:
-        return [(key_data[0], key) for key, key_data in files.items()], selected, "", f"无法预览：{exc}"
+        return [(key_data[0], key) for key, key_data in files.items()], selected, "", f"Cannot preview: {exc}"
     return [(key_data[0], key) for key, key_data in files.items()], selected, content, ""

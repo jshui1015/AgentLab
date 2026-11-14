@@ -121,6 +121,8 @@ class ToolExecutor:
         approval_id: str | None = None,
         *,
         revise_verifier_tests: bool = False,
+        authored_test_paths: frozenset[str] = frozenset(),
+        draft_test_digest: str | None = None,
     ) -> ExecutionOutcome:
         self._execution_context = context
         try:
@@ -151,6 +153,14 @@ class ToolExecutor:
                                             approval_id, stored.get("runtime_binding"))
             findings = []
             approval_action, requires_approval = self._bound_action(action, normalized, permission, review_findings=findings)
+            draft_update = False
+            if (approval_id is None and permission is None and context.agent_id == "coder"
+                    and self.execution_phase == "coder" and draft_test_digest is not None
+                    and action.name in {"write_file", "update_file"}):
+                binding = json.loads(approval_action.arguments["runtime_binding"])
+                draft_update = binding["old_sha256"] == draft_test_digest
+                if draft_update:
+                    requires_approval = False
             if approval_id is not None:
                 requires_approval = True
         except (ApprovalPending, ApprovalRejected, ApprovalMismatch) as exc:
@@ -160,8 +170,12 @@ class ToolExecutor:
             return self._failed(str(exc))
         if requires_approval:
             if approval_id is None:
-                if (revise_verifier_tests and permission is None and findings
-                        and all(reason.startswith("verification_tests/") for reason in findings)):
+                test_findings_only = findings and all(
+                    (revise_verifier_tests and reason.startswith("verification_tests/"))
+                    or reason.partition("：")[0] in authored_test_paths
+                    for reason in findings
+                )
+                if action.name == "run_python" and permission is None and test_findings_only:
                     return ExecutionOutcome(None, "REVISE_TEST", ToolResult(
                         False, error="请改写验收脚本后再运行：" + "；".join(findings)
                         + "。用 read_file 核对实现结构和依赖，通过公开接口运行独立行为测试。"
@@ -170,7 +184,7 @@ class ToolExecutor:
                 return ExecutionOutcome(
                     execution_id=None,
                     status="WAITING_APPROVAL",
-                    result=ToolResult(False, error="关键动作正在等待人工审批"),
+                    result=ToolResult(False, error="This action is awaiting approval."),
                     request_id=request["id"],
                 )
             try:
@@ -178,7 +192,7 @@ class ToolExecutor:
             except ApprovalPending:
                 return ExecutionOutcome(
                     None, "WAITING_APPROVAL",
-                    ToolResult(False, error="关键动作仍在等待人工审批"), approval_id,
+                    ToolResult(False, error="This action is still awaiting approval."), approval_id,
                 )
             except ApprovalRejected as exc:
                 return ExecutionOutcome(
@@ -225,7 +239,7 @@ class ToolExecutor:
             )
 
         try:
-            if requires_approval:
+            if requires_approval or draft_update:
                 permission = self._check_permission(context, action, normalized)
                 current, _ = self._bound_action(action, normalized, permission)
                 if action_digest(current) != action_digest(approval_action):
@@ -238,9 +252,9 @@ class ToolExecutor:
             label = f"{context.agent_id} · {action.name}"
             if action.name in {"read_file", "write_file", "update_file", "delete_file", "run_python"}:
                 label += f" · {normalized['path']!r}"
-            activity(f"开始 · {label}")
+            activity(f"Started · {label}")
             result = self._dispatch(action, normalized)
-            activity(f"{'成功' if result.success else '失败'} · {label} · {result.elapsed:.2f} 秒")
+            activity(f"{'Succeeded' if result.success else 'Failed'} · {label} · {result.elapsed:.2f} s")
         except (OSError, TypeError, ValueError) as exc:
             result = ToolResult(False, error=str(exc))
 
@@ -278,7 +292,7 @@ class ToolExecutor:
         scope = action.arguments.get("permission_binding")
         if scope is None:
             if action.name == "run_python" and question is None:
-                return f"这次 Python 执行需要人工审查。请检查入口 {action.arguments['path']} 和快照中的依赖。"
+                return f"This Python execution requires approval. Review the entry point {action.arguments['path']} and its snapshot dependencies."
             return question
         scope = json.loads(scope)
         return (f"一次性权限申请：{scope['tool']} {scope['target']}；原因：{scope['reason']}。"

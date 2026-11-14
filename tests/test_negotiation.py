@@ -30,6 +30,26 @@ class NegotiationTests(unittest.TestCase):
         return json.dumps({"subtasks": [{"id": "a", "goal": "code", "capability": "coder",
             "dependencies": [], "acceptance_criteria": ["done"]}]})
 
+    def test_truncated_response_retries_without_executing_action(self):
+        from src.llm.hkgai import HKGAIResponseTruncated
+        registry, _, _, clients, negotiate = self.setup_team([])
+        clients['coder'].complete.side_effect = [HKGAIResponseTruncated('truncated'), action('accept_task')]
+        handler = Mock(return_value={'success': True})
+        result = GraphScheduler(registry, {'coder': handler}, negotiator=negotiate).run(self.plan(), 'task')
+        self.assertEqual(result['status'], 'SUCCEEDED')
+        handler.assert_called_once()
+        self.assertEqual(clients['coder'].complete.call_count, 2)
+        self.assertEqual(sum(e.get('event_type') == 'negotiation.response.truncated' for e in negotiate.events), 1)
+
+    def test_twice_truncated_never_executes(self):
+        from src.llm.hkgai import HKGAIResponseTruncated
+        registry, _, _, clients, negotiate = self.setup_team([])
+        clients['coder'].complete.side_effect = HKGAIResponseTruncated('truncated')
+        handler = Mock()
+        result = GraphScheduler(registry, {'coder': handler}, negotiator=negotiate).run(self.plan(), 'task')
+        self.assertEqual(result['status'], 'FAILED')
+        handler.assert_not_called()
+
     def test_accept_runs_handler(self):
         registry, _, _, _, negotiate = self.setup_team([action("accept_task")])
         handler = Mock(return_value={"success": True})

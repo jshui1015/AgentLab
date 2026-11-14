@@ -63,12 +63,12 @@ class DockerRunner:
             "python", "-B", "-X", "utf8", target.relative_to(files.workspace).as_posix(),
         ]
         try:
-            activity(f"Docker 执行 · python -B -X utf8 {target.relative_to(files.workspace).as_posix()!r}")
+            activity(f"Docker execution · python -B -X utf8 {target.relative_to(files.workspace).as_posix()!r}")
             result = subprocess.run(
                 command, capture_output=True, text=True, encoding="utf-8",
                 errors="replace", timeout=self.timeout, check=False,
             )
-            activity(f"Docker 退出 · 退出码 {result.returncode} · {monotonic() - started:.2f} 秒")
+            activity(f"Docker finished · Exit code {result.returncode} · {monotonic() - started:.2f} s")
             return ToolResult(
                 result.returncode == 0, output=result.stdout,
                 error=result.stderr if result.returncode == 0 else (
@@ -77,7 +77,7 @@ class DockerRunner:
                 elapsed=monotonic() - started,
             )
         except subprocess.TimeoutExpired:
-            activity(f"Docker 超时 · {self.timeout} 秒")
+            activity(f"Docker timeout · {self.timeout} s")
             # Killing the Docker client alone does not stop its container.
             error = f"执行超过 {self.timeout} 秒"
             try:

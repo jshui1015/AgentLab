@@ -60,8 +60,8 @@ class UnifiedCliTests(unittest.TestCase):
         self.snapshot()
         code, out, err = self.invoke("status", "--run-id", self.run_id)
         self.assertEqual((code, err), (0, ""))
-        for text in ("总任务状态：WAITING_APPROVAL", "检查点阶段：safe", "允许恢复（安全边界）：是",
-                     "子任务 ID", "角色", "状态", "执行次数", "输入", "输出", "node0", "coder",
+        for text in ("Task status: WAITING_APPROVAL", "Checkpoint phase: safe", "Safe to resume: yes",
+                     "Subtask ID", "Role", "Status", "Attempts", "Inputs", "Outputs", "node0", "coder",
                      "input.txt", "report.md", "independent test failed"):
             self.assertIn(text, out)
 
@@ -69,13 +69,13 @@ class UnifiedCliTests(unittest.TestCase):
         self.snapshot()
         code, out, err = self.invoke("metrics", "--run-id", self.run_id)
         self.assertEqual((code, err), (0, ""))
-        for text in ("节点总数", "成功节点", "失败节点", "取消节点", "等待节点", "33.33% (1/3)",
-                     "累计执行次数", "返工次数", "1.23 秒", "跨恢复总耗时（含等待）", "N/A"):
+        for text in ("Total nodes", "Succeeded", "Failed", "Cancelled", "Waiting", "33.33% (1/3)",
+                     "Total attempts", "Revisions", "1.23 s", "Total elapsed time (including waits)", "N/A"):
             self.assertIn(text, out)
-        self.assertRegex(out, r"节点总数\s*\| 5")
-        for label in ("成功节点", "失败节点", "取消节点", "等待节点", "返工次数"):
+        self.assertRegex(out, r"Total nodes\s*\| 5")
+        for label in ("Succeeded", "Failed", "Cancelled", "Waiting", "Revisions"):
             self.assertRegex(out, label + r"\s*\| 1")
-        self.assertRegex(out, r"累计执行次数\s*\| 2")
+        self.assertRegex(out, r"Total attempts\s*\| 2")
 
     def test_queries_never_load_models_or_modify_run_directory(self):
         self.snapshot()
@@ -102,8 +102,8 @@ class UnifiedCliTests(unittest.TestCase):
         before = self.disk_state()
         code, out, err = self.invoke("status", "--run-id", self.run_id)
         self.assertEqual(code, 0)
-        self.assertIn("缺少可用检查点", out)
-        self.assertIn("允许恢复（安全边界）：否", out)
+        self.assertIn("No resumable checkpoint", out)
+        self.assertIn("Safe to resume: no", out)
         self.assertEqual(self.invoke("metrics", "--run-id", self.run_id)[0], 0)
         code, _, err = self.invoke("resume", "--run-id", self.run_id)
         self.assertEqual(code, 2)
@@ -150,8 +150,8 @@ class UnifiedCliTests(unittest.TestCase):
              patch.object(application, "create_agent", side_effect=AssertionError("model called")):
             code, out, err = self.invoke("status", "--run-id", self.run_id)
             self.assertEqual(code, 0)
-            self.assertIn("允许恢复（安全边界）：否", out)
-            self.assertIn("需要人工核查：handler:node0", out)
+            self.assertIn("Safe to resume: no", out)
+            self.assertIn("Manual review required: handler:node0", out)
             code, _, err = self.invoke("resume", "--run-id", self.run_id)
             self.assertEqual(code, 2)
             self.assertIn("禁止自动重复执行", err)
@@ -180,8 +180,8 @@ class UnifiedCliTests(unittest.TestCase):
         (self.workspace / "graph.json").write_text(json.dumps(report))
         code, out, err = self.invoke("metrics", "--run-id", self.run_id)
         self.assertEqual(code, 0)
-        self.assertRegex(out, r"子任务完成率\s*\| N/A")
-        self.assertNotIn("0.000 秒", out)
+        self.assertRegex(out, r"Subtask completion rate\s*\| N/A")
+        self.assertNotIn("0.000 s", out)
 
     def test_terminal_control_characters_are_not_rendered(self):
         self.snapshot()
@@ -192,7 +192,7 @@ class UnifiedCliTests(unittest.TestCase):
         code, out, _ = self.invoke("status", "--run-id", self.run_id)
         self.assertEqual(code, 0)
         self.assertNotIn("\x1b", out)
-        self.assertIn("当前错误：bad", out)
+        self.assertIn("Current error: bad", out)
 
     def test_help_and_argument_errors_work_through_module_entrypoints(self):
         for module in ("src.cli.app", "src.cli", "src.cli.graph"):

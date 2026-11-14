@@ -8,22 +8,84 @@ from queue import Empty, Queue
 
 from src.application import human_requests, runs
 from src.application.assistant import create_assistant, resume_assistant
-from src.application.chat import list_recent_sessions
+from src.application.chat import delete_chat, list_recent_sessions
 from src.application.workspace import pending_code, read_preview, workspace_view
 from src.orchestration.activity import observe_activity
 
 
 _TASK_STATES = {
-    "SUCCEEDED": ("已完成", "success"),
-    "FAILED": ("执行失败", "error"),
-    "RUNNING": ("执行中", "running"),
-    "WAITING_HUMAN": ("等待回复", "waiting"),
-    "WAITING_APPROVAL": ("等待审批", "waiting"),
-    "UNKNOWN": ("需要核查", "waiting"),
-    "CANCELLED": ("已取消", "neutral"),
+    "SUCCEEDED": ("Completed", "success"),
+    "FAILED": ("Failed", "error"),
+    "RUNNING": ("Running", "running"),
+    "WAITING_HUMAN": ("Awaiting reply", "waiting"),
+    "WAITING_APPROVAL": ("Awaiting approval", "waiting"),
+    "UNKNOWN": ("Needs review", "waiting"),
+    "CANCELLED": ("Cancelled", "neutral"),
 }
 
 _TASK_PANEL_CSS = """
+#recent-conversations {
+    max-height: min(68dvh, 680px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+#recent-conversations { border: 0; scrollbar-width: thin; }
+#recent-conversations [role="radiogroup"], #recent-conversations .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+}
+#recent-conversations label:has(input[type="radio"]) {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 7px 9px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+}
+#recent-conversations label:has(input[type="radio"]):hover,
+#recent-conversations label:has(input:checked) {
+    background: var(--background-fill-secondary);
+}
+#recent-conversations label:has(input:checked) {
+    border-color: var(--border-color-primary);
+    font-weight: 600;
+}
+#recent-conversations label:has(input:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}
+#recent-conversations input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+#recent-conversations label:has(input[type="radio"]) > :not(input) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#delete-recent {
+    align-self: flex-end;
+    flex: 0 0 auto;
+    width: max-content;
+    min-width: max-content;
+    background: transparent;
+    border-color: transparent;
+    color: var(--body-text-color-subdued);
+    font-size: 12px;
+}
+#delete-recent:hover {
+    background: var(--background-fill-secondary);
+    color: var(--body-text-color);
+}
 #chat-task-toolbar, #task-actions {
     display: flex;
     flex-wrap: wrap;
@@ -113,21 +175,44 @@ _TASK_PANEL_CSS = """
     background: transparent;
     padding: 0;
 }
+#task-activity:has(.activity-running) { order: -1; }
+#task-chat details > summary { cursor: pointer; }
+#task-chat details pre { max-height: 320px; overflow: auto; }
 """
 
 
-def _activity_panel(lines=()):
-    heading = '<div class="activity-heading">实时活动</div>'
+_WORKSPACE_LINK_JS = """
+() => {
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest?.("#task-chat a[href^='#artifact-']");
+        if (!link) return;
+        const input = document.querySelector("#workspace-link textarea");
+        if (!input) return;
+        event.preventDefault();
+        const target = link.getAttribute("href").slice("#artifact-".length);
+        input.value = JSON.stringify([target, Date.now()]);
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        document.getElementById("task-workspace")?.scrollIntoView({block: "nearest"});
+    });
+}
+"""
+
+
+def _activity_panel(lines=(), *, running=False):
+    heading = '<div class="activity-heading">Live activity</div>'
     if not lines:
-        return heading + '<p class="activity-idle">等待任务开始</p>'
+        return heading + '<p class="activity-idle">Waiting for a task</p>'
     content = escape("\n".join(reversed(lines[-100:])))
-    return heading + f'<pre aria-label="实时活动日志" tabindex="0">{content}</pre>'
+    opened = " open" if running else ""
+    style = ' class="activity-running"' if running else ""
+    return (f'<details{style}{opened}><summary class="activity-heading">Live activity</summary>'
+            f'<pre aria-label="Activity log" tabindex="0">{content}</pre></details>')
 
 
 def _status_badge(status, can_resume):
     label, tone = _TASK_STATES.get(status, (status, "neutral"))
     if can_resume and status in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
-        label = "可继续执行"
+        label = "Ready to resume"
     return (f'<span class="task-state task-state--{tone}" role="status" '
             f'title="{escape(status)}">{escape(label)}</span>')
 
@@ -137,8 +222,8 @@ def _present_run(history, run_id, message):
     messages = list(history)
     for index in range(len(messages) - 1, -1, -1):
         entry = messages[index]
-        if (entry["role"] == "assistant" and entry["content"].startswith("任务状态：")
-                and f"运行 ID：{run_id}" in entry["content"].splitlines()):
+        if (entry["role"] == "assistant" and entry["content"].startswith(("Task status: ", "任务状态："))
+                and any(line in entry["content"].splitlines() for line in (f"Run ID: {run_id}", f"运行 ID：{run_id}"))):
             messages[index] = {**entry, "content": message}
             return messages
     return [*messages, {"role": "assistant", "content": message}]
@@ -166,16 +251,38 @@ def preview_file(run_id, filename):
         return ""
     path = delivered_files(run_id).get(filename)
     if path is None:
-        raise ValueError("该文件不是当前运行已交付的可预览产物")
+        raise ValueError("This file is not a deliverable of this run.")
     return read_preview(path).decode("utf-8-sig")
+
+
+def _uses_chinese(text):
+    if re.search(r"(?:用|以|使用)中文(?:回答|回复)|(?:answer|reply|respond)\s+in Chinese\b", text, re.IGNORECASE):
+        return True
+    return bool(re.search(r"[\u3400-\u9fff]", text)) and not re.search(
+        r"请用英文|用英语|in English\b", text, re.IGNORECASE
+    )
+
+
+def _inline_file_preview(name, path, chinese=False):
+    limit = 16 * 1024
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(limit + 1)
+        content = f"<pre><code>{escape(data[:limit].decode('utf-8-sig', errors='replace'))}</code></pre>"
+        if len(data) > limit:
+            content += ("<p>预览已截断，可在工作区查看完整文件。</p>" if chinese
+                        else "<p>Preview truncated. Open the workspace for the full file.</p>")
+    except OSError:
+        content = "<p>无法预览此文件。</p>" if chinese else "<p>This file could not be previewed.</p>"
+    return f"<details><summary><code>{escape(name)}</code></summary>{content}</details>"
 
 
 def build_app():
     import gradio as gr
 
-    def send(text, session_id, run_id, started):
+    def send(text, session_id, run_id, attachments, started):
         if not (text or "").strip():
-            raise gr.Error("请输入消息")
+            raise gr.Error("Enter a message.")
         session_id = (session_id or "").strip()
         session = resume_assistant(session_id) if session_id else create_assistant()
         latest = []
@@ -183,12 +290,14 @@ def build_app():
             latest.append(new_id)
             started(new_id)
         session.on_task_started = task_started
-        session.reply(text)
+        from src.application.uploads import authorize_uploads
+        with authorize_uploads(runs.PROJECT_ROOT, attachments or []) as grants:
+            session.reply(text, attachments=grants)
         return (session.history(), session.session_id, latest[-1] if latest else run_id, "",
                 recent_choices(session.session_id))
 
     def recent_choices(selected=None):
-        choices = list_recent_sessions()
+        choices = list_recent_sessions(limit=None)
         return gr.Radio(choices=choices, value=selected if selected in dict(choices).values() else None)
 
     def open_recent(selected):
@@ -205,23 +314,35 @@ def build_app():
             for message in reversed(history):
                 if message["role"] != "assistant":
                     continue
-                match = re.search(r"(?m)^运行 ID：([0-9a-f]{32})\s*$", message["content"])
+                match = re.search(r"(?m)^(?:Run ID: |运行 ID：)([0-9a-f]{32})\s*$", message["content"])
                 if match:
                     latest = match[1]
                     break
         return history, latest or ""
 
+    def decision_fields(operation):
+        return (
+            gr.Textbox(value="", visible=operation == "Answer"),
+            gr.Accordion(visible=operation == "Reject", open=False),
+            "",
+            gr.Button(value={"Approve": "Approve and continue", "Reject": "Reject and continue",
+                             "Answer": "Submit answer and continue"}.get(operation, "Confirm and continue"),
+                      interactive=bool(operation)),
+        )
+
     def request_fields(run_id, records, selected=None, *, code_preview=None):
         selected = selected or (records[0]["id"] if records else None)
         request = next((r for r in records if r["id"] == selected), None)
         choices, entry, code = pending_code(run_id, request) if code_preview is None else code_preview
-        operations = ["回答"] if request and request["kind"] == "clarification" else ["批准", "拒绝"] if request else []
-        labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or '澄清'} · {r['question']}", r["id"])
+        operations = ["Answer"] if request and request["kind"] == "clarification" else ["Approve", "Reject"] if request else []
+        labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or 'Clarification'} · {r['question']}", r["id"])
                   for r in records]
+        operation = "Answer" if operations == ["Answer"] else None
         return (request or {}, gr.Dropdown(choices=labels, value=selected),
-                gr.Radio(choices=operations, value="回答" if operations == ["回答"] else None),
+                gr.Radio(choices=operations, value=operation, visible=bool(operations) and operation != "Answer"),
                 gr.Dropdown(choices=choices, value=entry, visible=bool(choices)),
-                gr.Code(value=code, visible=bool(code)), gr.Group(visible=bool(records)))
+                gr.Code(value=code, visible=bool(code)), gr.Group(visible=bool(records)),
+                *decision_fields(operation))
 
     def select_request(run_id, selected):
         run_id = (run_id or "").strip()
@@ -235,22 +356,36 @@ def build_app():
         request = next((r for r in records if r["id"] == selected), None)
         return pending_code(run_id.strip(), request, filename)[2]
 
-    def update_workspace(run_id, selected=None):
+    def update_workspace(run_id, selected=None, *, open_panel=False):
         run_id = (run_id or "").strip()
         choices, current, content, note = workspace_view(run_id, selected)
         suffix = Path(json.loads(current)[-1]).suffix.lower() if current else ""
         language = {".py": "python", ".md": "markdown"}.get(suffix)
-        return (gr.Accordion(visible=bool(run_id)),
+        panel = gr.Accordion(visible=bool(run_id), open=True) if open_panel else gr.Accordion(visible=bool(run_id))
+        return (panel,
                 gr.Dropdown(choices=choices, value=current, visible=bool(choices)),
                 gr.Code(value=content, language=language, visible=bool(current) and not note),
                 gr.Markdown(value=note, visible=bool(note)))
+
+    def open_artifact(run_id, payload):
+        from urllib.parse import unquote
+
+        try:
+            target, _ = json.loads(payload)
+            target_run, name = json.loads(unquote(target))
+        except (TypeError, ValueError):
+            return [gr.skip()] * 4
+        if target_run != run_id or not isinstance(name, str):
+            return [gr.skip()] * 4
+        key = json.dumps([run_id, "Verified", "", "", name], ensure_ascii=False)
+        return update_workspace(run_id, key, open_panel=True)
 
     def refresh(run_id, history, receipt=""):
         run_id = (run_id or "").strip()
         title = next((m["content"] for m in history
                       if m["role"] == "user" and isinstance(m["content"], str) and m["content"].strip()), "")
         title = " ".join(title.split())
-        heading = gr.Accordion(label=(title[:48] + ("…" if len(title) > 48 else "")) or "新对话")
+        heading = gr.Accordion(label=(title[:48] + ("…" if len(title) > 48 else "")) or "New chat")
         receipt_update = gr.HTML(value=escape(receipt), visible=bool(receipt))
         if not run_id:
             return (history, gr.HTML(value="", visible=False), [], "", {}, gr.Markdown(visible=True), gr.Column(visible=False),
@@ -258,20 +393,29 @@ def build_app():
         snapshot = runs.get_run_status(run_id)
         nodes = [[node["id"], node.get("assigned_agent_id"), node["status"],
                   node.get("attempt_count", 0)] for node in snapshot["subtasks"]]
-        choices = list(delivered_files(run_id))
+        files = delivered_files(run_id)
         records = human_requests.list_requests(run_id)
         code_preview = pending_code(run_id, records[0] if records else None)
         fields = request_fields(run_id, records, code_preview=code_preview)
         status_text = snapshot["status"]
-        label = _TASK_STATES.get(status_text, (status_text, "neutral"))[0]
+        request = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+        chinese = _uses_chinese(request)
+        labels = {"SUCCEEDED": "已完成", "FAILED": "执行失败", "RUNNING": "执行中",
+                  "WAITING_HUMAN": "等待回复", "WAITING_APPROVAL": "等待审批",
+                  "UNKNOWN": "需要核查", "CANCELLED": "已取消"}
+        label = labels.get(status_text, status_text) if chinese else _TASK_STATES.get(status_text, (status_text, "neutral"))[0]
         message = f"**{label}**"
-        if choices:
-            message = "**实现和独立验收已完成。**\n\n交付文件如下，可在右侧工作区预览或下载。\n"
-            message += "".join(f"\n- `{name}`" for name in choices)
+        if files:
+            message = "**Implementation and independent verification are complete.**\n\nSelect a filename to preview it here. Use the workspace to download files.\n\n"
+            if chinese:
+                message = "**实现和独立验收已完成。**\n\n点击文件名展开预览，也可以在右侧工作区下载。\n\n"
+            message += "\n\n".join(_inline_file_preview(name, path, chinese) for name, path in files.items())
         elif records:
-            message += "\n\n" + records[0]["question"] + "\n\n请在右侧处理，提交后会继续执行。"
+            guidance = "请在右侧处理请求，提交后继续执行。" if chinese else "Respond in the side panel to continue."
+            message += "\n\n" + records[0]["question"] + "\n\n" + guidance
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
-            message += "\n\n决定已保存，可在右侧继续执行。"
+            message += ("\n\n决定已保存，可以在右侧恢复执行。" if chinese
+                        else "\n\nDecision saved. Resume from the side panel.")
         if snapshot.get("error"):
             message += "\n\n" + snapshot["error"]
         can_resume = (snapshot["can_resume"] and not records
@@ -282,25 +426,26 @@ def build_app():
                 gr.Markdown(visible=False), gr.Column(visible=True),
                 gr.Button(visible=can_resume), receipt_update, gr.Row(visible=True), heading, *fields)
 
-    def decide(run_id, request_id, decision, text, session_id):
+    def decide(run_id, request_id, decision, text, reason, session_id):
         if not request_id:
-            raise ValueError("没有选中的人工请求")
+            raise ValueError("Select a request first.")
         run_id = run_id.strip()
         session_id = (session_id or "").strip()
         history = resume_assistant(session_id).history() if session_id else []
-        if decision == "回答":
+        if decision == "Answer":
             record = human_requests.answer_request(run_id, request_id, text)
-        elif decision in {"批准", "拒绝"}:
+        elif decision in {"Approve", "Reject"}:
             record = human_requests.decide_approval(
-                run_id, request_id, "approve" if decision == "批准" else "reject", text or None)
+                run_id, request_id, "approve" if decision == "Approve" else "reject",
+                (reason or "").strip() or None if decision == "Reject" else None)
         else:
-            raise ValueError("请选择有效的请求操作")
-        receipt = f"{record['status']}，已继续执行。"
+            raise ValueError("Select a valid action.")
+        receipt = f"{record['status']}. Execution resumed."
         try:
             runs.resume_run(run_id)
         except (OSError, ValueError) as exc:
-            receipt = f"{record['status']}，决定已保存，继续执行失败：{exc}"
-        return "", *refresh(run_id, history, receipt)
+            receipt = f"{record['status']}. Decision saved, but resume failed: {exc}"
+        return refresh(run_id, history, receipt)
 
     def resume(run_id, history):
         runs.resume_run(run_id.strip())
@@ -317,13 +462,13 @@ def build_app():
     def stream_activity(callback, output_count, *, show_chat=False):
         def stream(*args):
             if show_chat:
-                text, session_id, run_id, history = args
+                text, session_id, run_id, attachments, history = args
                 if not (text or "").strip():
-                    raise gr.Error("请输入消息")
+                    raise gr.Error("Enter a message.")
                 pending = [*(history or []), {"role": "user", "content": text.strip()}]
-                args = (text, session_id, run_id)
+                args = (text, session_id, run_id, attachments)
             updates = Queue()
-            lines = ["开始处理"]
+            lines = ["Started"]
             active_run = None if show_chat else args[0]
 
             def execute():
@@ -336,7 +481,7 @@ def build_app():
                 result = worker.submit(execute)
                 unchanged = [gr.skip()] * output_count
                 initial = (*unchanged[:3], "", unchanged[4], pending) if show_chat else unchanged
-                yield (*initial, _activity_panel(lines), gr.Timer(active=bool(active_run)))
+                yield (*initial, _activity_panel(lines, running=True), gr.Timer(active=bool(active_run)))
                 while not result.done() or not updates.empty():
                     try:
                         event = updates.get(timeout=0.25)
@@ -346,92 +491,129 @@ def build_app():
                         active_run = event[0]
                         bound = [*unchanged]
                         bound[2] = active_run
-                        yield (*bound, _activity_panel(lines), gr.Timer(active=True))
+                        yield (*bound, _activity_panel(lines, running=True), gr.Timer(active=True))
                     else:
                         lines.append(event)
                         frame = list(unchanged)
                         if show_chat and active_run:
                             progress = "\n".join(f"- {line}" for line in lines[-4:])
-                            frame[-1] = [*pending, {"role": "assistant", "content": "**正在处理任务**\n\n" + progress}]
-                        yield (*frame, _activity_panel(lines), gr.skip())
+                            heading = "**正在处理任务**" if _uses_chinese(text) else "**Working on the task**"
+                            frame[-1] = [*pending, {"role": "assistant", "content": heading + "\n\n" + progress}]
+                        yield (*frame, _activity_panel(lines, running=True), gr.skip())
                 try:
                     outputs = result.result()
                 except (OSError, ValueError) as exc:
                     failed = (*unchanged[:3], text, unchanged[4], [
-                        *pending, {"role": "assistant", "content": f"处理失败：{exc}"}]
+                        *pending, {"role": "assistant", "content": ("处理失败：" if _uses_chinese(text) else "Request failed: ") + str(exc)}]
                     ) if show_chat else unchanged
-                    yield (*failed, _activity_panel([*lines[-99:], f"处理失败 · {exc}"]), gr.Timer(active=False))
+                    yield (*failed, _activity_panel([*lines[-99:], f"Request failed · {exc}"]), gr.Timer(active=False))
                     return
                 if show_chat:
                     outputs = (*outputs, gr.skip() if active_run else outputs[0])
-                yield (*outputs, _activity_panel([*lines[-99:], "本次处理结束"]), gr.Timer(active=False))
+                yield (*outputs, _activity_panel([*lines[-99:], "Processing finished"]), gr.Timer(active=False))
         return stream
 
     with gr.Blocks(title="AgentLab", analytics_enabled=False) as demo:
         gr.Markdown("# AgentLab")
         with gr.Row():
             with gr.Column(scale=1, min_width=165):
-                new_chat = gr.Button("新建对话")
-                recent = gr.Radio(label="最近对话", choices=[], interactive=True)
+                new_chat = gr.Button("New chat")
+                recent = gr.Radio(label="Recent chats", choices=[], interactive=True, container=False, elem_id="recent-conversations")
+                delete_button = gr.Button("Delete selected chat", size="sm", elem_id="delete-recent")
             with gr.Column(scale=3):
-                with gr.Accordion("新对话", open=False) as conversation_heading:
+                with gr.Accordion("New chat", open=False) as conversation_heading:
                     with gr.Row():
-                        session_id = gr.Textbox(label="聊天会话 ID")
-                        load = gr.Button("加载会话", scale=0)
+                        session_id = gr.Textbox(label="Chat session ID")
+                        load = gr.Button("Load chat", scale=0)
                 with gr.Row(elem_id="chat-task-toolbar", visible=False) as chat_task_toolbar:
                     status = gr.HTML(container=False, min_width=0, visible=False)
-                    refresh_button = gr.Button("刷新", size="sm", variant="secondary", scale=0, elem_id="task-refresh")
-                chat = gr.Chatbot(label="自然语言对话", height="clamp(380px, 68dvh, 820px)", sanitize_html=True)
+                    refresh_button = gr.Button("Refresh", size="sm", variant="secondary", scale=0, elem_id="task-refresh")
+                chat = gr.Chatbot(label="Chat", height="clamp(380px, 68dvh, 820px)",
+                                  sanitize_html=True, elem_id="task-chat")
+                workspace_link = gr.Textbox(visible="hidden", elem_id="workspace-link", show_label=False, lines=2)
                 history = gr.State([])
-                prompt = gr.Textbox(label="消息", placeholder="例如：用 Python 实现最小堆并编写测试")
-                send_button = gr.Button("发送", variant="primary")
+                prompt = gr.Textbox(label="Message", placeholder="Example: Summarize sales by category and save report.md")
+                attachments = gr.File(label="Attachments", file_count="multiple",
+                                      file_types=[".txt", ".md"], type="filepath", interactive=True, visible=False)
+                with gr.Row():
+                    upload_button = gr.UploadButton("Upload files", file_count="multiple", file_types=[".txt", ".md"], scale=1)
+                    send_button = gr.Button("Send", variant="primary", scale=1)
+                def append_uploads(selected, current):
+                    values = [*(current or []), *(selected or [])]
+                    if len(values) > 8:
+                        raise gr.Error("Attach up to 8 files per message.")
+                    return gr.update(value=values or None, visible=bool(values))
+                upload_button.upload(append_uploads, [upload_button, attachments], attachments, api_visibility="private")
+                attachments.change(lambda files: gr.update(visible=bool(files)), attachments, attachments,
+                                  api_visibility="private")
             with gr.Column(scale=2):
-                gr.Markdown("### 当前任务")
-                activity_log = gr.HTML(value=_activity_panel(), container=False, elem_id="task-activity")
-                empty = gr.Markdown("在聊天中布置任务，进度和结果会显示在这里。")
-                with gr.Accordion("查看其他运行", open=False):
-                    lookup = gr.Textbox(label="运行 ID")
-                    load_run = gr.Button("查看运行")
+                gr.Markdown("### Current task")
+                empty = gr.Markdown("Start a task in chat to see its progress and results.")
                 run_id = gr.State("")
                 with gr.Column(visible=False, elem_id="task-summary") as active:
                     with gr.Row(elem_id="task-actions"):
-                        resume_button = gr.Button("恢复执行", size="sm", variant="primary", scale=0,
+                        resume_button = gr.Button("Resume", size="sm", variant="primary", scale=0,
                                                   visible=False, elem_id="task-resume")
                     with gr.Group(visible=False) as pending_panel:
-                        gr.Markdown("#### 待处理请求")
-                        request_id = gr.Dropdown(label="选择请求", interactive=True)
-                        pending_file = gr.Dropdown(label="待执行代码", interactive=True)
-                        pending_preview = gr.Code(label="审批代码预览", language="python", interactive=False)
-                        decision = gr.Radio([], label="操作", interactive=True)
-                        response = gr.Textbox(label="回复或审批理由")
-                        save = gr.Button("确认并继续", variant="primary")
-                        with gr.Accordion("请求详情", open=False):
+                        gr.Markdown("#### Pending requests")
+                        request_id = gr.Dropdown(label="Select a request", interactive=True)
+                        pending_file = gr.Dropdown(label="Code to run", interactive=True)
+                        pending_preview = gr.Code(label="Approval snapshot", language="python", interactive=False)
+                        decision = gr.Radio([], label="Action", interactive=True)
+                        response = gr.Textbox(label="Your answer", visible=False)
+                        with gr.Accordion("Add a reason (optional)", open=False, visible=False) as reason_panel:
+                            reason = gr.Textbox(label="Reason for rejection")
+                        save = gr.Button("Confirm and continue", variant="primary", interactive=False)
+                        with gr.Accordion("Request details", open=False):
                             requests = gr.JSON()
                     receipt = gr.HTML(visible=False, container=False, elem_id="task-receipt")
-                    with gr.Accordion("子任务与运行指标", open=False):
-                        nodes = gr.Dataframe(headers=["节点", "Agent", "状态", "执行次数"], interactive=False)
+                    with gr.Accordion("Subtasks and metrics", open=False):
+                        nodes = gr.Dataframe(headers=["Node", "Agent", "Status", "Attempts"], interactive=False)
                         metrics = gr.JSON()
-                        workspace = gr.Textbox(label="产物目录", interactive=False)
-                with gr.Accordion("工作区", open=True, visible=False) as workspace_panel:
+                        workspace = gr.Textbox(label="Output directory", interactive=False)
+                with gr.Accordion("Workspace", open=True, visible=False, elem_id="task-workspace") as workspace_panel:
                     workspace_note = gr.Markdown()
-                    artifact = gr.Dropdown(label="文件", interactive=True, visible=False)
-                    preview = gr.Code(label="文件预览", lines=16, max_lines=24, interactive=False,
+                    artifact = gr.Dropdown(label="File", interactive=True, visible=False)
+                    preview = gr.Code(label="File preview", lines=16, max_lines=24, interactive=False,
                                       visible=False, buttons=["copy", "download"])
+                activity_log = gr.HTML(value=_activity_panel(), container=False, elem_id="task-activity")
                 workspace_timer = gr.Timer(value=1.5, active=False)
 
-        chat_inputs = [prompt, session_id, run_id]
+        chat_inputs = [prompt, session_id, run_id, attachments]
         chat_outputs = [history, session_id, run_id, prompt, recent]
-        request_outputs = [requests, request_id, decision, pending_file, pending_preview, pending_panel]
+        decision_outputs = [response, reason_panel, reason, save]
+        request_outputs = [requests, request_id, decision, pending_file, pending_preview, pending_panel,
+                           *decision_outputs]
         run_outputs = [chat, status, nodes, workspace, metrics, empty, active, resume_button, receipt,
                        chat_task_toolbar, conversation_heading, *request_outputs]
         file_inputs = [run_id, artifact]
         file_outputs = [workspace_panel, artifact, preview, workspace_note]
+        workspace_link.input(handle_errors(open_artifact), [run_id, workspace_link], file_outputs,
+                             queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
             event(stream_activity(send, len(chat_outputs) + 1, show_chat=True), [*chat_inputs, history],
                   [*chat_outputs, chat, activity_log, workspace_timer], api_visibility="private").success(
+                lambda: gr.File(value=None, visible=False), outputs=attachments, api_visibility="private").success(
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         demo.load(handle_errors(recent_choices), outputs=recent, api_visibility="private")
+        def remove_recent(selected):
+            if not selected:
+                return [gr.skip()] * (len(chat_outputs) + 1)
+            delete_chat(selected)
+            return [], "", "", "", recent_choices(), gr.File(value=None, visible=False)
+
+        delete_button.click(
+            handle_errors(remove_recent), recent, [*chat_outputs, attachments], preprocess=False,
+            js="""(selected) => {
+                if (!selected) return [null];
+                const label = document.querySelector("#recent-conversations input:checked")
+                    ?.closest("label")?.textContent?.trim();
+                if (!window.confirm(label ? "Delete chat “" + label + "”?" : "Delete the selected chat?")) return [null];
+                return [selected];
+            }""",
+            api_visibility="private",
+        ).success(handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         recent.input(handle_errors(open_recent), recent, chat_outputs[:-1], api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         new_chat.click(lambda: ([], "", "", "", recent_choices()), outputs=chat_outputs,
@@ -447,19 +629,19 @@ def build_app():
                          api_visibility="private")
         pending_file.input(handle_errors(select_code), [run_id, request_id, pending_file], pending_preview,
                            api_visibility="private")
-        load_run.click(handle_errors(lambda value, messages: ((value or "").strip(), *refresh(value, messages))),
-                       [lookup, history], [run_id, *run_outputs], api_visibility="private")
         refresh_button.click(handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         resume_button.click(stream_activity(resume, len(run_outputs)), [run_id, history],
                             [*run_outputs, activity_log, workspace_timer], api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
-        save.click(stream_activity(decide, 1 + len(run_outputs)),
-                   [run_id, request_id, decision, response, session_id],
-                   [response, *run_outputs, activity_log, workspace_timer], api_visibility="private").then(
+        decision.input(decision_fields, decision, decision_outputs, preprocess=False, api_visibility="private")
+        save.click(stream_activity(decide, len(run_outputs)),
+                   [run_id, request_id, decision, response, reason, session_id],
+                   [*run_outputs, activity_log, workspace_timer], api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
     return demo
 
 
 if __name__ == "__main__":
-    build_app().launch(server_name="127.0.0.1", share=False, blocked_paths=[".env", "runs"], css=_TASK_PANEL_CSS)
+    build_app().launch(server_name="127.0.0.1", share=False, blocked_paths=[".env", "runs"],
+                       css=_TASK_PANEL_CSS, js=_WORKSPACE_LINK_JS)

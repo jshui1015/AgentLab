@@ -1,0 +1,6 @@
+# Development and runtime: Python 3.13.
+# Docker with the python:3.13-slim image is required for Python tool execution.
+# The core CLI uses the Python standard library.
+# Install the full application, including the Gradio UI:
+#   python -m pip install -r requirements.txt
+-r requirements-ui.txt

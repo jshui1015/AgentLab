@@ -13,7 +13,7 @@ from src.orchestration.delegation_policy import DelegationPolicy
 def parse_plan(response, task_id, registry, max_tasks=8):
     raw = json.loads(response)
     if not isinstance(raw, dict) or set(raw) != {"subtasks"}:
-        raise ValueError("计划必须只包含subtasks")
+        raise ValueError("计划顶层必须且只能包含 subtasks 数组；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
     rows = raw["subtasks"]
     if not isinstance(rows, list) or not 1 <= len(rows) <= max_tasks:
         raise ValueError("子任务数量超出预算")

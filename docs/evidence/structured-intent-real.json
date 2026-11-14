@@ -1,0 +1,66 @@
+[
+  {
+    "kind": "task",
+    "needs_research": false,
+    "task": {
+      "name": "shortest_paths_negative_weights",
+      "goal": "分两阶段完成：\n(1) Researcher（无需联网，基于稳定算法知识）比较 Dijkstra 与 Bellman–Ford 在含负权边的有向图单源最短路径问题上的适用性，给出明确结论：Dijkstra 因贪心假设（已确定节点的距离不再被更新）在存在负权边时可能给出错误结果，故不适用于负权边；Bellman–Ford 通过至多 n-1 轮全边松弛可正确处理负权边，并在第 n 轮仍能松弛时判定存在从源点可达的负权环。结论必须明确推荐 Bellman–Ford 作为本任务实现算法。\n(2) Coder 依据该结论实现函数 shortest_paths(n, edges, source)：n 为节点数（节点编号 0..n-1），edges 为有向边列表，每条边为 (u, v, w) 三元组，w 可为负；source 为源点。返回长度为 n 的列表，dist[i] 为 source 到 i 的最短距离，不可达点为 float('inf')；若存在从 source 可达的负权环，抛出 ValueError。Coder 同时编写 unittest 测试文件并实际运行，测试须覆盖：基本正权图、含负权边但无负环、不可达点返回 inf、源点可达负环抛 ValueError、单节点无边、源点自身距离为 0。README.md 说明算法选择理由（引用 Researcher 结论）、函数签名与参数、返回值与异常语义、时间复杂度与使用示例。\n验收条件：shortest_paths.py 中函数行为与上述语义完全一致；test_shortest_paths.py 中的指定用例实际运行并通过；README.md 内容与实现一致且包含算法选择理由。由独立 Verifier 验收，核对实现与 Researcher 结论一致、负环检测仅针对源点可达环、不可达点处理正确、测试确实运行通过。",
+      "inputs": {},
+      "outputs": [
+        "shortest_paths.py",
+        "test_shortest_paths.py",
+        "README.md"
+      ],
+      "validator": "agent",
+      "planning": {
+        "scope": "multi_stage",
+        "required_roles": [
+          "researcher",
+          "coder",
+          "verifier"
+        ],
+        "required_dependencies": [
+          {
+            "upstream_role": "researcher",
+            "downstream_role": "coder"
+          },
+          {
+            "upstream_role": "coder",
+            "downstream_role": "verifier"
+          }
+        ],
+        "requires_separate_deliverables": false,
+        "file_owners": {},
+        "needs_research": false
+      }
+    }
+  },
+  {
+    "kind": "task",
+    "needs_research": false,
+    "task": {
+      "name": "min_heap_two_coders",
+      "goal": "由两个不同 Coder 分开交付：coder_impl 独占创建 solution.py，实现一个最小堆（MinHeap）类，至少包含 push(value)、pop()（弹出并返回最小值，空堆时抛出 IndexError）、peek()（返回最小值但不弹出，空堆时抛出 IndexError）、__len__() 与 is_empty()，并支持由可迭代对象初始化（heapify）。coder_tests 独占创建 test_solution.py，使用 Python 标准库 unittest 编写独立验收测试，覆盖：空堆 pop/peek 抛 IndexError、单元素、随机序列 push 后连续 pop 得到非递减有序序列、与 sorted() 结果一致、重复元素、负数与零、由可迭代对象初始化后堆序正确、len 与 is_empty 行为。验收条件：solution.py 与 test_solution.py 均实际存在且分别由对应 Coder 独占交付；在包含这两个文件的目录下实际运行 python -m unittest test_solution -v，全部指定用例实际运行并通过，无失败或错误；solution.py 仅使用 Python 标准库，不依赖第三方包。",
+      "inputs": {},
+      "outputs": [
+        "solution.py",
+        "test_solution.py"
+      ],
+      "validator": "agent",
+      "planning": {
+        "scope": "multi_stage",
+        "required_roles": [
+          "coder",
+          "coder"
+        ],
+        "required_dependencies": [],
+        "requires_separate_deliverables": true,
+        "file_owners": {
+          "solution.py": "coder_impl",
+          "test_solution.py": "coder_tests"
+        },
+        "needs_research": false
+      }
+    }
+  }
+]

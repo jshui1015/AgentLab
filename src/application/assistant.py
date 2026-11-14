@@ -19,6 +19,7 @@ PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对�
 2. 需要实时外部信息、天气、最新状态、事实查证，但没有要求文件或执行产物：
    {"kind":"research","question":"结合上下文的完整检索问题","location":"地点或null","dates":["YYYY-MM-DD"]}
    不限定地点时location必须为JSON null，不限定日期时dates为空数组。天气必须给出地点和绝对日期；今天按运行时北京时间。
+   普通餐厅或景点推荐的 dates 必须为空，除非用户询问指定日期或今天营业情况。不要自行增加必须核实实时营业、人均价格或排名的要求。
 3. 明确要求实际创建代码、文档、报告或运行测试，即使涉及联网也必须走task：
    {"kind":"task","needs_research":false,"task":{"name":"英文任务名","goal":"完整目标和验收条件",
    "inputs":{},"outputs":["交付物相对路径"],"validator":"agent"}}
@@ -34,6 +35,7 @@ PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对�
 函数类任务默认验收函数行为及测试结果。仅当用户明确要求命令行界面、脚本入口或特定终端输出时，才将命令行行为列为独立验收条件。
 常规单元测试的验收条件写成“指定用例实际运行并通过”，不把 python -m unittest、退出码或终端输出当作交付要求。
 验收条件以用户明确要求为准。普通算法任务优先给出简单、正确的实现，不擅自增加空间优化、性能阈值、额外文件或高级回溯要求。用户未指定空间复杂度时，允许使用常规实现。例如 0/1 背包可用二维动态规划还原所选物品，不默认要求一维数组和 O(capacity) 空间。如果允许零重量物品，容量为零时仍须考虑其正价值。
+任务中返回planning对象：scope为single_coder/multi_stage/uncertain，required_roles为明确要求的researcher/coder/verifier数组，required_dependencies为upstream_role/downstream_role对象数组，requires_separate_deliverables为布尔值，file_owners把用户明确指定的文件映射到计划节点ID。根据用户目标主动判断工作结构，无需用户指定Agent或节点。实现、配套单元测试和说明可由同一人完成时用single_coder；存在可独立实现和验收的模块、必须先完成的方案研究或接口约定、外部查证、跨模块联调等阶段时用multi_stage；无法明确判断时用uncertain。比较算法的Researcher不一定需要联网。保留用户明确提出的协作要求。requires_separate_deliverables 仅在用户明确要求至少两个不同 Coder 分开负责独占产物时为 true；实现、测试、README 三个文件由同一 Coder 交付时为 false。不得仅因多个文件或多个角色设为 true。
 任务只创建全新.py/.md/.txt产物。inputs必须返回{}占位，由程序注入已授权输入，不能自行填写宿主文件路径。
 系统会给出本轮程序确认的输入清单；使用其中的workspace_path规划读取，忽略历史中的其他路径。
 明确要求读取本地文件并统计/处理时走task（即使没有指定输出，也可生成report.md），不得凭记忆回答文件内容。
@@ -83,8 +85,10 @@ def parse_intent(response, input_names=()):
 
 
 def validate_task(task, input_names=()):
-    if not isinstance(task, dict) or set(task) != {"name", "goal", "inputs", "outputs", "validator"}:
+    if not isinstance(task, dict) or set(task) - {"planning"} != {"name", "goal", "inputs", "outputs", "validator"}:
         raise ValueError("任务配置字段不正确")
+    from src.orchestration.planning import validate_planning
+    task["planning"] = validate_planning(task.get("planning", {}))
     if not isinstance(task["name"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", task["name"]):
         raise ValueError("任务名必须是安全的ASCII标识")
     if not isinstance(task["goal"], str) or not task["goal"].strip() or len(task["goal"]) > 16000:
@@ -130,6 +134,8 @@ def _save_task(task, authorized_inputs=()):
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("xb") as stream:
                 stream.write(data)
+            if ".uploads/" in item.relative_path:
+                target.chmod(0o444)
             mapping[item.destination] = target.relative_to(folder).as_posix()
             manifest.append({**item.to_record(), "size_bytes": len(data),
                              "sha256": hashlib.sha256(data).hexdigest()})
@@ -149,15 +155,15 @@ def _save_task(task, authorized_inputs=()):
 
 
 def _summary(result, task_path, outputs):
-    lines = [f"任务状态：{result['status']}", f"运行 ID：{result['run_id']}",
-             f"任务配置：{task_path}", f"输出目录：{result['workspace']}"]
+    lines = [f"Task status: {result['status']}", f"Run ID: {result['run_id']}",
+             f"Task configuration: {task_path}", f"Output directory: {result['workspace']}"]
     if result["status"] == "SUCCEEDED":
-        lines.append("已通过验收，交付物：")
+        lines.append("Verification passed. Deliverables:")
         lines.extend(str(Path(result["workspace"]) / path) for path in outputs)
     else:
-        lines.append("尚未完成全部验收，请查看状态和错误记录。")
+        lines.append("Verification is incomplete. Check the run status for details.")
     if result["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
-        lines.append(f"查看人工请求：python -m src.cli.app requests --run-id {result['run_id']}")
+        lines.append(f"Review requests: python -m src.cli.app requests --run-id {result['run_id']}")
     if result.get("error"):
         lines.append(f"错误：{result['error']}")
     for node_id, node in result.get("results", {}).items():
@@ -167,7 +173,7 @@ def _summary(result, task_path, outputs):
             error = error or review.get("error") or review.get("feedback")
             if error:
                 lines.append(f"节点 {node_id}：{str(error)[:1000]}")
-    lines.append(f"查看状态：python -m src.cli.app status --run-id {result['run_id']}")
+    lines.append(f"Check status: python -m src.cli.app status --run-id {result['run_id']}")
     return "\n".join(lines)
 
 
@@ -187,19 +193,19 @@ class AssistantSession:
     def clear(self):
         self.session.clear()
 
-    def reply(self, text):
+    def reply(self, text, *, attachments=()):
         def respond(messages):
             record = chat._load(self.session.store, self.session_id)
             pending = record.get("pending_task")
             if pending:
                 run_id = pending.get("run_id")
                 lines = ["上一轮任务在保存聊天回复前中断；本轮不会重复启动。",
-                         f"原请求：{pending.get('user', '')}", f"任务配置：{pending.get('task_path', '')}"]
+                         f"原请求：{pending.get('user', '')}", f"Task configuration: {pending.get('task_path', '')}"]
                 if run_id:
-                    lines.append(f"运行 ID：{run_id}")
+                    lines.append(f"Run ID: {run_id}")
                     try:
                         snapshot = runs.get_run_status(run_id)
-                        lines.extend([f"最后保存状态：{snapshot['status']}", f"输出目录：{snapshot['workspace']}",
+                        lines.extend([f"最后保存状态：{snapshot['status']}", f"Output directory: {snapshot['workspace']}",
                                       f"检查点阶段：{snapshot['checkpoint_phase']}"])
                     except (OSError, ValueError) as exc:
                         lines.append(f"状态暂不可查询：{exc}")
@@ -224,7 +230,9 @@ class AssistantSession:
                 return f"输入文件尚未确认，任务未启动：{exc}\n请提供准确的项目内相对路径（如 data/sales.txt），或修正文件后回复“重试”。"
 
             try:
-                authorized = input_access.authorize_inputs(runs.PROJECT_ROOT, candidates)
+                authorized = (*input_access.authorize_inputs(runs.PROJECT_ROOT, candidates), *attachments)
+                if len(authorized) > input_access.MAX_INPUT_FILES or len({item.destination.lower() for item in authorized}) != len(authorized):
+                    raise input_access.InputAuthorizationError('输入最多8个文件，且文件名不能重复')
             except input_access.InputAuthorizationError as exc:
                 return ask_for_inputs(exc)
             clock = research.time_context()
@@ -232,6 +240,7 @@ class AssistantSession:
             prompts[0]["content"] += "\n运行时日期与时区：" + json.dumps(clock, ensure_ascii=False)
             prompts[0]["content"] += "\n本轮程序确认的输入清单（除此之外不得读取任何已有文件）：" + json.dumps(
                 [item.to_record() for item in authorized], ensure_ascii=False)
+            prompts[0]["content"] += "\nWrite user-facing prose in the language of the latest user message. Follow explicit requests to answer in a different language. The language of system instructions, earlier turns, tool results, and source material does not determine the reply language. Preserve required JSON keys and enum values."
             prompts[-1]["content"] = request_text
             for attempt in range(2):
                 raw = self.session.client.complete(prompts)
@@ -259,6 +268,9 @@ class AssistantSession:
                 task = {**task, "goal": task["goal"] + "\n输入授权范围：仅允许读取以下启动时副本，"
                     "以本清单的工作区路径为准，不读取历史消息中其他路径；原始项目文件不可修改。\n" +
                     json.dumps([item.to_record() for item in authorized], ensure_ascii=False)}
+            from src.orchestration.planning import preserve_analysis_dependency
+            task["planning"] = preserve_analysis_dependency(task["planning"], request_text)
+            task["planning"]["needs_research"] = intent.get("needs_research", False)
             if intent.get("needs_research"):
                 outputs = list(task["outputs"])
                 if "sources.md" not in outputs:
@@ -284,10 +296,10 @@ class AssistantSession:
                 result = runs.start_run(path, max_revisions=1, on_started=started)
             except (OSError, TypeError, ValueError) as exc:
                 run_id = record["pending_task"]["run_id"]
-                return f"任务未完成：{exc}\n任务配置：{path}\n运行 ID：{run_id or '尚未创建'}"
+                return f"Task incomplete: {exc}\nTask configuration: {path}\nRun ID: {run_id or 'not created'}"
             summary = _summary(result, path, task["outputs"])
             if authorized:
-                summary += "\n输入文件（启动时副本）：" + ", ".join(item.relative_path for item in authorized)
+                summary += "\nFrozen inputs: " + ", ".join(item.relative_path for item in authorized)
             return summary
         return self.session.respond(text, respond, PLANNER_PROMPT)
 

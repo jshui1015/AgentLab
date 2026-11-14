@@ -4,17 +4,17 @@ from src.cli.formatting import print_human_requests, print_request_decision
 
 
 def add_human_request_commands(subparsers):
-    requests = subparsers.add_parser("requests", help="查看人工澄清和审批请求")
+    requests = subparsers.add_parser("requests", help="List clarification and approval requests")
     requests.add_argument("--run-id", required=True)
     requests.add_argument("--status", choices=(*application.REQUEST_STATUSES, "ALL"), default="PENDING",
-                          help="默认只看待处理请求；ALL 查看全部")
+                          help="Show pending requests by default; use ALL to show every request")
     requests.set_defaults(handler=handle_requests)
-    answer = subparsers.add_parser("answer", help="保存澄清回复，不自动恢复任务")
+    answer = subparsers.add_parser("answer", help="Save a clarification answer")
     answer.add_argument("--run-id", required=True)
     answer.add_argument("--request-id", required=True)
     answer.add_argument("--text", required=True)
     answer.set_defaults(handler=handle_answer)
-    for name, help_text in (("approve", "保存批准决定，不执行工具"), ("reject", "保存拒绝决定")):
+    for name, help_text in (("approve", "Save an approval decision"), ("reject", "Save a rejection decision")):
         command = subparsers.add_parser(name, help=help_text)
         command.add_argument("--run-id", required=True)
         command.add_argument("--request-id", required=True)

@@ -12,20 +12,20 @@ from src.cli.formatting import print_metrics, print_status, show_run_result
 
 
 def add_run_commands(subparsers):
-    run = subparsers.add_parser("run", help="启动一个多 Agent 任务（真实 HKGAI）")
+    run = subparsers.add_parser("run", help="Run a multi-agent task with HKGAI")
     run.add_argument("--task", type=Path, default=PROJECT_ROOT / "tasks" / "word_count.json",
-                     help="项目内的任务 JSON 路径，默认词频任务")
+                     help="Task JSON path in the project (default: word count)")
     run.add_argument("--max-revisions", type=int, choices=range(4), default=1,
-                     help="整张图的返工预算，默认 1")
-    run.add_argument("--workers", type=int, choices=range(1, 5), default=None, help="独立节点最大并行数，默认2；1为串行")
+                     help="Graph-wide revision budget (default: 1)")
+    run.add_argument("--workers", type=int, choices=range(1, 5), default=None, help="Maximum parallel nodes (default: 2; use 1 for serial execution)")
     run.set_defaults(handler=handle_run)
     for name, help_text, handler in (
-        ("status", "查看运行状态", handle_status),
-        ("resume", "恢复已有运行", handle_resume),
-        ("metrics", "查看运行指标", handle_metrics),
+        ("status", "Show run status", handle_status),
+        ("resume", "Resume an existing run", handle_resume),
+        ("metrics", "Show run metrics", handle_metrics),
     ):
         command = subparsers.add_parser(name, help=help_text)
-        command.add_argument("--run-id", required=True, help="32 位运行 ID")
+        command.add_argument("--run-id", required=True, help="32-character run ID")
         command.set_defaults(handler=handler)
 
 

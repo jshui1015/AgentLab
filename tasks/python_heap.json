@@ -1,6 +1,6 @@
 {
   "name": "python_heap",
-  "goal": "使用Python实现最小堆MinHeap，不得使用heapq。支持MinHeap(iterable=())、push(value)、pop()、peek()、__len__()，重复值和负数，空堆pop/peek抛IndexError。建堆O(n)，push/pop O(log n)。交付heap.py、test_heap.py、README.md。使用标准库unittest，执行test_heap.py时应实际运行测试。编写后必须通过run_python运行测试。README说明接口、用法、复杂度。",
+  "goal": "Implement a Python minheap class named MinHeap without heapq. Support MinHeap(iterable=()), push(value), pop(), peek(), and len(), including duplicates and negative values. Empty pop and peek raise IndexError. Build the heap in O(n), and implement push and pop in O(log n). Deliver heap.py, test_heap.py, and README.md. Write and run unittest tests using run_python. Document the API, usage, and complexity.",
   "inputs": {},
   "outputs": [
     "heap.py",

@@ -72,7 +72,7 @@ class ChatInputTests(unittest.TestCase):
         manifest = json.loads((snapshot.parents[1] / "manifest.json").read_text())
         self.assertEqual(manifest[0]["source"], "data/sales.txt")
         self.assertEqual(manifest[0]["size_bytes"], len(SALES.encode()))
-        self.assertIn("启动时副本", answer)
+        self.assertIn("Frozen inputs", answer)
         self.assertNotIn(SALES, str(self.client.complete.call_args))
         self.source.write_text("changed after launch")
         self.assertEqual(snapshot.read_text(), SALES)
