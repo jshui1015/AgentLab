@@ -65,6 +65,19 @@ def _local_private_member(node, parents):
     positional = scope.args.posonlyargs + scope.args.args
     if not positional or positional[0].arg != node.value.id or node.value.id != "self":
         return False
+    for statement in owner.body:
+        if not isinstance(statement, ast.FunctionDef) or statement.name != "__init__":
+            continue
+        parameters = statement.args.posonlyargs + statement.args.args
+        if not parameters or parameters[0].arg != "self":
+            continue
+        for assignment in statement.body:
+            if isinstance(assignment, (ast.Assign, ast.AnnAssign)):
+                targets = assignment.targets if isinstance(assignment, ast.Assign) else [assignment.target]
+                if any(isinstance(target, ast.Attribute) and target.attr == node.attr
+                       and isinstance(target.value, ast.Name) and target.value.id == "self"
+                       for target in targets):
+                    return True
     return any(
         isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)) and statement.name == node.attr
         for statement in owner.body
