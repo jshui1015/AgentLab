@@ -44,6 +44,10 @@ class GraphHitlTests(unittest.TestCase):
         process = self.call("run", "--task", "tasks/push.json")
         self.run_id = next((self.root / "runs").iterdir()).name
         self.workspace = self.root / "runs" / self.run_id
+        commit_request = list_requests(self.run_id)[0]
+        self.assertEqual(commit_request["action_name"], "git_commit")
+        self.call("approve", "--run-id", self.run_id, "--request-id", commit_request["id"])
+        self.call("resume", "--run-id", self.run_id)
         self.store = CheckpointStore(self.workspace / "checkpoint.sqlite")
         self.human = HumanApprovalService(ApprovalStore(self.workspace / "approval.sqlite"))
         self.assertIn("WAITING_APPROVAL", process.stdout)

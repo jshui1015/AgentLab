@@ -17,6 +17,7 @@ def add_run_commands(subparsers):
                      help="项目内的任务 JSON 路径，默认词频任务")
     run.add_argument("--max-revisions", type=int, choices=range(4), default=1,
                      help="整张图的返工预算，默认 1")
+    run.add_argument("--workers", type=int, choices=range(1, 5), default=None, help="独立节点最大并行数，默认2；1为串行")
     run.set_defaults(handler=handle_run)
     for name, help_text, handler in (
         ("status", "查看运行状态", handle_status),
@@ -29,7 +30,8 @@ def add_run_commands(subparsers):
 
 
 def handle_run(args):
-    result = start_run(args.task, args.max_revisions)
+    options = {"max_workers": args.workers} if getattr(args, "workers", None) is not None else {}
+    result = start_run(args.task, args.max_revisions, **options)
     show_run_result(result)
     return result_exit_code(result["status"])
 

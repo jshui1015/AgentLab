@@ -1,0 +1,287 @@
+{
+  "model": "deterministic fixture, no HKGAI calls",
+  "network": "fake network with invocation log",
+  "infrastructure": "real subprocess CLI, Graph, SQLite approvals/checkpoints, ToolExecutor",
+  "successful": true,
+  "tests": 10,
+  "cases": [
+    {
+      "scenario": "approve",
+      "run_id": "501dffb8b52e4bd5a5b4a9ea9e1caf94",
+      "status": "SUCCEEDED",
+      "fetch_calls": 1,
+      "attempt": 1,
+      "repeated_resume_added_calls": 0,
+      "forbidden_redirect_received_request": false,
+      "terminal_timing_preserved": true,
+      "requests": [
+        {
+          "id": "d3011fe0943e4b8996a1ced9e02fd00b",
+          "status": "APPROVED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html",
+            "task_id": "501dffb8b52e4bd5a5b4a9ea9e1caf94",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmpd7u2l8b6/runs/501dffb8b52e4bd5a5b4a9ea9e1caf94/workspaces/501dffb8b52e4bd5a5b4a9ea9e1caf94/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": "aef4ccb4a4d74dcc9ebc98ba338a483d",
+          "execution_status": "SUCCEEDED"
+        }
+      ]
+    },
+    {
+      "scenario": "reject",
+      "run_id": "09babdf5e3bb4c46a2a87038dc694dda",
+      "status": "SUCCEEDED",
+      "fetch_calls": 0,
+      "attempt": 1,
+      "repeated_resume_added_calls": 0,
+      "forbidden_redirect_received_request": false,
+      "terminal_timing_preserved": true,
+      "requests": [
+        {
+          "id": "48850a557f2e4f3ab64ab57d3121d464",
+          "status": "REJECTED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html",
+            "task_id": "09babdf5e3bb4c46a2a87038dc694dda",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmpwd0bb9kc/runs/09babdf5e3bb4c46a2a87038dc694dda/workspaces/09babdf5e3bb4c46a2a87038dc694dda/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": null,
+          "execution_status": null
+        }
+      ]
+    },
+    {
+      "scenario": "target_changed",
+      "run_id": "9e742b59893447f1b5f702e942761dfd",
+      "status": "SUCCEEDED",
+      "fetch_calls": 1,
+      "attempt": 1,
+      "repeated_resume_added_calls": 0,
+      "forbidden_redirect_received_request": false,
+      "terminal_timing_preserved": true,
+      "requests": [
+        {
+          "id": "6995276c875f44d491341b03f2dc6ce3",
+          "status": "APPROVED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html",
+            "task_id": "9e742b59893447f1b5f702e942761dfd",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmp8vvr9t3m/runs/9e742b59893447f1b5f702e942761dfd/workspaces/9e742b59893447f1b5f702e942761dfd/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": null,
+          "execution_status": null
+        },
+        {
+          "id": "2c6a46d32f2741428442a2cadac2936f",
+          "status": "APPROVED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html?v=2"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html?v=2",
+            "task_id": "9e742b59893447f1b5f702e942761dfd",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmp8vvr9t3m/runs/9e742b59893447f1b5f702e942761dfd/workspaces/9e742b59893447f1b5f702e942761dfd/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": "7b3b0dbd57894b2395ed062c50e1639d",
+          "execution_status": "SUCCEEDED"
+        }
+      ]
+    },
+    {
+      "scenario": "attempt_changed",
+      "status": "FAILED (unsafe continuation rejected)",
+      "fetch_calls": 0,
+      "old_approval_reused": false
+    },
+    {
+      "scenario": "private",
+      "status": "SUCCEEDED",
+      "fetch_calls": 0,
+      "requests": []
+    },
+    {
+      "scenario": "redirect_private",
+      "run_id": "2e181350a7cd43bdad3a412203c6abb4",
+      "status": "SUCCEEDED",
+      "fetch_calls": 1,
+      "attempt": 1,
+      "repeated_resume_added_calls": 0,
+      "forbidden_redirect_received_request": false,
+      "terminal_timing_preserved": true,
+      "requests": [
+        {
+          "id": "f45f59fd21414e388c34aa249de6a861",
+          "status": "APPROVED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html",
+            "task_id": "2e181350a7cd43bdad3a412203c6abb4",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmppui1orh9/runs/2e181350a7cd43bdad3a412203c6abb4/workspaces/2e181350a7cd43bdad3a412203c6abb4/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": "d7692f23d0724b1894e0e1e14eee30fb",
+          "execution_status": "FAILED"
+        }
+      ]
+    },
+    {
+      "scenario": "redirect_other_path",
+      "run_id": "e3e419d8b8604d009427a45b8806716a",
+      "status": "SUCCEEDED",
+      "fetch_calls": 1,
+      "attempt": 1,
+      "repeated_resume_added_calls": 0,
+      "forbidden_redirect_received_request": false,
+      "terminal_timing_preserved": true,
+      "requests": [
+        {
+          "id": "8b4939df6c3d4710acfa87a4991f0a5c",
+          "status": "APPROVED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html",
+            "task_id": "e3e419d8b8604d009427a45b8806716a",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmpdacza5xt/runs/e3e419d8b8604d009427a45b8806716a/workspaces/e3e419d8b8604d009427a45b8806716a/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": "696ed5a8522a4472b07d5745524d1d9f",
+          "execution_status": "FAILED"
+        }
+      ]
+    },
+    {
+      "scenario": "policy_revoked",
+      "run_id": "a2600da047154e43920c161b92538e19",
+      "status": "SUCCEEDED",
+      "fetch_calls": 0,
+      "attempt": 1,
+      "repeated_resume_added_calls": 0,
+      "forbidden_redirect_received_request": false,
+      "terminal_timing_preserved": true,
+      "requests": [
+        {
+          "id": "206bb5d8de5741ff9d8b35a1dae5f25a",
+          "status": "APPROVED",
+          "scope": {
+            "agent_id": "coder",
+            "attempt": 1,
+            "parameters": {
+              "max_chars": 20000,
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            "phase": "coder",
+            "policy": "one-action-fetch-v1",
+            "reason": "核对官方文档，网页正文逐次批准",
+            "redirect_scope": "exact-url",
+            "requestable_domains": [
+              "docs.python.org"
+            ],
+            "subtask_id": "code",
+            "target": "https://docs.python.org/3/library/heapq.html",
+            "task_id": "a2600da047154e43920c161b92538e19",
+            "tool": "fetch_url",
+            "uses": 1,
+            "workspace": "/tmp/tmpijlf50fa/runs/a2600da047154e43920c161b92538e19/workspaces/a2600da047154e43920c161b92538e19/5694d08a2e53ffcae0c3103e5ad6f6076abd960eb1f8a56577040bc1028f702b/attempt_1/coder/work"
+          },
+          "execution_id": null,
+          "execution_status": null
+        }
+      ]
+    }
+  ],
+  "full_regression": {
+    "command": "python -m unittest discover -s tests -q",
+    "tests": 291,
+    "passed": true
+  }
+}

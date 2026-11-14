@@ -5,6 +5,15 @@ from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
 from src.llm.deepseek import ModelAPIError, _NoRedirect
+from src.orchestration.activity import activity_step
+
+
+class HKGAIResponseTruncated(ModelAPIError):
+    """The gateway stopped generating at its output limit."""
+
+
+class HKGAIEmptyResponse(ModelAPIError):
+    """The gateway reported success but supplied no usable text."""
 
 
 class HKGAIClient:
@@ -26,9 +35,25 @@ class HKGAIClient:
         self._opener = build_opener(_NoRedirect())
 
     def complete(self, messages):
-        # Avoid DeepSeek-specific thinking and optional JSON-mode parameters.
+        with activity_step("请求 HKGAI"):
+            return self._complete(messages)
+
+    def complete_json(self, messages):
+        with activity_step("请求 HKGAI · 结构化响应"):
+            return self._complete(messages, json_mode=True)
+
+    def retry_truncated_json(self, messages):
+        budget = max(self.max_tokens, 16384)
+        with activity_step(f"重试 HKGAI · 输出预算 {budget} tokens"):
+            return self._complete(messages, json_mode=True, max_tokens=budget)
+
+    def _complete(self, messages, json_mode=False, *, max_tokens=None):
+        # Keep the legacy payload by default; structured callers explicitly opt into JSON mode.
         payload = {"model": self.model, "messages": messages, "stream": False,
-                   "max_tokens": self.max_tokens, "temperature": 0.2}
+                   "max_tokens": max_tokens if max_tokens is not None else self.max_tokens,
+                   "temperature": 0.2}
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
         request = Request(self.endpoint, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                           headers={"Authorization": "Bearer " + self._api_key,
                                    "Content-Type": "application/json"}, method="POST")
@@ -45,11 +70,14 @@ class HKGAIClient:
             raise ModelAPIError("HKGAI 返回了无法读取的 JSON") from None
         try:
             choice = data["choices"][0]
-            if choice["finish_reason"] != "stop":
-                raise ModelAPIError("HKGAI 响应未正常结束或被截断，本轮未执行工具")
+            reason = choice["finish_reason"]
+            if reason == "length":
+                raise HKGAIResponseTruncated("HKGAI 响应被长度限制截断，本轮未执行工具")
+            if reason != "stop":
+                raise ModelAPIError("HKGAI 响应未正常结束，本轮未执行工具")
             content = choice["message"]["content"]
             if not isinstance(content, str) or not content.strip():
-                raise ModelAPIError("HKGAI 返回空内容，本轮未执行工具")
+                raise HKGAIEmptyResponse("HKGAI 返回空内容，本轮未执行工具")
             return content
         except (KeyError, IndexError, TypeError):
             raise ModelAPIError("HKGAI 响应不符合 Chat Completions 格式") from None

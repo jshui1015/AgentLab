@@ -62,7 +62,10 @@ metrics = get_run_metrics(run_id)
 | `node_execution_counts` | 节点 ID 到累计执行次数的映射 |
 | `revision_count` | 整张图的返工次数，不能由节点重跑次数相加替代 |
 | `process_elapsed_seconds` | 匹配报告的本次进程耗时 |
-| `cumulative_elapsed_seconds` | 暂为 `None`，尚未采集跨恢复累计耗时 |
+| `total_elapsed_seconds` | UTC完成时间减首次启动时间；未结束或历史未知为None |
+| `active_elapsed_seconds` | 各进程单调时钟增量的持久化累计 |
+| `human_wait_elapsed_seconds` | 人工等待到真实决定resolved_at；未解决截至当前快照 |
+| `cumulative_elapsed_seconds` | 兼容别名：同active_elapsed_seconds，旧检查点为None |
 
 执行次数指进入节点处理器的次数，包含已开始但被中断的尝试，不是工具调用次数。协商拒绝可使节点失败但执行次数保持 0。失效结果历史只作审计，不再次加入累计次数。
 
@@ -80,3 +83,7 @@ python -m unittest discover -s tests -p test_checkpoints.py -v
 `start_run` 可选关键字 `on_started(run_id)` 在执行前通知调用方，用于聊天保存运行链接。Graph 的 Coder 工具和审批等待现已接入，详见 [Graph HITL](graph-hitl.md)。
 
 运行消息层通过 `get_run_workspace(run_id)` 和 `read_run_checkpoint(run_id)` 获取已校验目录及只读快照，不再访问私有目录字段。用法见 [运行消息说明](run-messaging.md)。
+
+事件及耗时的完整口径见[检查点事件与跨恢复指标](run-events-metrics.md)。
+
+任务配置可选 `permission_policy.fetch_url`，用于按任务限制抓取并逐次审批；策略随 Task 持久化，恢复不读取原 JSON 的新版本。配置和范围见[一次性权限](one-action-permissions.md)。

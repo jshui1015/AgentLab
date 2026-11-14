@@ -98,7 +98,9 @@ def print_metrics(metrics):
         ["累计执行次数", metrics["execution_count"]],
         ["返工次数", metrics["revision_count"]],
         ["当前单次进程耗时", format_seconds(metrics["process_elapsed_seconds"])],
-        ["跨恢复累计耗时", format_seconds(metrics["cumulative_elapsed_seconds"])],
+        ["跨恢复总耗时（含等待）", format_seconds(metrics.get("total_elapsed_seconds"))],
+        ["累计活跃执行耗时", format_seconds(metrics.get("active_elapsed_seconds"))],
+        ["人工等待耗时", format_seconds(metrics.get("human_wait_elapsed_seconds"))],
     ]))
     print("完成率 = 成功节点 / 终态节点（成功、失败、取消）；等待和其他非终态节点不计入分母。")
 
@@ -122,8 +124,30 @@ def print_human_requests(run_id, requests):
         if record.get("action_name"):
             import json
             print(f"动作：{_text(record['action_name'])}")
-            print(f"参数：{_text(json.dumps(record.get('action'), ensure_ascii=False, sort_keys=True))}")
+            arguments = record.get("action") or {}
+            hidden = {"permission_binding"} | ({"runtime_binding"} if record["action_name"] == "run_python" else set())
+            displayed = {k: v for k, v in arguments.items() if k not in hidden}
+            print(f"参数：{_text(json.dumps(displayed, ensure_ascii=False, sort_keys=True))}")
             print(f"目标：{_text(record.get('target'))}")
+            if arguments.get("permission_binding"):
+                scope = json.loads(arguments["permission_binding"])
+                print(f"单次权限：{_text(scope['tool'])}；批准目标：{_text(scope['target'])}")
+                print(f"申请原因：{_text(scope['reason'])}")
+                print(f"有效范围：任务 {_text(scope['task_id'])} / 子任务 {_text(scope['subtask_id'])} / "
+                      f"Agent {_text(scope['agent_id'])} / 轮次 {scope['attempt']} / 阶段 {_text(scope['phase'])} / 仅当前动作一次")
+                print("不授予长期权限；重定向不能超出批准的具体 URL。")
+            if record["action_name"] == "run_python":
+                binding=json.loads((record.get("action") or {}).get("runtime_binding", "{}"))
+                print(f"执行阶段：{_text(binding.get('phase'))}；入口：{_text(binding.get('entry'))}")
+                print(f"工作区：{_text(binding.get('workspace'))}")
+                print(_table(["挂载文件", "字节数", "SHA-256"], [[f["path"], f["size"], f["sha256"]] for f in binding.get("manifest", [])]))
+                print(f"可写输出：{_text(binding.get('writable_outputs', []))}")
+                print(f"执行环境：{_text(json.dumps(binding.get('sandbox'), ensure_ascii=False))}")
+                for path, preview in binding.get("code_previews", {}).items():
+                    print(f"待执行代码 {_text(path)}：")
+                    print("\n".join(_text(line) for line in preview["content"].splitlines()))
+                    if preview.get("truncated"):
+                        print("（预览已截断，请结合完整文件和SHA-256审查）")
         if record.get("response") is not None:
             print(f"回复/决定：{_text(record['response'])}")
         if record.get("reason"):

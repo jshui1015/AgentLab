@@ -134,13 +134,13 @@ request = human.decide_approval(task_id, request_id, "reject", reason="原因")
 | 动作 | 必填参数 | 可选参数 | 审批 |
 |---|---|---|---|
 | read_file | path |  | 否 |
-| write_file | path, content |  | 否 |
-| update_file | path, content |  | 否 |
+| write_file | path, content |  | 新建否，覆盖已有文件是 |
+| update_file | path, content |  | 是 |
 | delete_file | path |  | 是 |
 | run_python | path |  | 否 |
 | web_search | query | limit | 否 |
 | fetch_url | url | max_chars | 否 |
-| git_commit | message | paths | 否 |
+| git_commit | message | paths | 是 |
 | git_push |  | remote, branch | 是 |
 
 所有动作参数值均为字符串。`paths` 可使用 JSON 字符串数组或逗号分隔字符串。
@@ -152,7 +152,7 @@ request = human.decide_approval(task_id, request_id, "reject", reason="原因")
 - 暂存输入放在只读 `inputs/`，文件工具禁止修改或删除。
 - 每个 Agent、子任务和 attempt 使用独立工作区。
 - 产物发布记录 SHA-256 和生成轮次，可失效，不向下游共享整个私有目录。
-- Git push 和文件删除必须审批。
+- 覆盖/修改/删除已有文件、Git commit与push分别审批；当前实际目标绑定及验收见[运行时审批策略](runtime-approval-policy.md)。
 - 审批绑定 task、subtask、agent、attempt、动作名称和参数摘要。
 - 参数改变后旧审批失效。
 - 相同 approval 只允许一个 execution。

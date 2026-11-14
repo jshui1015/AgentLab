@@ -1,0 +1,788 @@
+{
+  "run_id": "532695813ebb426085cee4b486a2ba73",
+  "task": "tasks/python_heap.json",
+  "model": "real HKGAI (configured endpoint)",
+  "container": "real Docker",
+  "status": "SUCCEEDED",
+  "metrics": {
+    "run_id": "532695813ebb426085cee4b486a2ba73",
+    "status": "SUCCEEDED",
+    "node_count": 6,
+    "node_status_counts": {
+      "SUCCEEDED": 6
+    },
+    "terminal_node_count": 6,
+    "succeeded_node_count": 6,
+    "completion_rate": 1.0,
+    "execution_count": 6,
+    "node_execution_counts": {
+      "researcher-1": 1,
+      "coder-heap": 1,
+      "coder-tests": 1,
+      "coder-readme": 1,
+      "coder-run-tests": 1,
+      "verifier-final": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 6.057319969000673,
+    "cumulative_elapsed_seconds": 188.81956892999187,
+    "total_elapsed_seconds": 6315.377009,
+    "active_elapsed_seconds": 188.81956892999187,
+    "human_wait_elapsed_seconds": 6125.228013
+  },
+  "timing": {
+    "started_at": "2026-11-13T08:28:13.817292+00:00",
+    "finished_at": "2026-11-13T10:13:29.194301+00:00",
+    "active_elapsed_seconds": 188.81956892999187,
+    "human_wait_elapsed_seconds": 6125.228013,
+    "total_elapsed_seconds": 6315.377009,
+    "status": "SUCCEEDED"
+  },
+  "python_execution_count": 7,
+  "requests": [
+    {
+      "request_id": "b65a7246f5114339b795a35cc550738a",
+      "node": "coder-heap",
+      "agent": "coder",
+      "attempt": 1,
+      "phase": "coder",
+      "entry": "_verify_heap.py",
+      "manifest": [
+        {
+          "path": "_verify_heap.py",
+          "sha256": "28a8e28fa42f7ac100bd79961c8b80075f4320b7c4fb140ba92b875cb0e694b7",
+          "size": 959
+        },
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [],
+      "execution_id": "bf01f4f10ad04712b6c6de9de0a54a27",
+      "status": "SUCCEEDED",
+      "output": "ALL OK\n",
+      "error": "",
+      "replay_same_execution": true
+    },
+    {
+      "request_id": "045df9d0d4734d529b0bab6a726974e0",
+      "node": "coder-heap",
+      "agent": "verifier",
+      "attempt": 1,
+      "phase": "local_verifier",
+      "entry": "verification_tests/test_result.py",
+      "manifest": [
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        },
+        {
+          "path": "verification_tests/test_result.py",
+          "sha256": "e80363db1cefc817f1315060db9a5c72a58726d714c5104167fb78b56ffee4f8",
+          "size": 3231
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [],
+      "execution_id": "286188ccc84b4d47b3dd7b5f6a71f837",
+      "status": "SUCCEEDED",
+      "output": "ALL OK\n",
+      "error": "",
+      "replay_same_execution": true
+    },
+    {
+      "request_id": "430549f5830e4db28ecebdbbec4d4215",
+      "node": "coder-tests",
+      "agent": "coder",
+      "attempt": 1,
+      "phase": "coder",
+      "entry": "test_heap.py",
+      "manifest": [
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        },
+        {
+          "path": "test_heap.py",
+          "sha256": "4c500a2ef73c59a4a72a8449578f7192def5ff756580a3e609846eccf3369faf",
+          "size": 5253
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [],
+      "execution_id": "db13622a81fc4a0a84521bc9f62abaff",
+      "status": "SUCCEEDED",
+      "output": "",
+      "error": "......................\n----------------------------------------------------------------------\nRan 22 tests in 0.002s\n\nOK\n",
+      "replay_same_execution": true
+    },
+    {
+      "request_id": "00f877ef52714bf281c9f1fd6d1d62b9",
+      "node": "coder-tests",
+      "agent": "verifier",
+      "attempt": 1,
+      "phase": "local_verifier",
+      "entry": "verification_tests/test_result.py",
+      "manifest": [
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        },
+        {
+          "path": "test_heap.py",
+          "sha256": "4c500a2ef73c59a4a72a8449578f7192def5ff756580a3e609846eccf3369faf",
+          "size": 5253
+        },
+        {
+          "path": "verification_tests/test_result.py",
+          "sha256": "cf0514638d291aee3a4cdb68cbdfdd9605306b2f5fa272090cdf7266f0767d38",
+          "size": 2670
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [],
+      "execution_id": "907cff2e2ea34360b56e2916342e40af",
+      "status": "SUCCEEDED",
+      "output": "ALL OK 22 methods; ran 22\n",
+      "error": "",
+      "replay_same_execution": true
+    },
+    {
+      "request_id": "6266109e131040d79b9c414db1ed0842",
+      "node": "coder-readme",
+      "agent": "coder",
+      "attempt": 1,
+      "phase": "coder",
+      "entry": "_check_readme_example.py",
+      "manifest": [
+        {
+          "path": "README.md",
+          "sha256": "1cb902333994b35f7195ec6c6cbec997685140f36e3a1c012e5ae0e028e26079",
+          "size": 4200
+        },
+        {
+          "path": "_check_readme_example.py",
+          "sha256": "14fa6ad0bdb78c92baaa25bc11b9942220c6a998863c408507f43564624848e2",
+          "size": 502
+        },
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [
+        "README.md"
+      ],
+      "execution_id": "6949316993a14bc2a9a6ce46178f736a",
+      "status": "SUCCEEDED",
+      "output": "README EXAMPLE OK\n",
+      "error": "",
+      "replay_same_execution": true
+    },
+    {
+      "request_id": "c0486f97680a4c33a3bfa326f66af6d1",
+      "node": "coder-run-tests",
+      "agent": "coder",
+      "attempt": 1,
+      "phase": "coder",
+      "entry": "_report.py",
+      "manifest": [
+        {
+          "path": "_report.py",
+          "sha256": "354f94f5e3aad84c13b902a16e1db481e0c123094d69dbef680d04987bd19b5d",
+          "size": 3049
+        },
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        },
+        {
+          "path": "test_heap.py",
+          "sha256": "4c500a2ef73c59a4a72a8449578f7192def5ff756580a3e609846eccf3369faf",
+          "size": 5253
+        },
+        {
+          "path": "test_run_report.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [
+        "test_run_report.txt"
+      ],
+      "execution_id": "7b1c60058f7242bea75d788c1b6f1a92",
+      "status": "SUCCEEDED",
+      "output": "# MinHeap 测试执行报告\n\n## 执行环境\n\n- 执行时间：2026-11-13 08:36:30 +0000 (UTC)\n- 执行时间(ISO)：2026-11-13T08:36:30.615378+00:00\n- Python 版本：3.13.16 (main, Oct  6 2026, 02:02:59) [GCC 14.2.0]\n- Python 版本号：3.13.16\n- Python 可执行文件：/usr/local/bin/python\n- 平台：Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41\n- 工作目录：/workspace\n\n## 执行命令与完整输出\n\n### 命令：python test_heap.py\n\n```\n$ /usr/local/bin/python test_heap.py\n```\n\n- 返回码(returncode)：0\n\n#### stdout\n\n```\n(空)\n```\n\n#### stderr\n\n```\n......................\n----------------------------------------------------------------------\nRan 22 tests in 0.002s\n\nOK\n\n```\n\n### 命令：python -m unittest test_heap -v\n\n```\n$ /usr/local/bin/python -m unittest test_heap -v\n```\n\n- 返回码(returncode)：0\n\n#### stdout\n\n```\n(空)\n```\n\n#### stderr\n\n```\ntest_len_tracks_push_and_pop (test_heap.TestMinHeapBasic.test_len_tracks_push_and_pop) ... ok\ntest_peek_does_not_remove (test_heap.TestMinHeapBasic.test_peek_does_not_remove) ... ok\ntest_push_pop_ordering (test_heap.TestMinHeapBasic.test_push_pop_ordering) ... ok\ntest_single_element_heap (test_heap.TestMinHeapBasic.test_single_element_heap) ... ok\ntest_build_from_dict_keys (test_heap.TestMinHeapBuild.test_build_from_dict_keys) ... ok\ntest_build_from_generator (test_heap.TestMinHeapBuild.test_build_from_generator) ... ok\ntest_build_from_list (test_heap.TestMinHeapBuild.test_build_from_list) ... ok\ntest_build_from_range (test_heap.TestMinHeapBuild.test_build_from_range) ... ok\ntest_build_from_set (test_heap.TestMinHeapBuild.test_build_from_set) ... ok\ntest_build_from_tuple (test_heap.TestMinHeapBuild.test_build_from_tuple) ... ok\ntest_default_constructor_is_empty (test_heap.TestMinHeapBuild.test_default_constructor_is_empty) ... ok\ntest_empty_len_is_zero (test_heap.TestMinHeapEmpty.test_empty_len_is_zero) ... ok\ntest_peek_empty_raises_index_error (test_heap.TestMinHeapEmpty.test_peek_empty_raises_index_error) ... ok\ntest_pop_empty_raises_index_error (test_heap.TestMinHeapEmpty.test_pop_empty_raises_index_error) ... ok\ntest_pop_until_empty_then_raises (test_heap.TestMinHeapEmpty.test_pop_until_empty_then_raises) ... ok\ntest_heap_sort_already_sorted_input (test_heap.TestMinHeapSort.test_heap_sort_already_sorted_input) ... ok\ntest_heap_sort_random (test_heap.TestMinHeapSort.test_heap_sort_random) ... ok\ntest_heap_sort_reverse_sorted_input (test_heap.TestMinHeapSort.test_heap_sort_reverse_sorted_input) ... ok\ntest_interleaved_push_pop_matches_min (test_heap.TestMinHeapSort.test_interleaved_push_pop_matches_min) ... ok\ntest_duplicates (test_heap.TestMinHeapValues.test_duplicates) ... ok\ntest_duplicates_and_negatives_mixed (test_heap.TestMinHeapValues.test_duplicates_and_negatives_mixed) ... ok\ntest_negatives (test_heap.TestMinHeapValues.test_negatives) ... ok\n\n----------------------------------------------------------------------\nRan 22 tests in 0.002s\n\nOK\n\n```\n\n## 结论\n\n- 全部测试通过：unittest 输出包含 'Ran N tests' 且结果为 'OK'，无失败(F)或错误(E)。\n- 两条执行命令返回码均为 0。\n- 未发现失败用例，故无回溯信息。\n\nREPORT_WRITTEN: /workspace/test_run_report.txt\n",
+      "error": "",
+      "replay_same_execution": true
+    },
+    {
+      "request_id": "ee140c6f6e4648b7baa34d3b2d9b13cb",
+      "node": "verifier-final",
+      "agent": "verifier",
+      "attempt": 1,
+      "phase": "final_verifier",
+      "entry": "verification_tests/test_result.py",
+      "manifest": [
+        {
+          "path": "README.md",
+          "sha256": "1cb902333994b35f7195ec6c6cbec997685140f36e3a1c012e5ae0e028e26079",
+          "size": 4200
+        },
+        {
+          "path": "heap.py",
+          "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+          "size": 4080
+        },
+        {
+          "path": "test_heap.py",
+          "sha256": "4c500a2ef73c59a4a72a8449578f7192def5ff756580a3e609846eccf3369faf",
+          "size": 5253
+        },
+        {
+          "path": "test_run_report.txt",
+          "sha256": "dc3539b0ee176b1df961877933fe48937ce6300816a0526588424bf8a179688e",
+          "size": 3190
+        },
+        {
+          "path": "verification_tests/test_result.py",
+          "sha256": "8943088643ec0f929bfae5dd3c9d3c7323e42748508eac91f6542e80ff701ca5",
+          "size": 4938
+        }
+      ],
+      "sandbox": {
+        "argv": [
+          "python",
+          "-B",
+          "-X",
+          "utf8"
+        ],
+        "cap_drop": "ALL",
+        "cpus": 1,
+        "image": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f",
+        "memory": "256m",
+        "network": "none",
+        "no_new_privileges": true,
+        "pids": 64,
+        "root_readonly": true,
+        "timeout": 30,
+        "tmpfs": "/tmp:rw,nosuid,size=64m",
+        "user": "1000:1000"
+      },
+      "writable_outputs": [],
+      "execution_id": "8752c545e03f4aa8a357110f4b820d61",
+      "status": "SUCCEEDED",
+      "output": "ALL OK; methods= 22 ran= 22\n",
+      "error": "",
+      "replay_same_execution": true
+    }
+  ],
+  "completed_resume_preserved_metrics": true,
+  "completed_resume_added_executions": 0,
+  "artifacts": {
+    "heap.py": {
+      "sha256": "a064881cdfe990310d390a62c9f29cd08b581a4baadb1e9ab3b4da7d22afc539",
+      "size": 4080
+    },
+    "test_heap.py": {
+      "sha256": "4c500a2ef73c59a4a72a8449578f7192def5ff756580a3e609846eccf3369faf",
+      "size": 5253
+    },
+    "README.md": {
+      "sha256": "1cb902333994b35f7195ec6c6cbec997685140f36e3a1c012e5ae0e028e26079",
+      "size": 4200
+    }
+  },
+  "human_events": [
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-heap",
+      "data": {
+        "request_id": "b65a7246f5114339b795a35cc550738a",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "c526347400a84f78a0647992a9d92741",
+      "created_at": "2026-11-13T08:28:49.892231+00:00",
+      "schema_version": "1.0",
+      "seq": 5
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-heap",
+      "data": {
+        "request_id": "b65a7246f5114339b795a35cc550738a",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T08:29:32.091758+00:00"
+      },
+      "id": "ddad09dac37d4a20918b06290c296bb4",
+      "created_at": "2026-11-13T08:29:32.091758+00:00",
+      "schema_version": "1.0",
+      "seq": 7
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-heap",
+      "data": {
+        "request_id": "a40ba348a9a24285a89b82bcf4f26d71",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "d34a3b59554c4123be79284f91c82118",
+      "created_at": "2026-11-13T08:29:34.248942+00:00",
+      "schema_version": "1.0",
+      "seq": 8
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-heap",
+      "data": {
+        "request_id": "a40ba348a9a24285a89b82bcf4f26d71",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T08:30:28.702835+00:00"
+      },
+      "id": "f3a20cd8f28f417c9c773e5a95dea1aa",
+      "created_at": "2026-11-13T08:30:28.702835+00:00",
+      "schema_version": "1.0",
+      "seq": 10
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "verifier",
+      "subtask_id": "coder-heap",
+      "data": {
+        "request_id": "045df9d0d4734d529b0bab6a726974e0",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "local_verifier"
+      },
+      "id": "2f6b5e1eee4243b0b84536ca171da8ff",
+      "created_at": "2026-11-13T08:30:40.082619+00:00",
+      "schema_version": "1.0",
+      "seq": 11
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "verifier",
+      "subtask_id": "coder-heap",
+      "data": {
+        "request_id": "045df9d0d4734d529b0bab6a726974e0",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "local_verifier",
+        "resolved_at": "2026-11-13T08:31:45.383917+00:00"
+      },
+      "id": "377a4c525e7548db8156e0ebf78e4179",
+      "created_at": "2026-11-13T08:31:45.383917+00:00",
+      "schema_version": "1.0",
+      "seq": 13
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-tests",
+      "data": {
+        "request_id": "430549f5830e4db28ecebdbbec4d4215",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "52ead55f59614f9fb011f0668a034aec",
+      "created_at": "2026-11-13T08:32:20.434173+00:00",
+      "schema_version": "1.0",
+      "seq": 16
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-tests",
+      "data": {
+        "request_id": "430549f5830e4db28ecebdbbec4d4215",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T08:32:58.316359+00:00"
+      },
+      "id": "b6472fc70ed34cec8e24f3c15a3e6458",
+      "created_at": "2026-11-13T08:32:58.316359+00:00",
+      "schema_version": "1.0",
+      "seq": 18
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "verifier",
+      "subtask_id": "coder-tests",
+      "data": {
+        "request_id": "00f877ef52714bf281c9f1fd6d1d62b9",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "local_verifier"
+      },
+      "id": "23762c0c69fa4f5ba4e673a5f7eb2127",
+      "created_at": "2026-11-13T08:33:07.547426+00:00",
+      "schema_version": "1.0",
+      "seq": 19
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "verifier",
+      "subtask_id": "coder-tests",
+      "data": {
+        "request_id": "00f877ef52714bf281c9f1fd6d1d62b9",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "local_verifier",
+        "resolved_at": "2026-11-13T08:34:05.199535+00:00"
+      },
+      "id": "9a10b5663e274111ae600ebb222dbbcc",
+      "created_at": "2026-11-13T08:34:05.199535+00:00",
+      "schema_version": "1.0",
+      "seq": 21
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-readme",
+      "data": {
+        "request_id": "6266109e131040d79b9c414db1ed0842",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "bc7e2886be9d4f079995783b37f6c9d5",
+      "created_at": "2026-11-13T08:34:22.596204+00:00",
+      "schema_version": "1.0",
+      "seq": 24
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-readme",
+      "data": {
+        "request_id": "6266109e131040d79b9c414db1ed0842",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T08:34:46.739829+00:00"
+      },
+      "id": "2ab7c592ee7a4ea2875cb6c4c6945c6b",
+      "created_at": "2026-11-13T08:34:46.739829+00:00",
+      "schema_version": "1.0",
+      "seq": 26
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-readme",
+      "data": {
+        "request_id": "9fdc5844b52949ebb2c3426a7e1f6777",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "3d22962ad5c4482a8d957150c522633e",
+      "created_at": "2026-11-13T08:34:52.846841+00:00",
+      "schema_version": "1.0",
+      "seq": 27
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-readme",
+      "data": {
+        "request_id": "9fdc5844b52949ebb2c3426a7e1f6777",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T08:35:36.962864+00:00"
+      },
+      "id": "75035091648f4c40b762257532a66ec9",
+      "created_at": "2026-11-13T08:35:36.962864+00:00",
+      "schema_version": "1.0",
+      "seq": 29
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-run-tests",
+      "data": {
+        "request_id": "c0486f97680a4c33a3bfa326f66af6d1",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "c57a17158cb7429aaa82a04c267ea12e",
+      "created_at": "2026-11-13T08:36:10.855147+00:00",
+      "schema_version": "1.0",
+      "seq": 32
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-run-tests",
+      "data": {
+        "request_id": "c0486f97680a4c33a3bfa326f66af6d1",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T08:36:28.157401+00:00"
+      },
+      "id": "087bc4018d3846b69d256a3315fe7e19",
+      "created_at": "2026-11-13T08:36:28.157401+00:00",
+      "schema_version": "1.0",
+      "seq": 34
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "coder",
+      "subtask_id": "coder-run-tests",
+      "data": {
+        "request_id": "dce1a15efcfc473faef13b42c81dc189",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "coder"
+      },
+      "id": "d87c9241a157450685803c2a4b041f1d",
+      "created_at": "2026-11-13T08:36:32.741978+00:00",
+      "schema_version": "1.0",
+      "seq": 35
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "coder",
+      "subtask_id": "coder-run-tests",
+      "data": {
+        "request_id": "dce1a15efcfc473faef13b42c81dc189",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "coder",
+        "resolved_at": "2026-11-13T10:12:22.333721+00:00"
+      },
+      "id": "bfcf7c8a9901496b82c25e714c22cf9a",
+      "created_at": "2026-11-13T10:12:22.333721+00:00",
+      "schema_version": "1.0",
+      "seq": 37
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.requested",
+      "actor_id": "verifier",
+      "subtask_id": "verifier-final",
+      "data": {
+        "request_id": "ee140c6f6e4648b7baa34d3b2d9b13cb",
+        "request_type": "approval",
+        "status": "PENDING",
+        "attempt": 1,
+        "execution_phase": "final_verifier"
+      },
+      "id": "bb2acc8eeb194cd9ada1963c7abc496b",
+      "created_at": "2026-11-13T10:12:49.807166+00:00",
+      "schema_version": "1.0",
+      "seq": 40
+    },
+    {
+      "task_id": "532695813ebb426085cee4b486a2ba73",
+      "event_type": "human.resolved",
+      "actor_id": "verifier",
+      "subtask_id": "verifier-final",
+      "data": {
+        "request_id": "ee140c6f6e4648b7baa34d3b2d9b13cb",
+        "request_type": "approval",
+        "status": "APPROVED",
+        "attempt": 1,
+        "execution_phase": "final_verifier",
+        "resolved_at": "2026-11-13T10:13:22.392521+00:00"
+      },
+      "id": "e4f2293c558a463e9ca41b50688aed3e",
+      "created_at": "2026-11-13T10:13:22.392521+00:00",
+      "schema_version": "1.0",
+      "seq": 42
+    }
+  ],
+  "deterministic_tests": {
+    "full_suite": {
+      "tests": 280,
+      "passed": true
+    },
+    "additional_boundary_test": {
+      "tests": 1,
+      "cases": 5,
+      "passed": true
+    },
+    "cross_process_cases": 20,
+    "stages": [
+      "coder",
+      "local_verifier",
+      "final_verifier"
+    ]
+  },
+  "docker_snapshot_acceptance": {
+    "readonly_code": true,
+    "writable_declared_report": "42",
+    "replay_same_execution": true
+  }
+}

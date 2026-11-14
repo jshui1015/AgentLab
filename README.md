@@ -1,303 +1,195 @@
-﻿# AgentLab｜
+# AgentLab
 
-## 当前运行入口
+基于 HKGAI、Python CLI、Gradio 和 Docker 的多 Agent 协作原型，用于 NLP 课程项目。
 
-课程联调统一使用 HKGAI。配置本地 .env 后，从仓库根目录运行：
+系统由 Supervisor 规划任务，Researcher 分析材料，Coder 编写并执行代码，Verifier 独立验收。模型提出计划和动作，运行时负责身份、权限校验、依赖调度、产物交接和执行记录。
 
-```powershell
-python -m unittest discover -s tests -v
-python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
-```
+## 当前能力
 
-自动测试不调用真实模型，部分测试需要 Docker。动态入口使用真实 HKGAI 和 Docker。可离线执行 `python -m src.cli.main --agent json-mock`。
+- **动态任务图**：生成并校验子任务、依赖、输入输出和验收条件，按依赖顺序执行。
+- **协商与委派**：支持接受、拒绝、求助、发消息和主动委派，并限制权限、轮次、节点数量和深度。
+- **消息隔离**：支持私聊与群聊，校验会话成员和显式接收者，按身份提供可见消息。
+- **真实工具执行**：支持受限文件读写，在 Docker 内执行 Python，限制网络、资源和执行时间。
+- **子任务产物交接**：Coder 在独立临时目录完成局部任务，下游获取声明输入和有效依赖产物。
+- **独立验收与有限返工**：Verifier 审查交付物并生成测试；明确验收失败后，在预算内返工并使受影响结果失效。
+- **检查点恢复**：SQLite 保存任务图、消息与执行状态，支持从安全边界恢复。
 
-动态入口支持按依赖调度、协商、主动委派、子任务产物交接、独立验收、有限返工和安全边界恢复。人类交互与审批、持久的 Agent 私有工作区、记忆和跨恢复统计仍待接入。
+明确的小型算法采用一个 Coder 与一个独立 Verifier 的短流程；复杂任务支持独立节点有界并行。Graph 已接入持久工作区、联网搜索、Git commit/push、主动澄清、运行时审批和跨恢复累计指标。独立经验记忆仍待岗位 3 后端接入；接口约定见 [联调接口规范 v1](docs/AgentLab_联调接口规范_v1.md)。
 
-参阅 [HKGAI 配置](docs/hkgai.md)、[动态任务图](docs/graph.md)、[岗位交接](docs/role1-handoff.md) 和 [联调接口规范](docs/AgentLab_联调接口规范_v1.md)。下文五周路线图保留为历史规划，当前分工及日期见 [四人分工认领书](docs/AgentLab_四人分工认领书.md)。
+## 快速开始
 
-## 项目目标
+### 1. 准备环境
 
-构建一个能自主分解任务、让多个 Agent 协作、实际调用工具、在关键动作前询问人类，并从执行经验改进的后端平台。
+需要 Git、Python 3.13 和可运行的 Docker。Windows / macOS 可使用 Docker Desktop。
 
-本计划依据团队提供的课程要求整理。周安排、角色分工和实现策略是建议，不是老师公布的评分细则。
+以下以 Conda 为例，在仓库根目录运行后续命令：
 
-## 最小安装清单
-每位队友需要：
-1. 安装 Git。
-2. 安装 Miniconda 或 Anaconda。
-3. 安装并启动 Docker Desktop。
-4. 创建 Python 3.13 环境。
-5. 克隆项目。
-6. 拉取 python:3.13-slim。
-7. 配置本地 .env。
-8. 运行自动化测试。
-```powershell
+```bash
+git clone https://github.com/jshui1015/AgentLab.git
+cd AgentLab
 conda create -n agentlab python=3.13 -y
 conda activate agentlab
-git clone <仓库地址>
-cd agentlab
 docker pull python:3.13-slim
+```
+
+CLI 核心主要使用 Python 标准库。Gradio UI 是可选依赖，按下面步骤安装 `requirements-ui.txt`。
+
+### 2. 运行离线模型演示与自动测试
+
+```bash
+python -m src.cli.main --agent json-mock
 python -m unittest discover -s tests -v
 ```
 
-## 硬性边界
+`json-mock` 使用预设模型响应，不调用模型 API；执行 Python 时仍需要 Docker。自动测试不调用真实模型，部分测试需要 Docker。Mock 结果不作为真实模型性能证据。
 
-- 课程运行统一使用 HKGAI API，不接 OpenAI / Anthropic 模型 API。
-- 文档任务只使用 Markdown / TXT；代码、配置和记忆可使用各自所需格式。
-- UI 保持简单，CLI 即可。
-- 每个 Agent 都有独立记忆、私有文件系统和受限执行环境。
-- 支持一对一与群聊、自主协商、Agent 间委派、HITL、真实工具执行与 GitHub commit / push。
+### 3. 配置 HKGAI
 
-## 设计原则
+课程运行统一使用 HKGAI。在仓库根目录创建本地 `.env`：
 
-采用 Supervisor + Research + Coder + Verifier。模型负责提出计划与动作；运行时负责权限、状态、执行、审批、日志和验收。
-
-以结构化任务和受控产物交接协同，而非自由群聊。独立任务并行，依赖任务按顺序运行；协商、委派深度、工具重试与返工均设上限。
-
-公开的 manager / agents-as-tools 与 handoff 模式仅作架构参考，不声称复刻 ChatGPT 未公开的内部实现，也不因此调用 OpenAI API。
-
-## 文件结构
-
-```text
-src/
-├── llm/              # DeepSeek / HKGAI 模型适配
-├── agents/           # Agent 角色提示词与决策循环
-├── orchestration/    # 任务图、调度与消息路由
-├── tools/            # 搜索、文件、代码与 Git 工具
-├── sandbox/          # 执行隔离与成果交接
-├── memory/           # 经验存储、检索与总结
-├── hitl/             # 人类澄清与审批
-├── evaluation/       # 任务验收与指标统计
-└── cli/              # 命令行用户交互
-tests/                # 自动化测试
-docs/                 # 项目设计与使用文档
+```dotenv
+AGENTLAB_AGENT=mock
+AI_REVIEW_BASE_URL=https://api1.hkgai.net/v1
+AI_REVIEW_API_KEY=<填写自己的密钥>
+AI_REVIEW_MODEL=t2_hkgai-v3_fp8_1m_e7
 ```
 
-`src/` 按职责划分运行时代码模块；`tests/` 存放对应测试，`docs/` 存放项目文档。随着实现推进，各模块可在对应目录下进一步组织。
-
-## Week 1｜跑通闭环
-
-**目标：** 接收一个目标，写代码、受限执行、保存 Markdown，并自动记录结果。先建立可运行的骨架，不追求复杂协商。
-
-### D01：统一接口，启动协作
-
-建仓库与模块负责人；统一 Message、Task、ToolResult；建立 DeepSeek / HKGAI 适配层、事件日志和任务状态。
-
-### D02—03：接通工具与安全执行
-
-接入搜索、文件读写、Python 执行和本地 Git 提交；建立私有工作区、代码执行超时、路径校验与权限拦截。
-
-### D04—05：完成第一条端到端链路
-
-单 Agent 完成「写脚本 → 执行 → 报告」；搭建 CLI 和自动测试入口；保留真实失败日志，不用手工伪造成功。
-
-**交付物：**
-
-- 可运行的单 Agent + 工具闭环
-- 任务 / 消息 / 工具统一接口
-- 基础沙箱与审批拦截接口
-- 事件日志、最小评测入口和运行说明
-
-**验收：** 输入「生成并运行一个 Python 示例，保存 Markdown 结果」，得到真实文件、执行输出和自动计时记录。
-
-**提醒：** API 密钥未发放时，可先用 Mock 响应开发接口与测试；Mock 结果不得计入最终模型性能。
-
-## Week 2｜形成协作
-
-**目标：** 引入 4 个职责明确的 Agent，完成动态分解、简短协商、Agent 间委派和独立验收。
-
-### D06—07：规划与路由
-
-Supervisor 生成带依赖和验收条件的任务图；按工具能力与权限路由；Agent 可以接受、拒绝或提出所需支持。
-
-### D08—09：私聊、群聊与任务交接
-
-实现会话级消息权限；Research 可向 Coder 委派子任务；经受控产物副本传递结果，不共享全部私有目录。
-
-### D10：连通验证与有限返工
-
-Verifier 检查文件和测试证据；失败返回明确原因；限制协商、返工和委派深度，避免无限循环。
-
-**交付物：**
-
-- Supervisor / Research / Coder / Verifier
-- 私聊与群聊消息路由
-- Agent 主动委派与能力协商
-- 结构化任务图、验收与有限返工
-
-**验收：** 一次任务中可以看到：自主分解 → 协商接受 → Agent 间委派 → 执行 → 验证 → Markdown 交付。
-
-**提醒：** 如果最终测试集确实提前 3 周发布，第二周末就需要具备运行它的集成版本。发布时间以老师确认为准。
-
-## Week 3｜补齐边界
-
-**目标：** 补齐真正的 HITL、全部 Agent 的隔离与私有记忆，让每一条课程要求都有可验证实现。
-
-### D11—12：人类审批与远程写入
-
-完善 WAITING_HUMAN / WAITING_APPROVAL；审批绑定具体动作参数；批准后 push，拒绝后不执行，重试不绕过审批。
-
-### D13—14：独立沙箱与经验闭环
-
-所有 Agent 拥有私有工作区和记忆；测试越界读取和权限拒绝；任务后提炼经验，下次按任务类型检索并引用。
-
-### D15：边界场景联调
-
-测试拒绝审批、工具超时、缺失依赖、失败委派和私聊不泄漏；核对完整要求清单。
-
-**交付物：**
-
-- 真正可暂停 / 恢复的 HITL
-- 每个 Agent 的隔离与权限测试
-- 带执行证据的独立经验记忆
-- 获批后 GitHub push 的完整链路
-
-**验收：** 审批前无远程写入，拒绝后不继续；跨 Agent 私有文件访问被拒；相似任务中能观察到经验被检索并影响行动。
-
-**提醒：** 轻量实现优先：JSON / SQLite + 标签检索即可起步。不强制上向量库，也不引入未获允许的第三方模型 API。
-
-## Week 4｜评测加固
-
-**目标：** 用固定配置运行开发测试与已发布的官方测试；把失败原因、耗时和记忆效果记录清楚。
-
-### D16—17：固定评测协议
-
-明确任务成功条件、超时、人工等待和记忆重置规则；统一配置，自动计算整体与子任务完成率、总耗时。
-
-### D18—19：做记忆对照与错误归因
-
-比较空记忆、经验检索和关闭检索条件；用不同但相关的任务验证迁移，不把记住答案当成学习。
-
-### D20：只修最影响完成率的问题
-
-修复工具格式错误、任务依赖阻塞、超时恢复和上下文丢失；所有修复带回归测试。
-
-**交付物：**
-
-- 自动评测结果与逐任务日志
-- 记忆消融 / 对比实验
-- 失败模式分类和修复记录
-- 固定配置与可重复运行命令
-
-**验收：** 同一配置可复跑；失败任务计入分母；成功有证据；人工等待单独记录，不擅自从官方总耗时中扣除。
-
-**提醒：** 开发测试建议覆盖约 10 类任务，不是只挑 10 个成功案例。正式测试是否可重复、可跨题保留记忆，需要先确认。
-
-## Week 5｜冻结交付
-
-**目标：** 停止大改架构，完成最终测试、架构文档、演示和真实协作证据。留出缓冲处理环境问题。
-
-### D21—22：冻结与复现
-
-冻结模型配置和架构；在干净环境按 README 安装并跑通；若最终集本周发布，按官方规则立即运行。
-
-### D23—24：报告与演示
-
-整理路由、记忆、沙箱、HITL、失败模式与性能报告；演示一次完整任务、一次审批拒绝和一次失败恢复。
-
-### D25：最终审查与提交
-
-核查 GitHub 仓库、运行方法、结果文件和提交历史截图；确认每位成员有持续、实质性代码贡献。
-
-**交付物：**
-
-- 完整 GitHub 代码仓库与 README
-- architecture.md 与 evaluation_report.md
-- 真实 Git 历史截图与分工证据
-- 稳定演示脚本与完整运行日志
-
-**验收：** 其他组员按说明可启动和评测；交付物与实际实现一致；没有以最后批量上传替代真实开发历史。
-
-**提醒：** 第 13 周展示和最终报告的准确日期另行确认。这里的 D01—D25 是开发工作日，不是学校公布的截止日期。
-
-## 四人分工
-
-### 成员 A：协作与调度
-
-让任务被正确拆解、分配、交接，并能在出错后恢复。
-
-- Supervisor、任务图与状态机
-- 消息路由、协商与主动委派
-- 暂停恢复、循环与预算限制
-
-第一个 PR：Task / Message / ToolResult 协议与最小调度器。
-
-### 成员 B：工具与沙箱
-
-让 Agent 真正执行，同时把文件、权限和远程写入关好。
-
-- 搜索、文件、代码与 Git 工具
-- 独立工作区、执行超时与资源限制
-- 成果交接、密钥保护与授权 push
-
-第一个 PR：受限文件工具 + 沙箱内 Python 执行 + 超时测试。
-
-### 成员 C：记忆与进化
-
-从执行证据提炼经验，而不是把聊天记录换个名字。
-
-- 每 Agent 私有记忆与检索
-- 基于成功 / 失败证据的经验提炼
-- 经验使用追踪与对照实验
-
-第一个 PR：按 Agent 隔离的记忆存储接口、读写测试与示例记录。
-
-### 成员 D：评测与交互
-
-让人能看懂、能批准，并让系统表现有可检查的数据。
-
-- CLI、群聊 / 私聊与审批界面
-- 自动验收、耗时统计与回归测试
-- 复现流程、报告与演示集成
-
-第一个 PR：事件日志 + CLI 输入输出 + 最小评测命令。
-
-## 团队缩编
-
-三人：A 负责协作与基础 UI，B 负责工具与沙箱，C 负责记忆与评测；大家共同写集成测试。
-
-两人：A 负责协作、消息交互、记忆；B 负责工具、沙箱、评测；HITL 由 A 做状态与界面，B 做执行拦截。减少功能深度，不删除必需功能。
-
-## 评测
-
-整体完成率 = 满足验收条件的整体任务数 / 整体任务总数。
-子任务完成率 = 满足验收条件的子任务数 / 子任务总数。
-总耗时 = 最终输出时间 - 任务接收时间。
-
-人工等待单独记录，是否从官方指标扣除由老师规定。自主拆分的子任务数量不可直接作为跨团队公平比较依据。失败、崩溃和超时不应从分母移除。
-
-记忆实验：在相同配置和任务预算下比较空记忆、启用经验检索、关闭检索；用相关但不同任务验证迁移。是否跨任务保留记忆、允许重复测试，以官方协议为准。
-
-## 自查清单
-
-- [ ] 私聊与群聊（W2）：消息按会话和接收者隔离；私聊内容不会默认广播。
-- [ ] 自主分解与协商（W2）：系统按目标生成子任务，并允许执行者接受、拒绝或提出支持需求。
-- [ ] Agent 主动委派（W2）：专业 Agent 可经运行时向其他 Agent 发起任务，而非只由人类分配。
-- [ ] 真实工具执行（W1–3）：搜索 / 检索、文件增删改查、代码编写测试执行均有实际结果。
-- [ ] GitHub 提交与推送（W3）：有真实 commit 和远程 push 证据；关键写入遵守审批规则。
-- [ ] HITL 暂停与恢复（W3）：歧义会澄清；关键动作先审批；拒绝或未答复时不执行。
-- [ ] 所有 Agent 独立沙箱（W3）：每个 Agent 具备私有工作区和受限执行环境；越界访问测试被拒。
-- [ ] 每个 Agent 的独立记忆（W3）：记忆按身份隔离，保存证据、经验和适用条件。
-- [ ] 可观察的经验改进（W3–4）：后续任务检索相关经验并影响行动；用实验报告实际效果。
-- [ ] 允许的模型与文件格式（ALL）：课程模型统一使用 HKGAI；文档任务限定 Markdown / TXT。
-- [ ] 自动完成率与耗时（W1–4）：同时记录整体 / 子任务成功与总耗时；超时、崩溃和失败不漏算。
-- [ ] 正式评测与失败报告（W4–5）：遵守官方测试协议，保留配置、结果、失败模式和记忆变化。
-- [ ] 连续协作式开发（ALL）：每人有持续实质性代码贡献；保留真实提交记录和截图，不设伪造的最低 commit 数。
-- [ ] 架构、复现与最终展示（W5）：仓库、运行说明、架构、性能报告和第 13 周展示准备齐全。
-
-## 待确认事项
-
-1. 测试集“提前 3 周”与“mid/final 提前 3/1 周”表述不一致。
-2. 第 13 周展示、最终报告截止日期与截图/展示材料格式边界。
-3. HITL 测试时由谁回复、等多久、时间如何计入。
-4. 记忆是否跨任务保留、测试是否可重复、统一验收、预算与超时规则。
-
-## 从今天开始
-
-确定模块负责人；创建真实协作仓库；提交统一协议与最小可运行入口；从第一天保留日志、测试和有意义的提交。没有老师规定的“每人至少 10 个 commit”门槛，重要的是持续、实质性贡献。
-
-## 来源与范围
-
-课程要求：团队在本次讨论中提供的项目说明。
-架构参考：OpenAI 公开 Orchestration and handoffs 文档，https://developers.openai.com/api/docs/guides/agents/orchestration 。只借鉴设计模式，不接其 API，不代表 ChatGPT 私有实现。
-本网站是计划说明页，不是已运行的多 Agent 平台；演示事件为预设内容；勾选状态仅保存在当前浏览器，不与组员同步。
+也可复制 `.env.example` 到 `.env` 后填写 HKGAI 密钥。环境变量优先于 `.env`；存在非空 `AI_REVIEW_*` 时，该组整体优先于旧 `LLM_*` 配置，应整组填写。真实密钥仅保存在本地，`.env` 已被 Git 忽略。
+
+详细说明见 [HKGAI 配置与运行](docs/hkgai.md)。
+
+### 4. 运行动态多 Agent 任务
+
+```bash
+python -m src.cli.app run --task tasks/python_heap.json --max-revisions 1
+```
+
+该入口显式使用真实 HKGAI，会消耗 API 额度，并通过 Docker 执行生成的代码。`--max-revisions` 可设为 0–3，默认 1，是整张图共享的返工预算。
+
+最小堆示例要求交付 `heap.py`、`test_heap.py` 和 `README.md`。更多机制见 [动态任务图](docs/graph.md) 和 [独立 Agent 验收](docs/agent-verification.md)。
+
+### 5. 启动 Gradio UI
+
+```bash
+python -m pip install -r requirements-ui.txt
+python -m src.ui.gradio_app
+```
+
+浏览器打开 `http://127.0.0.1:7860`。UI 支持自然语言对话与任务、实时活动、澄清/审批、恢复及文件预览，直接调用公共应用层。默认仅本机访问、不创建公开分享链接。说明见 [Gradio UI](docs/gradio-ui.md)。
+
+## 运行入口与示例任务
+
+| 入口 | 用途 |
+| --- | --- |
+| `python -m src.ui.gradio_app` | Gradio 对话、运行状态、审批恢复与工作区预览 |
+| `python -m src.cli.app chat` | 自由对话、实时信息自动搜索、自然语言任务，支持会话恢复 |
+| `python -m src.cli.app run --task tasks/python_heap.json` | 统一运行入口，使用 HKGAI |
+| `python -m src.cli.app status --run-id <运行ID>` | 查询检查点和节点状态 |
+| `python -m src.cli.app metrics --run-id <运行ID>` | 查询节点、执行和返工指标 |
+| `python -m src.cli.app resume --run-id <运行ID>` | 从安全检查点恢复 |
+| `python -m src.cli.main --agent json-mock` | 单 Agent 离线模型闭环 |
+| `python -m src.cli.team --agent json-mock --task tasks/beijing_time.json` | 固定 Supervisor / Coder / Verifier 协作 |
+| `python -m src.cli.graph --task tasks/python_heap.json` | 当前动态任务图入口，使用 HKGAI |
+| `python -m src.cli.verify_hkgai --max-requests 48` | 显式联网定向集成验证，消耗 API 额度 |
+
+`main` 支持 `mock`、`json-mock`、`deepseek`、`hkgai`；`team` 支持 `json-mock`、`hkgai`。DeepSeek 作为历史适配保留，课程运行使用 HKGAI。
+
+| 任务配置 | 内容 |
+| --- | --- |
+| `tasks/word_count.json` | 词频统计 |
+| `tasks/line_count.json` | 行数统计 |
+| `tasks/normalize_spaces.json` | 空格规范化 |
+| `tasks/beijing_time.json` | 北京时间输出 |
+| `tasks/python_heap.json` | 最小堆实现、测试与说明 |
+
+任务 JSON 定义 `name`、`goal`、`inputs`、`outputs`、`validator`。新版动态任务可使用 `"validator": "agent"`，声明 `.py`、`.md`、`.txt` 产物；原有固定验证器继续供旧入口和回归测试使用。参见 [任务配置说明](docs/generic-tasks.md)。
+
+## 运行结果与恢复
+
+每次运行在 `runs/<运行ID>/` 下保存记录。不同入口生成的文件不同：
+
+| 文件 | 内容 |
+| --- | --- |
+| `run.json` | 单 Agent 的动作、工具结果和最终状态 |
+| `collaboration.json` | 固定协作链路的整体状态和尝试记录 |
+| `graph.json` | 动态任务图、节点结果、协商、返工和耗时记录 |
+| `checkpoint.sqlite` | 动态任务图的持久化检查点 |
+| 声明的输出文件 | 动态图最终验收通过后发布的交付物 |
+
+恢复命令，将占位符替换成入口打印的 32 位运行 ID：
+
+```bash
+python -m src.cli.graph --resume <运行ID>
+```
+
+恢复需保持同一代码版本、工作目录与配置。已完成节点会跳过；若中断发生在工具循环或其他不安全边界，程序要求核查，不自动重放。恢复复用已持久化的动作和执行记录；外部结果不确定时进入 UNKNOWN，禁止自动重复执行。`graph.json` 的 `elapsed` 为单次进程耗时；`metrics` 另显示跨恢复总耗时、累计活跃耗时与人工等待耗时。
+
+`runs/` 已被 Git 忽略。运行记录可能包含任务和私聊内容，分享证据时应选择性整理。详细限制见 [检查点与恢复](docs/checkpoints.md)。
+
+## 项目结构
+
+```text
+AgentLab/
+├── src/
+│   ├── application/      # CLI 与 Gradio 共用的运行应用接口
+│   ├── config.py         # 环境变量与 .env 配置
+│   ├── agents/           # Agent 接口、Mock 与 JSON 决策循环
+│   ├── llm/              # 模型客户端、预设响应与动作解析
+│   ├── orchestration/    # 协议、调度、消息、委派、产物与检查点
+│   ├── tools/            # 文件、搜索、Git 与审批工具网关
+│   ├── sandbox/          # Docker 执行与持久工作区
+│   ├── evaluation/       # 固定验证器与独立 Agent 验收
+│   ├── cli/              # 统一子命令、终端展示与兼容入口
+│   ├── ui/               # Gradio 对话、任务和工作区界面
+│   ├── memory/           # 岗位3后端预留，尚未接入
+│   └── hitl/             # 澄清、审批与执行记录持久化
+├── tasks/                # JSON 任务配置与 fixtures 文本输入
+├── tests/                # unittest 自动测试
+├── docs/                 # 机制、接口、交接与验证文档
+├── runs/                 # 本地运行记录和产物，不纳入 Git
+├── .env.example          # HKGAI 配置模板
+└── README.md
+```
+
+## 文档导航
+
+| 主题 | 文档 |
+| --- | --- |
+| 配置与主流程 | [HKGAI](docs/hkgai.md) · [动态任务图](docs/graph.md) · [任务配置](docs/generic-tasks.md) |
+| 运行消息 | [conversations / messages / send](docs/run-messaging.md) |
+| Graph 审批主链路 | [ToolExecutor、等待与恢复](docs/graph-hitl.md) |
+| 人工请求与审批 CLI | [requests / answer / approve / reject](docs/human-requests.md) |
+| 自然语言任务 | [自动规划、执行与结果反馈](docs/natural-language-tasks.md) |
+| 运行时审批策略 | [已有文件变更和Git提交](docs/runtime-approval-policy.md) |
+| 运行事件与计时 | [原子检查点、跨恢复指标口径](docs/run-events-metrics.md) |
+| 聊天文件输入 | [文件授权、快照与节点交接](docs/chat-inputs.md) |
+| 聊天联网 | [受控搜索循环与来源审计](docs/chat-research.md) |
+| 自由对话 | [聊天命令、会话与执行边界](docs/chat.md) |
+| 统一 CLI | [命令、状态展示与退出码](docs/cli.md) |
+| 公共应用接口 | [启动、状态、恢复与指标](docs/application-runs.md) |
+| 数据与联调接口 | [公共数据协议](docs/public-protocol.md) · [联调接口规范 v1](docs/AgentLab_联调接口规范_v1.md) |
+| Agent 协作 | [消息路由](docs/messaging.md) · [协商](docs/negotiation.md) · [主动委派](docs/delegation.md) · [委派权限](docs/delegation-permissions.md) |
+| 验收与恢复 | [独立 Agent 验收](docs/agent-verification.md) · [有限返工](docs/graph-revision.md) · [检查点](docs/checkpoints.md) |
+| 团队交接 | [岗位 1 交接](docs/role1-handoff.md) · [四人分工认领书](docs/AgentLab_四人分工认领书.md) |
+| 历史验证证据 | [HKGAI 集成验证报告](docs/hkgai-integration-report.md) |
+| 早期实现参考 | [Mock Agent](docs/mock-agent.md) · [模型接口](docs/model-interface.md) · [固定协作](docs/collaboration.md) · [DeepSeek](docs/deepseek.md) |
+
+部分早期文档保留当时的实现状态；当前动态图行为优先参考 `graph.md`、`agent-verification.md` 和代码。联调规范包含后续接口约定，不代表所有功能已实现。
+
+## 协作与评测约定
+
+项目组内周期与岗位交付节点见 [四人分工认领书](docs/AgentLab_四人分工认领书.md)，课程截止时间与正式测试规则以教师通知为准。
+
+- 课程模型统一使用 HKGAI；文档任务产物使用 Markdown / TXT，代码和配置使用各自所需格式。
+- 修改需附运行方法、对应测试或可复现证据；历史验证结果不替代当前版本复测。
+- 整体完成率和子任务完成率分别统计，失败、崩溃与超时计入分母。
+- 人工等待单独记录；是否从官方耗时扣除、是否允许跨任务保留记忆，以正式评测协议为准。
+- 定向集成验证用于检查接口和运行时分支，不等同于未知任务上的自主表现或正式测试成绩。
+
+后续主要工作包括接入人工审批、持久私有工作区与隔离记忆，完善工具和累计统计，开展记忆对照实验，并整理正式架构、评测与演示材料。
+
+Python 执行审批与跨进程 Verifier 恢复说明：[执行快照审批](docs/python-execution-approval.md)。
+
+按任务申请单次网页抓取权限：[一次性权限](docs/one-action-permissions.md)，示例任务 `tasks/restricted_fetch.json`。
+
+Graph 性能优化与并行控制：[短流程、合并测试和独立节点并行](docs/graph-performance.md)。

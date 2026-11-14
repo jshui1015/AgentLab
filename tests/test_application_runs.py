@@ -30,19 +30,21 @@ class ApplicationRunTests(unittest.TestCase):
             {"id": "review", "goal": "review", "capability": "verifier", "dependencies": ["code"],
              "inputs": ["report.md"], "outputs": [], "acceptance_criteria": ["correct"]}]})
 
-    def runtime(self, resume=False, reject_once=False):
+    def runtime(self, resume=False, reject_once=False, *, output="report.md", review_calls=None):
         accept = '{"name":"accept_task","arguments":{}}'
         agents = [SimpleNamespace(client=ScriptedClient(responses), history=[]) for responses in (
             [] if resume else [self.plan], [], [accept] * 3, [accept] * 3)]
         def create(*args):
             return agents.pop(0) if agents else SimpleNamespace(client=ScriptedClient([]), history=[])
         def execute(task, *args, **kwargs):
-            (task.workspace / "report.md").write_text("verified report")
+            (task.workspace / output).write_text("verified report")
             return {"status": "SUCCEEDED", "events": []}
         reviews = 0
-        def verify(*args):
+        def verify(*args, **kwargs):
             nonlocal reviews
             reviews += 1
+            if review_calls is not None:
+                review_calls.append(kwargs["executor"].execution_phase)
             passed = not reject_once or reviews != 2  # First final review fails.
             return {"success": passed, "revision_required": not passed, "feedback": "review"}
         stack = contextlib.ExitStack()
@@ -51,6 +53,17 @@ class ApplicationRunTests(unittest.TestCase):
         stack.enter_context(patch.object(runs, "run_tool_loop", side_effect=execute))
         stack.enter_context(patch.object(runs, "verify_with_agent", side_effect=verify))
         return stack
+
+    def test_single_coder_python_uses_final_review_only(self):
+        self.plan = self.plan.replace("report.md", "solution.py")
+        self.task_path.write_text(json.dumps({"name": "example", "goal": "write code",
+            "inputs": {}, "outputs": ["solution.py"], "validator": "agent"}))
+        reviews = []
+        with patch.dict("os.environ", {"AGENTLAB_PYTHON_APPROVAL": "risk"}):
+            with self.runtime(output="solution.py", review_calls=reviews):
+                result = runs.start_run(self.task_path)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(reviews, ["final_verifier"])
 
     def test_start_publishes_artifacts_and_returns_serializable_metrics(self):
         output = io.StringIO()
@@ -67,7 +80,8 @@ class ApplicationRunTests(unittest.TestCase):
         self.assertEqual(metrics["node_status_counts"], {"SUCCEEDED": 2})
         self.assertEqual(metrics["execution_count"], 2)
         self.assertEqual(metrics["revision_count"], 0)
-        self.assertIsNone(metrics["cumulative_elapsed_seconds"])
+        self.assertGreaterEqual(metrics["active_elapsed_seconds"], 0)
+        self.assertEqual(metrics["cumulative_elapsed_seconds"], metrics["active_elapsed_seconds"])
         json.dumps([result, snapshot, metrics])
 
     def test_revision_attempts_are_not_double_counted_from_history(self):
@@ -96,6 +110,26 @@ class ApplicationRunTests(unittest.TestCase):
             result = runs.resume_run(run_id)
         self.assertEqual(result["status"], "SUCCEEDED")
         self.assertEqual(runs.get_run_metrics(run_id)["execution_count"], 2)
+
+    def test_publication_failure_is_finished_once_and_preserved_on_resume(self):
+        original = runs.write_text
+        def publish(workspace, contents):
+            if Path(workspace).parent == self.root / "runs":
+                raise OSError("publication failed")
+            return original(workspace, contents)
+        with self.runtime(), patch.object(runs, "write_text", side_effect=publish):
+            result = runs.start_run(self.task_path)
+        self.assertEqual(result["status"], "FAILED")
+        initial = runs.get_run_metrics(result["run_id"])
+        self.assertEqual(initial["status"], "FAILED")
+        with self.runtime(resume=True):
+            repeated = runs.resume_run(result["run_id"])
+        self.assertEqual(repeated["status"], "FAILED")
+        after = runs.get_run_metrics(result["run_id"])
+        for field in ("total_elapsed_seconds", "active_elapsed_seconds", "human_wait_elapsed_seconds", "execution_count"):
+            self.assertEqual(initial[field], after[field])
+        saved = CheckpointStore(Path(result["workspace"]) / "checkpoint.sqlite").load()
+        self.assertEqual(sum(e["event_type"] == "task.finished" for e in saved["run_events"]), 1)
 
     def test_unsafe_checkpoint_overrides_old_graph_and_is_not_replayed(self):
         with self.runtime():

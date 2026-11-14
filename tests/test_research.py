@@ -251,7 +251,7 @@ class ResearchTests(unittest.TestCase):
         self.client.complete.return_value = json.dumps({"kind": "task", "needs_research": True,
             "task": {"name": "weather", "goal": "查上海2026-11-13天气并写报告", "inputs": {},
                      "outputs": ["weather.md"], "validator": "agent"}})
-        def verify(task, client, context):
+        def verify(task, client, execution_evidence, **kwargs):
             for output in task.output_files:
                 self.assertEqual((task.workspace / output).read_text(), evidence)
             return {"success": True}

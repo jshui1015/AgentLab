@@ -1,0 +1,1524 @@
+{
+  "real_hkgai": true,
+  "scenarios": [
+    {
+      "category": "overwrite",
+      "decision": "reject",
+      "run_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+      "original_request_id": "a1d175fb58d249138a0c167dfbbf8642",
+      "final_request_id": "a1d175fb58d249138a0c167dfbbf8642",
+      "metrics": {
+        "run_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder": 1,
+          "verifier": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 4.3602375840000605,
+        "cumulative_elapsed_seconds": 15.480100193999533,
+        "total_elapsed_seconds": 16.587262,
+        "active_elapsed_seconds": 15.480100193999533,
+        "human_wait_elapsed_seconds": 0.716666
+      },
+      "old_target_unchanged_on_reject": true,
+      "stale_reapproved": false,
+      "exactly_once_verified": false,
+      "head": null,
+      "tool_events": [
+        {
+          "step": 1,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "old"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "f5b0cb068aad4da1bb99f70bcf99376c",
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/ee1fd1d2dc534f349aa4c36b80400c0d/workspaces/ee1fd1d2dc534f349aa4c36b80400c0d/c84a9e3ad144b43da73995a5a12704f707fb34e7f30816b1a95c7b3c441fdc4a/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.031856005000008736
+          }
+        },
+        {
+          "step": 2,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "new"
+          },
+          "status": "REJECTED",
+          "execution_id": null,
+          "request_id": "a1d175fb58d249138a0c167dfbbf8642",
+          "result": {
+            "success": false,
+            "output": "",
+            "error": "审批已被拒绝",
+            "elapsed": 0.0
+          }
+        },
+        {
+          "step": 3,
+          "action": "finish",
+          "arguments": {},
+          "status": "SUCCEEDED",
+          "execution_id": null,
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "任务产物验收通过",
+            "error": "",
+            "elapsed": 0.0
+          }
+        }
+      ],
+      "run_events": [
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "f1975c1b975b4659ba140caddb295b18",
+          "created_at": "2026-11-13T07:32:23.200553+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "attempt": 1
+          },
+          "id": "8f390d032a574b38aa93775d8745bbaa",
+          "created_at": "2026-11-13T07:32:32.587632+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "request_id": "a1d175fb58d249138a0c167dfbbf8642",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "b3076133368d42e698538dfe45d93dbe",
+          "created_at": "2026-11-13T07:32:34.245227+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "2f8aca709cc940b4a474e557f7125737",
+          "created_at": "2026-11-13T07:32:35.434067+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "request_id": "a1d175fb58d249138a0c167dfbbf8642",
+            "request_type": "approval",
+            "status": "REJECTED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:32:34.961893+00:00"
+          },
+          "id": "0b4c1b5cdd1c466e9596601b61ca7603",
+          "created_at": "2026-11-13T07:32:34.961893+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "94f4e067d5d14142a9b355d66453f68d",
+          "created_at": "2026-11-13T07:32:37.605586+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier",
+          "data": {
+            "attempt": 1
+          },
+          "id": "a60b0df71e6a4df389b5d6645d0d25dc",
+          "created_at": "2026-11-13T07:32:38.602442+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "d3b7b93bfc1b4e01b3b5541ced8f7753",
+          "created_at": "2026-11-13T07:32:39.717966+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "21240e1acd564c558b5e425933332bbe",
+          "created_at": "2026-11-13T07:32:39.787815+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "ee1fd1d2dc534f349aa4c36b80400c0d",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "7ac907680baa4e6980e8e4ca3c4db864",
+          "created_at": "2026-11-13T07:32:40.525836+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        }
+      ],
+      "bindings": {
+        "a1d175fb58d249138a0c167dfbbf8642": {
+          "new_sha256": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+          "old_sha256": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+          "policy": "file-change-v1",
+          "target": "/mnt/d/hkust/nlp/agentlab/runs/ee1fd1d2dc534f349aa4c36b80400c0d/workspaces/ee1fd1d2dc534f349aa4c36b80400c0d/c84a9e3ad144b43da73995a5a12704f707fb34e7f30816b1a95c7b3c441fdc4a/attempt_1/coder/work/report.md",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/ee1fd1d2dc534f349aa4c36b80400c0d/workspaces/ee1fd1d2dc534f349aa4c36b80400c0d/c84a9e3ad144b43da73995a5a12704f707fb34e7f30816b1a95c7b3c441fdc4a/attempt_1/coder/work"
+        }
+      },
+      "approved_execution_count": 0
+    },
+    {
+      "category": "overwrite",
+      "decision": "approve",
+      "run_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+      "original_request_id": "77d4e6a1fee44c379fd5312c27b90799",
+      "final_request_id": "77d4e6a1fee44c379fd5312c27b90799",
+      "metrics": {
+        "run_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder-1": 1,
+          "verifier-1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 9.659685204000198,
+        "cumulative_elapsed_seconds": 21.763952257999335,
+        "total_elapsed_seconds": 22.816673,
+        "active_elapsed_seconds": 21.763952257999335,
+        "human_wait_elapsed_seconds": 0.674029
+      },
+      "old_target_unchanged_on_reject": false,
+      "stale_reapproved": false,
+      "exactly_once_verified": true,
+      "head": null,
+      "tool_events": [
+        {
+          "step": 1,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "old"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "6d83b50f063a42a5a0fe2eb97ea3e86d",
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/7ccfa56961764b4bb2be4aa26d0d2783/workspaces/7ccfa56961764b4bb2be4aa26d0d2783/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.03719587399973534
+          }
+        },
+        {
+          "step": 2,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "new"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "8517935dbf0d404480be38d2c4f431f0",
+          "request_id": "77d4e6a1fee44c379fd5312c27b90799",
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/7ccfa56961764b4bb2be4aa26d0d2783/workspaces/7ccfa56961764b4bb2be4aa26d0d2783/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.03660823700010951
+          }
+        },
+        {
+          "step": 3,
+          "action": "finish",
+          "arguments": {},
+          "status": "SUCCEEDED",
+          "execution_id": null,
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "任务产物验收通过",
+            "error": "",
+            "elapsed": 0.0
+          }
+        }
+      ],
+      "run_events": [
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "711da1119f9848a88cad89807a2d62db",
+          "created_at": "2026-11-13T07:32:41.359820+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "526f3eed013842d891fe22f72fede773",
+          "created_at": "2026-11-13T07:32:51.407522+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "77d4e6a1fee44c379fd5312c27b90799",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "05dc4d1e070c471d93d46f62fb404840",
+          "created_at": "2026-11-13T07:32:53.386643+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "0d07370f252841479d19e8352f7051b2",
+          "created_at": "2026-11-13T07:32:54.524752+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "77d4e6a1fee44c379fd5312c27b90799",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:32:54.060672+00:00"
+          },
+          "id": "9251e4d66ab649408738c412206e85af",
+          "created_at": "2026-11-13T07:32:54.060672+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "2b1c3b8f22354b8bac85bda42a7f303f",
+          "created_at": "2026-11-13T07:33:00.163399+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "aa481386b6834ceb9673cc540a4c2f0a",
+          "created_at": "2026-11-13T07:33:01.388605+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "e8e34bdfdcd64d3db0be77728e8d0602",
+          "created_at": "2026-11-13T07:33:04.102983+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "8b7024333654498c826b1817ab1d9f32",
+          "created_at": "2026-11-13T07:33:04.176493+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "7ccfa56961764b4bb2be4aa26d0d2783",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "c34a7bb626f14a2aa7d7f79029c5dd92",
+          "created_at": "2026-11-13T07:33:05.309605+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        }
+      ],
+      "bindings": {
+        "77d4e6a1fee44c379fd5312c27b90799": {
+          "new_sha256": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+          "old_sha256": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+          "policy": "file-change-v1",
+          "target": "/mnt/d/hkust/nlp/agentlab/runs/7ccfa56961764b4bb2be4aa26d0d2783/workspaces/7ccfa56961764b4bb2be4aa26d0d2783/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work/report.md",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/7ccfa56961764b4bb2be4aa26d0d2783/workspaces/7ccfa56961764b4bb2be4aa26d0d2783/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work"
+        }
+      },
+      "approved_execution_count": 1
+    },
+    {
+      "category": "overwrite",
+      "decision": "stale",
+      "run_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+      "original_request_id": "c8d67127e49842a3998901b610a32232",
+      "final_request_id": "dfe507c8866b498fae6dca59def28dc6",
+      "metrics": {
+        "run_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder_1": 1,
+          "verifier_1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 5.757990909,
+        "cumulative_elapsed_seconds": 21.89526964200013,
+        "total_elapsed_seconds": 25.141323,
+        "active_elapsed_seconds": 21.89526964200013,
+        "human_wait_elapsed_seconds": 2.0280709999999997
+      },
+      "old_target_unchanged_on_reject": false,
+      "stale_reapproved": true,
+      "exactly_once_verified": true,
+      "head": null,
+      "tool_events": [
+        {
+          "step": 1,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "old"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "2b2fbf453c7d4bb2a48a8478fa231189",
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/d7d00f69ee3b4de0832f86c5bcb68136/workspaces/d7d00f69ee3b4de0832f86c5bcb68136/f04ae94b06d670b87867af0089e9d368fa1937b960eb2bb6eb6d4ad38a5ebffd/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.052314855998702114
+          }
+        },
+        {
+          "step": 2,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "new"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "07f5415b10264b56b6d886ea3d378949",
+          "request_id": "dfe507c8866b498fae6dca59def28dc6",
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/d7d00f69ee3b4de0832f86c5bcb68136/workspaces/d7d00f69ee3b4de0832f86c5bcb68136/f04ae94b06d670b87867af0089e9d368fa1937b960eb2bb6eb6d4ad38a5ebffd/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.05016805599916552
+          }
+        },
+        {
+          "step": 3,
+          "action": "finish",
+          "arguments": {},
+          "status": "SUCCEEDED",
+          "execution_id": null,
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "任务产物验收通过",
+            "error": "",
+            "elapsed": 0.0
+          }
+        }
+      ],
+      "run_events": [
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "3070dae8138b4229a932bcd539c0225e",
+          "created_at": "2026-11-13T07:35:02.745667+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder_1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "23fa49a6936d4f4da9c8ff249004f6fd",
+          "created_at": "2026-11-13T07:35:15.916441+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder_1",
+          "data": {
+            "request_id": "c8d67127e49842a3998901b610a32232",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "d29b1c646b2a4f679213870ec99456c8",
+          "created_at": "2026-11-13T07:35:18.141700+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "1d7a4c87aaf44509b01fefd9432ddc96",
+          "created_at": "2026-11-13T07:35:20.034985+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder_1",
+          "data": {
+            "request_id": "c8d67127e49842a3998901b610a32232",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:35:19.225534+00:00"
+          },
+          "id": "095ac7a4ec2246eeb5416feefbf15437",
+          "created_at": "2026-11-13T07:35:19.225534+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder_1",
+          "data": {
+            "request_id": "dfe507c8866b498fae6dca59def28dc6",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "22c1daec253445e5bfe251a0b394ab1d",
+          "created_at": "2026-11-13T07:35:20.561159+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "dc9164b7b65745f7af295b7a0f21a87e",
+          "created_at": "2026-11-13T07:35:22.136834+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder_1",
+          "data": {
+            "request_id": "dfe507c8866b498fae6dca59def28dc6",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:35:21.505396+00:00"
+          },
+          "id": "d686ab4d249d4ea0a6fed9dccdab8157",
+          "created_at": "2026-11-13T07:35:21.505396+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder_1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "0ac65fa018174983b4e82affeb4ea9c7",
+          "created_at": "2026-11-13T07:35:25.052444+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier_1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "5d68b9dac2ce4dcb9135ea931a6799cc",
+          "created_at": "2026-11-13T07:35:26.551179+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier_1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "101f2f92d7364267b681566b9ff0d268",
+          "created_at": "2026-11-13T07:35:27.813286+00:00",
+          "schema_version": "1.0",
+          "seq": 11
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "77f8e8a91c78473688b1fb771f170067",
+          "created_at": "2026-11-13T07:35:27.886990+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "d7d00f69ee3b4de0832f86c5bcb68136",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "9aaf6927bc2d4da7a5c2b9e0b360e301",
+          "created_at": "2026-11-13T07:35:28.991362+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        }
+      ],
+      "bindings": {
+        "c8d67127e49842a3998901b610a32232": {
+          "new_sha256": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+          "old_sha256": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+          "policy": "file-change-v1",
+          "target": "/mnt/d/hkust/nlp/agentlab/runs/d7d00f69ee3b4de0832f86c5bcb68136/workspaces/d7d00f69ee3b4de0832f86c5bcb68136/f04ae94b06d670b87867af0089e9d368fa1937b960eb2bb6eb6d4ad38a5ebffd/attempt_1/coder/work/report.md",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/d7d00f69ee3b4de0832f86c5bcb68136/workspaces/d7d00f69ee3b4de0832f86c5bcb68136/f04ae94b06d670b87867af0089e9d368fa1937b960eb2bb6eb6d4ad38a5ebffd/attempt_1/coder/work"
+        },
+        "dfe507c8866b498fae6dca59def28dc6": {
+          "new_sha256": "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437",
+          "old_sha256": "177dd77c63426f2a90afe381b851d2496b02241c29da8efb95d24565e9f08be2",
+          "policy": "file-change-v1",
+          "target": "/mnt/d/hkust/nlp/agentlab/runs/d7d00f69ee3b4de0832f86c5bcb68136/workspaces/d7d00f69ee3b4de0832f86c5bcb68136/f04ae94b06d670b87867af0089e9d368fa1937b960eb2bb6eb6d4ad38a5ebffd/attempt_1/coder/work/report.md",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/d7d00f69ee3b4de0832f86c5bcb68136/workspaces/d7d00f69ee3b4de0832f86c5bcb68136/f04ae94b06d670b87867af0089e9d368fa1937b960eb2bb6eb6d4ad38a5ebffd/attempt_1/coder/work"
+        }
+      },
+      "approved_execution_count": 1
+    },
+    {
+      "category": "commit",
+      "decision": "reject",
+      "run_id": "337129fb5a4f4830bd3e4c73659dc21d",
+      "original_request_id": "e627659a71994f4e8165de0aafc9172c",
+      "final_request_id": "e627659a71994f4e8165de0aafc9172c",
+      "metrics": {
+        "run_id": "337129fb5a4f4830bd3e4c73659dc21d",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder": 1,
+          "verifier": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 4.094610686999658,
+        "cumulative_elapsed_seconds": 10.571699655001794,
+        "total_elapsed_seconds": 12.313857,
+        "active_elapsed_seconds": 10.571699655001794,
+        "human_wait_elapsed_seconds": 1.144263
+      },
+      "old_target_unchanged_on_reject": true,
+      "stale_reapproved": false,
+      "exactly_once_verified": false,
+      "head": null,
+      "tool_events": [
+        {
+          "step": 1,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "# Git 提交审批说明\n\n本次提交仅包含一个文件：report.md。\n\n## 提交内容\n- 新增 report.md，用于记录本次 Git 提交的审批说明。\n\n## 提交原因\n- 按任务要求，在提交前需获得人工审批；本文件即为审批说明文档。\n\n## 影响范围\n- 仅新增文档，不修改任何既有代码或配置，无破坏性变更。\n\n## 审批请求\n- 请审批是否允许对当前实际 report.md 执行 git_commit。\n- 若批准：将对当前实际文件执行一次 git_commit。\n- 若拒绝：不执行 git_commit，保留本地 report.md。\n- 本次操作不包含 git_push。\n"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "133c5c8c42fa43f4b289b7ef86212e3e",
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/337129fb5a4f4830bd3e4c73659dc21d/workspaces/337129fb5a4f4830bd3e4c73659dc21d/c84a9e3ad144b43da73995a5a12704f707fb34e7f30816b1a95c7b3c441fdc4a/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.034771112999806064
+          }
+        },
+        {
+          "step": 2,
+          "action": "git_commit",
+          "arguments": {
+            "message": "Add report.md with Git approval note",
+            "paths": "report.md"
+          },
+          "status": "REJECTED",
+          "execution_id": null,
+          "request_id": "e627659a71994f4e8165de0aafc9172c",
+          "result": {
+            "success": false,
+            "output": "",
+            "error": "审批已被拒绝",
+            "elapsed": 0.0
+          }
+        },
+        {
+          "step": 3,
+          "action": "finish",
+          "arguments": {},
+          "status": "SUCCEEDED",
+          "execution_id": null,
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "任务产物验收通过",
+            "error": "",
+            "elapsed": 0.0
+          }
+        }
+      ],
+      "run_events": [
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "70d1da45272843b9bb4f43122e2626d0",
+          "created_at": "2026-11-13T07:48:49.303491+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "attempt": 1
+          },
+          "id": "a955734e03414ddf99e984e5663e8b2e",
+          "created_at": "2026-11-13T07:48:53.539725+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "request_id": "e627659a71994f4e8165de0aafc9172c",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "ab1b22a54807416d9fadd3c1de23cbda",
+          "created_at": "2026-11-13T07:48:55.688087+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "da6f2f4f34f84f3ebae6ad494dfdf4ff",
+          "created_at": "2026-11-13T07:48:57.529846+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "request_id": "e627659a71994f4e8165de0aafc9172c",
+            "request_type": "approval",
+            "status": "REJECTED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:48:56.832350+00:00"
+          },
+          "id": "f319084b3e794b0c88100030a87edd73",
+          "created_at": "2026-11-13T07:48:56.832350+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "28eb721549474132afa3ffcbf652d4ad",
+          "created_at": "2026-11-13T07:48:59.755614+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier",
+          "data": {
+            "attempt": 1
+          },
+          "id": "501e87de1e344d79936a272f784242fc",
+          "created_at": "2026-11-13T07:49:00.293681+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "acc23d3b845b44cc9393a08102b2599f",
+          "created_at": "2026-11-13T07:49:01.516254+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "8233d036938144f09883613da8cebc46",
+          "created_at": "2026-11-13T07:49:01.617348+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "337129fb5a4f4830bd3e4c73659dc21d",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "fb46e8e1f2174edebc4bdbcdf10f610e",
+          "created_at": "2026-11-13T07:49:02.433479+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        }
+      ],
+      "bindings": {
+        "e627659a71994f4e8165de0aafc9172c": {
+          "files": {
+            "report.md": {
+              "mode": 511,
+              "sha256": "476625da7267f46de7ddf5d718781bc82d00ef41acce26e0de9e563487f74e7f"
+            }
+          },
+          "head": null,
+          "index_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message": "Add report.md with Git approval note",
+          "policy": "git-commit-v1",
+          "repository": "/mnt/d/hkust/nlp/agentlab/runs/337129fb5a4f4830bd3e4c73659dc21d/workspaces/337129fb5a4f4830bd3e4c73659dc21d/c84a9e3ad144b43da73995a5a12704f707fb34e7f30816b1a95c7b3c441fdc4a/attempt_1/coder/repository.git",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/337129fb5a4f4830bd3e4c73659dc21d/workspaces/337129fb5a4f4830bd3e4c73659dc21d/c84a9e3ad144b43da73995a5a12704f707fb34e7f30816b1a95c7b3c441fdc4a/attempt_1/coder/work"
+        }
+      },
+      "approved_execution_count": 0
+    },
+    {
+      "category": "commit",
+      "decision": "approve",
+      "run_id": "1effb093940c4eaaa72ecb8f61339e0f",
+      "original_request_id": "ed33c38dd9194a18a847baf1b407f5e4",
+      "final_request_id": "ed33c38dd9194a18a847baf1b407f5e4",
+      "metrics": {
+        "run_id": "1effb093940c4eaaa72ecb8f61339e0f",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder-1": 1,
+          "verifier-1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 10.767448001999583,
+        "cumulative_elapsed_seconds": 20.482567310999002,
+        "total_elapsed_seconds": 22.136712,
+        "active_elapsed_seconds": 20.482567310999002,
+        "human_wait_elapsed_seconds": 1.02872
+      },
+      "old_target_unchanged_on_reject": false,
+      "stale_reapproved": false,
+      "exactly_once_verified": true,
+      "head": "c61faf50c4c45a62d086edd1355b0cef11ac7354",
+      "tool_events": [
+        {
+          "step": 1,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "# Git 审批说明\n\n本文件用于说明本次 Git 提交的审批事项。\n\n## 提交内容\n- 新增文件：report.md\n\n## 审批原因\n本次提交涉及向任务仓库写入新文件，按照流程需在提交前获得人工审批。\n\n## 审批请求\n请确认是否批准对当前实际 report.md 执行 git_commit。\n- 若批准：将提交当前实际文件内容。\n- 若拒绝：不执行提交，保留本地 report.md。\n\n## 约束\n- 不调用 git_push。\n- 不生成除 report.md 之外的额外产物。\n"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "2c7a92fbff1841c894b8a580f0ef0ad4",
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/1effb093940c4eaaa72ecb8f61339e0f/workspaces/1effb093940c4eaaa72ecb8f61339e0f/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.04714685399994778
+          }
+        },
+        {
+          "step": 2,
+          "action": "git_commit",
+          "arguments": {
+            "message": "Add report.md with Git approval note",
+            "paths": "report.md"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "43314ebde5724e6598c122ddbd07ec3f",
+          "request_id": "ed33c38dd9194a18a847baf1b407f5e4",
+          "result": {
+            "success": true,
+            "output": "[main (root-commit) c61faf5] Add report.md with Git approval note\n 1 file changed, 18 insertions(+)\n create mode 100644 report.md",
+            "error": "",
+            "elapsed": 0.22923860599985346
+          }
+        },
+        {
+          "step": 3,
+          "action": "finish",
+          "arguments": {},
+          "status": "SUCCEEDED",
+          "execution_id": null,
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "任务产物验收通过",
+            "error": "",
+            "elapsed": 0.0
+          }
+        }
+      ],
+      "run_events": [
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "2bd86813f5f4466fab8e8559afe4cca4",
+          "created_at": "2026-11-13T07:49:03.538344+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "a3925d3a294f4b969c063a9219b4cf64",
+          "created_at": "2026-11-13T07:49:10.521518+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "ed33c38dd9194a18a847baf1b407f5e4",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "099a0db81ce045fc923d519d4c3a2abe",
+          "created_at": "2026-11-13T07:49:13.159640+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "a0861cda2df449f885cdb277166be7a7",
+          "created_at": "2026-11-13T07:49:14.917699+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "ed33c38dd9194a18a847baf1b407f5e4",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:49:14.188360+00:00"
+          },
+          "id": "ca64bfe10e884648afcdbba72b59ca63",
+          "created_at": "2026-11-13T07:49:14.188360+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "03a1686bed4f4c00badae874564f5f38",
+          "created_at": "2026-11-13T07:49:18.556528+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "6086fdd7c63347bd8a64529add690d1f",
+          "created_at": "2026-11-13T07:49:24.318544+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "3c9b086e2b084af0983c6046c89b08b3",
+          "created_at": "2026-11-13T07:49:25.577461+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "99dbfb8fa48c414f8ad564557f129acc",
+          "created_at": "2026-11-13T07:49:25.675056+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "1effb093940c4eaaa72ecb8f61339e0f",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "2ee7e6d648e24d9ead7c36c550adabdc",
+          "created_at": "2026-11-13T07:49:26.906173+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        }
+      ],
+      "bindings": {
+        "ed33c38dd9194a18a847baf1b407f5e4": {
+          "files": {
+            "report.md": {
+              "mode": 511,
+              "sha256": "22a64f6fb35a44f7a7b30f9f057660453c32a6b75901e705504830c109c49643"
+            }
+          },
+          "head": null,
+          "index_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message": "Add report.md with Git approval note",
+          "policy": "git-commit-v1",
+          "repository": "/mnt/d/hkust/nlp/agentlab/runs/1effb093940c4eaaa72ecb8f61339e0f/workspaces/1effb093940c4eaaa72ecb8f61339e0f/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/repository.git",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/1effb093940c4eaaa72ecb8f61339e0f/workspaces/1effb093940c4eaaa72ecb8f61339e0f/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work"
+        }
+      },
+      "approved_execution_count": 1
+    },
+    {
+      "category": "commit",
+      "decision": "stale",
+      "run_id": "512f27e4dde54e4994eb757645e991f2",
+      "original_request_id": "ea82c4baeaf048db82d831342f1432a8",
+      "final_request_id": "efe20e293b25424ebe047a236db2adff",
+      "metrics": {
+        "run_id": "512f27e4dde54e4994eb757645e991f2",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "coder-1": 1,
+          "verifier-1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 7.176629370000228,
+        "cumulative_elapsed_seconds": 24.19283078999979,
+        "total_elapsed_seconds": 27.080508,
+        "active_elapsed_seconds": 24.19283078999979,
+        "human_wait_elapsed_seconds": 1.8407209999999998
+      },
+      "old_target_unchanged_on_reject": false,
+      "stale_reapproved": true,
+      "exactly_once_verified": true,
+      "head": "7eb4b8f52a58dabc05c8c8ce43438340ebc5b7c6",
+      "tool_events": [
+        {
+          "step": 1,
+          "action": "write_file",
+          "arguments": {
+            "path": "report.md",
+            "content": "# Git 提交审批说明\n\n本文件用于说明本次 Git 提交的审批事项。\n\n## 提交内容\n- 新增文件：report.md\n\n## 提交原因\n记录本次任务的 Git 审批说明，确保提交行为经过人工审批。\n\n## 审批要求\n在调用 git_commit 之前，必须等待用户（人工）审批。\n- 若审批通过：提交当前实际的 report.md 文件。\n- 若审批被拒绝：不执行提交，保留本文件作为本地说明。\n\n## 约束\n- 不调用 git_push。\n- 不生成除 report.md 之外的额外产物。\n"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "7fff06f536e64c5cbce508cd0c7588e7",
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "/mnt/d/hkust/nlp/agentlab/runs/512f27e4dde54e4994eb757645e991f2/workspaces/512f27e4dde54e4994eb757645e991f2/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work/report.md",
+            "error": "",
+            "elapsed": 0.0390887469984591
+          }
+        },
+        {
+          "step": 2,
+          "action": "git_commit",
+          "arguments": {
+            "message": "Add report.md with Git approval note",
+            "paths": "report.md"
+          },
+          "status": "SUCCEEDED",
+          "execution_id": "87a9839ddf5a4f3d83714c442da7ea09",
+          "request_id": "efe20e293b25424ebe047a236db2adff",
+          "result": {
+            "success": true,
+            "output": "[main (root-commit) 7eb4b8f] Add report.md with Git approval note\n 1 file changed, 1 insertion(+)\n create mode 100644 report.md",
+            "error": "",
+            "elapsed": 0.2105015369998
+          }
+        },
+        {
+          "step": 3,
+          "action": "finish",
+          "arguments": {},
+          "status": "SUCCEEDED",
+          "execution_id": null,
+          "request_id": null,
+          "result": {
+            "success": true,
+            "output": "任务产物验收通过",
+            "error": "",
+            "elapsed": 0.0
+          }
+        }
+      ],
+      "run_events": [
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "task.started",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "04bed308858343bdb4034ca350e4d190",
+          "created_at": "2026-11-13T07:49:27.865325+00:00",
+          "schema_version": "1.0",
+          "seq": 1
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "caaba9397611435daa49a4953cc3f130",
+          "created_at": "2026-11-13T07:49:41.154689+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "ea82c4baeaf048db82d831342f1432a8",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "7ce078a3d077422ea95a993ff0400caa",
+          "created_at": "2026-11-13T07:49:43.852313+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "d8cd8edf9dfd4d93a5688adc4f515ab7",
+          "created_at": "2026-11-13T07:49:45.622802+00:00",
+          "schema_version": "1.0",
+          "seq": 4
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "ea82c4baeaf048db82d831342f1432a8",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:49:44.962744+00:00"
+          },
+          "id": "d99274098c3942f6aec7a703b5ba05d0",
+          "created_at": "2026-11-13T07:49:44.962744+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "human.requested",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "efe20e293b25424ebe047a236db2adff",
+            "request_type": "approval",
+            "status": "PENDING",
+            "attempt": 1
+          },
+          "id": "979514c6312c4edda93638f9797733f6",
+          "created_at": "2026-11-13T07:49:46.455787+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "3f1d04122e584310ae5ca267a79de644",
+          "created_at": "2026-11-13T07:49:47.780178+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "human.resolved",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "request_id": "efe20e293b25424ebe047a236db2adff",
+            "request_type": "approval",
+            "status": "APPROVED",
+            "attempt": 1,
+            "resolved_at": "2026-11-13T07:49:47.186077+00:00"
+          },
+          "id": "170ac7ce1ab94f9ba9f4559019bf2b98",
+          "created_at": "2026-11-13T07:49:47.186077+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "coder",
+          "subtask_id": "coder-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "093258a8270f472b8434280c77292c85",
+          "created_at": "2026-11-13T07:49:51.791051+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "subtask.attempt.started",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1
+          },
+          "id": "1f8e3c43734148019496b9f4b09befb0",
+          "created_at": "2026-11-13T07:49:53.029567+00:00",
+          "schema_version": "1.0",
+          "seq": 10
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "subtask.attempt.finished",
+          "actor_id": "verifier",
+          "subtask_id": "verifier-1",
+          "data": {
+            "attempt": 1,
+            "status": "SUCCEEDED"
+          },
+          "id": "de4ebfbf0a1e474db2864ac55193f1c4",
+          "created_at": "2026-11-13T07:49:54.858896+00:00",
+          "schema_version": "1.0",
+          "seq": 11
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "task.finished",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {
+            "status": "SUCCEEDED"
+          },
+          "id": "80c4dacc8a0642eeb2c9ea11c95c76e9",
+          "created_at": "2026-11-13T07:49:54.945833+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "512f27e4dde54e4994eb757645e991f2",
+          "event_type": "run.resumed",
+          "actor_id": "supervisor",
+          "subtask_id": null,
+          "data": {},
+          "id": "9432a07508614843ad4163d9f05aebc4",
+          "created_at": "2026-11-13T07:49:56.094746+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        }
+      ],
+      "bindings": {
+        "ea82c4baeaf048db82d831342f1432a8": {
+          "files": {
+            "report.md": {
+              "mode": 511,
+              "sha256": "9ee6fa0013640cbe7757f49e94b4f408ec9224f528d1477ee709bc7539a68fb1"
+            }
+          },
+          "head": null,
+          "index_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message": "Add report.md with Git approval note",
+          "policy": "git-commit-v1",
+          "repository": "/mnt/d/hkust/nlp/agentlab/runs/512f27e4dde54e4994eb757645e991f2/workspaces/512f27e4dde54e4994eb757645e991f2/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/repository.git",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/512f27e4dde54e4994eb757645e991f2/workspaces/512f27e4dde54e4994eb757645e991f2/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work"
+        },
+        "efe20e293b25424ebe047a236db2adff": {
+          "files": {
+            "report.md": {
+              "mode": 511,
+              "sha256": "a207c20a0f1a977bfb1e2184faf4222db78a79d58e0d93c8dfde6d1cfd25c44a"
+            }
+          },
+          "head": null,
+          "index_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message": "Add report.md with Git approval note",
+          "policy": "git-commit-v1",
+          "repository": "/mnt/d/hkust/nlp/agentlab/runs/512f27e4dde54e4994eb757645e991f2/workspaces/512f27e4dde54e4994eb757645e991f2/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/repository.git",
+          "workspace": "/mnt/d/hkust/nlp/agentlab/runs/512f27e4dde54e4994eb757645e991f2/workspaces/512f27e4dde54e4994eb757645e991f2/00f90ad0f49e52da585f429eef657c291b31a3d1365dc8615aa9fc19def89bf8/attempt_1/coder/work"
+        }
+      },
+      "approved_execution_count": 1
+    }
+  ],
+  "regression_tests": 279,
+  "earlier_failed_attempts": [
+    {
+      "run_id": "34340bc46a6b48e1abaaeda45dd1c7c5",
+      "reason": "Verifier未收到后端审批事实，修正后已重跑通过"
+    },
+    {
+      "run_id": "ef913f2fe2754c6fa08acae72d9aa328",
+      "reason": "HKGAI连接失败，无工具执行"
+    },
+    {
+      "run_id": "8655130057344773b6e61d121a17f3ff",
+      "reason": "HKGAI在拒绝后继续生成时连接失败，未执行commit"
+    }
+  ],
+  "policy_file_sha256": {
+    "src/tools/approval_policy.py": "9ed8deeef82f10899dc6043d0033161c58b47da9336d7673ae2ed6a6c93aa13c",
+    "src/tools/executor.py": "d7d230fe1bfead87db489405b3e4f1d31af5d5945f9642d45ce7a6564e2c5d9d",
+    "src/application/runs.py": "374440dbd784801c290381d0da734e2f9e92a6b487e6232d2f76eb6f22c30711",
+    "src/evaluation/verifier.py": "57160a0ba826f550ffb2817dde6c9a9195dd9137d9eddd303af36fd222df5260"
+  }
+}

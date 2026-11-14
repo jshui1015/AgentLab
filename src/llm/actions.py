@@ -8,6 +8,7 @@ ACTION_ARGUMENTS = {
     "write_file": {"path", "content"},
     "run_python": {"path"},
     "finish": set(),
+    "request_clarification": {"question"},
     "update_file": {"path", "content"},
     "delete_file": {"path"},
     "web_search": {"query"},
@@ -38,6 +39,8 @@ def validate_action(action: Action) -> Action:
         raise ActionParseError("所有动作参数必须是字符串")
     if "path" in action.arguments and not action.arguments["path"].strip():
         raise ActionParseError("path 不能为空")
+    if action.name == "request_clarification" and not action.arguments["question"].strip():
+        raise ActionParseError("question 不能为空")
     return action
 
 

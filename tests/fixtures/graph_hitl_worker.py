@@ -30,6 +30,25 @@ actions = ([json.dumps({"name": "write_file", "arguments": {"path": "report.md",
             json.dumps({"name": "git_push", "arguments": {"remote": "origin", "branch": "main"}})] if fresh_execution else [])
 actions += ['{"name":"finish","arguments":{}}']
 
+clarifying = (root / "clarification_mode").exists()
+if clarifying:
+    definition = json.loads(plan)
+    definition["subtasks"][0].update(goal="读取销量；并列时询问排序规则", inputs=["sales.txt"])
+    definition["subtasks"][1]["inputs"] = ["sales.txt", "report.md"]
+    plan = json.dumps(definition)
+    role_responses = [[plan] if first else [], [], [accept], [accept]]
+    actions = ([json.dumps({"name":"read_file","arguments":{"path":"sales.txt"}}),
+                json.dumps({"name":"request_clarification","arguments":{"question":"销量并列时如何排序？"}})] if first else
+               [json.dumps({"name":"write_file","arguments":{"path":"report.md","content":"图书 7\n文具 7\n"}}),
+                '{"name":"finish","arguments":{}}'])
+
+if args[0] == "resume" and not clarifying:
+    checkpoint_path = root / "runs" / args[args.index("--run-id") + 1] / "checkpoint.sqlite"
+    continuation = CheckpointStore(checkpoint_path, initialize=False).load().get("continuations", {}).get("code", {})
+    if continuation.get("pending", {}).get("action", {}).get("name") == "git_commit":
+        actions = [json.dumps({"name":"git_push","arguments":{"remote":"origin","branch":"main"}}),
+                   '{"name":"finish","arguments":{}}']
+
 
 def create(*_):
     if role_responses:
@@ -44,6 +63,10 @@ def create(*_):
     client = ScriptedClient(actions)
     complete = client.complete
     def recording(messages):
+        if clarifying and not first and not (root / "answer_seen.txt").exists():
+            observation = json.loads(messages[-1]["content"])
+            assert observation["last_result"]["output"] == "销量相同时按品类名称排序"
+            (root / "answer_seen.txt").write_text("delivered")
         (root / "last_coder_prompt.json").write_text(json.dumps(messages), encoding="utf-8")
         return complete(messages)
     client.complete = recording

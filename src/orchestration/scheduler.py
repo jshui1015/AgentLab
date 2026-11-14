@@ -1,6 +1,10 @@
 """Validated dependency graph; execution handlers are runtime-owned."""
 import json
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import copy_context
+from src.orchestration.context import parallel_node
+from src.orchestration.run_events import RunClock
 from src.orchestration.artifacts import artifact_paths
 from src.orchestration.models import SubTask, to_record
 from src.orchestration.delegation_policy import DelegationPolicy
@@ -54,7 +58,8 @@ def parse_plan(response, task_id, registry, max_tasks=8):
 class GraphScheduler:
     def __init__(self, registry, handlers, max_tasks=8, negotiator=None,
                  max_delegation_depth=2, max_delegations_per_task=2,
-                 delegation_policy=None, max_revisions=1):
+                 delegation_policy=None, max_revisions=1, max_workers=1,
+                 parallel_eligible=None, skip_negotiation=False):
         for value in (max_tasks, max_delegation_depth, max_delegations_per_task):
             if type(value) is not int or value < 0:
                 raise ValueError("调度预算必须为非负整数")
@@ -66,8 +71,13 @@ class GraphScheduler:
         if type(max_revisions) is not int or not 0 <= max_revisions <= 3:
             raise ValueError("max_revisions必须为0至3")
         self.max_revisions = max_revisions
+        if type(max_workers) is not int or not 1 <= max_workers <= 4:
+            raise ValueError("并行数必须为1至4")
+        self.max_workers = max_workers
+        self.parallel_eligible = parallel_eligible or (lambda node: False)
+        self.skip_negotiation = skip_negotiation
 
-    def run(self, response, task_id, checkpoint_store=None, resume=False, metadata=None):
+    def run(self, response, task_id, checkpoint_store=None, resume=False, metadata=None, run_clock=None, defer_finish=False):
         nodes = parse_plan(response, task_id, self.registry, self.max_tasks)
         # Validate all bindings before executing any side effects.
         if any(n.assigned_agent_id not in self.handlers for n in nodes):
@@ -101,7 +111,12 @@ class GraphScheduler:
                 if node.status == "READY":
                     node.status = "PENDING"
 
+        clock = run_clock or RunClock(task_id, saved if resume else None)
+        if resume:
+            clock.emit("run.resumed")
+            clock.resolve(checkpoint_store)
         active = []
+        parallel_active = set()
         def save(phase="safe"):
             if checkpoint_store is None:
                 return
@@ -110,11 +125,13 @@ class GraphScheduler:
                 phase = "unknown:" + unknown
             if len(active) > 1:
                 phase = "delegation"
+            if parallel_active and unknown is None:
+                phase = "parallel:" + ",".join(sorted(parallel_active))
             checkpoint_store.save({"task_id": task_id, "plan": response, "phase": phase,
                 "metadata": metadata or {}, "nodes": [to_record(n) for n in nodes],
                 "results": results, "events": events, "children": children,
                 "history": history, "feedback": revision_feedback, "revisions": revisions,
-                "continuations": continuations,
+                "continuations": continuations, **clock.snapshot(),
                 "negotiation": self.negotiator.snapshot() if self.negotiator else None})
         if self.negotiator is not None:
             self.negotiator.checkpoint = save
@@ -155,7 +172,28 @@ class GraphScheduler:
             emit(parent, "READY", resumed_from=child.id)
             return {"subtask_id": child.id, "status": child.status, **results[child.id]}
 
-        def execute(node, continuing=False):
+        def complete(node, result):
+            if not isinstance(result, dict) or type(result.get("success")) is not bool:
+                result = {"success": False, "error": "执行结果必须包含布尔success"}
+            if result.get("status") in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
+                if not isinstance(result.get("continuation"), dict):
+                    result = {"success": False, "error": "缺少安全续执行状态"}
+                else:
+                    if result["status"] in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
+                        clock.requested(node, result)
+                    continuations[node.id] = result["continuation"]
+                    results[node.id] = {key: value for key, value in result.items() if key != "continuation"}
+                    emit(node, result["status"])
+                    return
+            if children.get(node.id):
+                result = {**result, "delegated_results": {c: results[c] for c in children[node.id]}}
+            results[node.id] = result
+            if node.attempt_count and not any(e["event_type"] == "subtask.attempt.finished" and e["subtask_id"] == node.id and e["data"]["attempt"] == node.attempt_count for e in clock.events):
+                clock.emit("subtask.attempt.finished", node, {"attempt": node.attempt_count, "status": "SUCCEEDED" if result["success"] else "FAILED"})
+            continuations.pop(node.id, None)
+            emit(node, "SUCCEEDED" if result["success"] else "FAILED")
+
+        def execute(node, continuing=False, defer_handler=False):
             active.append(node.id)
             if not continuing:
                 emit(node, "READY")
@@ -166,16 +204,19 @@ class GraphScheduler:
                     for child_id in tuple(children.get(node.id, [])):
                         if by_id[child_id].status == "PENDING":
                             execute(by_id[child_id])
-                decision = ({"accepted": True} if continuing else
+                decision = ({"accepted": True} if continuing or self.skip_negotiation else
                     self.negotiator(node, {d: results[d] for d in node.dependencies}) if self.negotiator else {"accepted": True})
                 if not isinstance(decision, dict) or type(decision.get("accepted")) is not bool:
                     raise ValueError("协商结果格式错误")
+                if self.skip_negotiation and not continuing:
+                    events.append({"subtask_id": node.id, "event_type": "negotiation.skipped", "reason": "runtime_short_plan"})
                 if not decision["accepted"]:
                     result = {"success": False, "error": decision.get("error", "任务被拒绝")}
                 else:
                     emit(node, "RUNNING", agent_id=node.assigned_agent_id)
                     if not continuing:
                         node.attempt_count += 1
+                        clock.emit("subtask.attempt.started", node, {"attempt": node.attempt_count})
                     inputs = {d: results[d] for d in node.dependencies}
                     inputs.update({c: results[c] for c in children.get(node.id, [])})
                     if node.id in revision_feedback:
@@ -183,12 +224,17 @@ class GraphScheduler:
                     if continuing:
                         inputs["__continuation__"] = continuations[node.id]
                     save("handler:" + node.id)
+                    if defer_handler and not children.get(node.id):
+                        active.pop()
+                        return node, deepcopy(inputs)
                     result = self.handlers[node.assigned_agent_id](node, inputs)
                     if not isinstance(result, dict) or type(result.get("success")) is not bool:
                         raise ValueError("执行结果必须包含布尔success")
                     if result.get("status") in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
                         if len(active) > 1 or not isinstance(result.get("continuation"), dict):
                             raise ValueError("缺少安全续执行状态或处于嵌套委派")
+                        if result["status"] in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
+                            clock.requested(node, result)
                         continuations[node.id] = result["continuation"]
                         results[node.id] = {key: value for key, value in result.items() if key != "continuation"}
                         emit(node, result["status"])
@@ -197,26 +243,25 @@ class GraphScheduler:
                         return
             except Exception as exc:
                 result = {"success": False, "error": str(exc) or type(exc).__name__}
-            if children.get(node.id):
-                result = {**result, "delegated_results": {c: results[c] for c in children[node.id]}}
-            results[node.id] = result
-            continuations.pop(node.id, None)
-            emit(node, "SUCCEEDED" if result["success"] else "FAILED")
+            complete(node, result)
             active.pop()
 
-        def revise(verifier):
+        def revise(node):
             nonlocal revisions
-            result = results.get(verifier.id, {})
-            if (self.registry.get(verifier.assigned_agent_id).role != "verifier"
-                    or result.get("success") is not False
-                    or result.get("revision_required") is not True):
+            result = results.get(node.id, {})
+            role = self.registry.get(node.assigned_agent_id).role
+            review = (result.get("local_verification") or {}) if role == "coder" else result
+            if (role not in {"coder", "verifier"} or node.status != "FAILED"
+                    or review.get("success") is not False
+                    or review.get("revision_required") is not True):
                 return
             if revisions >= self.max_revisions:
-                events.append({"subtask_id": verifier.id, "status": "FAILED",
+                events.append({"subtask_id": node.id, "status": "FAILED",
                     "event_type": "revision.exhausted"})
                 return
             # Find upstream Coder nodes; model-provided IDs cannot select arbitrary tasks.
-            upstream, pending = set(), list(verifier.dependencies)
+            upstream = {node.id} if role == "coder" else set()
+            pending = list(node.dependencies) if role == "verifier" else []
             while pending:
                 identity = pending.pop()
                 if identity not in upstream:
@@ -239,11 +284,12 @@ class GraphScheduler:
                             affected.add(item.id)
                             changed = True
             if any(by_id[i].attempt_count >= by_id[i].max_attempts for i in affected):
-                events.append({"subtask_id": verifier.id, "status": "FAILED",
+                events.append({"subtask_id": node.id, "status": "FAILED",
                     "event_type": "revision.exhausted"})
                 return
             revisions += 1
-            feedback = result.get("feedback") or result.get("error") or "验收失败，请修改后重新执行"
+            clock.emit("revision.started", data={"revision_no": revisions, "affected_subtask_ids": sorted(affected)})
+            feedback = review.get("feedback") or review.get("error") or "验收失败，请修改后重新执行"
             for item in nodes:
                 if item.id not in affected:
                     continue
@@ -252,7 +298,7 @@ class GraphScheduler:
                     "revision": revisions, "status": item.status,
                     "result": deepcopy(results.pop(item.id, None))})
                 revision_feedback[item.id] = {"revision": revisions, "feedback": feedback,
-                                              "verifier_id": verifier.id}
+                                              "verifier_id": node.id}
                 emit(item, "NEEDS_REVISION", event_type="result.invalidated", revision=revisions)
                 if self.negotiator is not None:
                     self.negotiator.prepare_revision(item, feedback)
@@ -274,22 +320,84 @@ class GraphScheduler:
                     save()
                     if node.status in paused_states:
                         break
+        def compatible(batch, candidate):
+            if (not self.parallel_eligible(candidate) or candidate.parent_subtask_id
+                    or children.get(candidate.id)):
+                return False
+            candidate_paths = {p.lower() for p in candidate.output_files}
+            for other in batch:
+                if candidate.id in other.dependencies or other.id in candidate.dependencies:
+                    return False
+                for left in candidate_paths:
+                    for right in (p.lower() for p in other.output_files):
+                        if left == right or left.startswith(right + "/") or right.startswith(left + "/"):
+                            return False
+            return True
+
+        def run_parallel(batch):
+            jobs = []
+            # Negotiation and all graph mutation happen on the scheduler thread.
+            for node in batch:
+                job = execute(node, defer_handler=True)
+                if job:
+                    jobs.append(job)
+                    parallel_active.add(node.id)
+                save()
+            if not jobs:
+                return
+            events.append({"event_type": "execution.parallel_batch", "subtask_ids": [node.id for node, _ in jobs],
+                           "max_workers": self.max_workers})
+            save()
+            def invoke(node, inputs):
+                token = parallel_node.set(node.id)
+                try:
+                    return self.handlers[node.assigned_agent_id](node, inputs)
+                finally:
+                    parallel_node.reset(token)
+            with ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="agentlab") as pool:
+                futures = {pool.submit(copy_context().run, invoke, node, inputs): node
+                           for node, inputs in jobs}
+                for future in as_completed(futures):
+                    node = futures[future]
+                    try:
+                        result = future.result()
+                    except Exception as exc:
+                        result = {"success": False, "error": str(exc) or type(exc).__name__}
+                    complete(node, result)
+                    parallel_active.remove(node.id)
+                    save()
+            # Rework cannot invalidate a sibling while it is still executing.
+            for node, _ in jobs:
+                revise(node)
+            save()
+
         while any(n.status == "PENDING" for n in nodes) and not any(n.status in paused_states for n in nodes):
             for node in nodes:
-                if node.status != "PENDING":
-                    continue
-                if any(by_id[d].status in {"FAILED", "CANCELLED"} for d in node.dependencies):
+                if node.status == "PENDING" and any(by_id[d].status in {"FAILED", "CANCELLED"} for d in node.dependencies):
                     node.status = "CANCELLED"
                     events.append({"subtask_id": node.id, "status": node.status, "reason": "依赖失败"})
-                elif all(by_id[d].status == "SUCCEEDED" for d in node.dependencies):
-                    execute(node)
-                    revise(node)
+                    save()
+            ready = [node for node in nodes if node.status == "PENDING"
+                     and all(by_id[d].status == "SUCCEEDED" for d in node.dependencies)]
+            if not ready:
+                continue
+            batch = []
+            for node in ready:
+                if len(batch) < self.max_workers and compatible(batch, node):
+                    batch.append(node)
+            if len(batch) > 1:
+                run_parallel(batch)
+            else:
+                execute(ready[0])
+                revise(ready[0])
                 save()
-                if node.status in paused_states:
-                    break
         if self.negotiator is not None:
             self.negotiator.delegate_callback = None
         waiting = next((n.status for n in nodes if n.status in paused_states), None)
-        return {"task_id": task_id, "status": waiting or ("SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED"),
+        final_status = waiting or ("SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED")
+        if not defer_finish and not waiting:
+            clock.finish(final_status)
+        save()
+        return {**clock.snapshot(), "task_id": task_id, "status": waiting or ("SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED"),
                 "subtasks": [to_record(n) for n in nodes], "results": results, "events": events,
                 "revision_count": revisions, "invalidated_results": history}

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.tools.files import FileTools
@@ -18,6 +18,8 @@ class TaskDefinition:
     inputs: dict[str, Path]
     outputs: tuple[str, ...]
     validator: str
+    permission_policy: dict = field(default_factory=dict)
+    memory_mode: str = "off"
 
 
 def _safe_relative_path(value: object, field_name: str, code=False) -> str:
@@ -40,8 +42,8 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"无法读取任务配置：{exc}") from exc
-    if not isinstance(raw, dict) or set(raw) != {"name", "goal", "inputs", "outputs", "validator"}:
-        raise ValueError("任务配置必须且只能包含 name、goal、inputs、outputs、validator")
+    if not isinstance(raw, dict) or set(raw) - {"name", "goal", "inputs", "outputs", "validator", "permission_policy", "memory_mode"} or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
+        raise ValueError("任务配置必须包含 name、goal、inputs、outputs、validator，可选 permission_policy、memory_mode")
     if not isinstance(raw["name"], str) or not raw["name"].strip():
         raise ValueError("任务 name 必须是非空字符串")
     if not isinstance(raw["goal"], str) or not raw["goal"].strip():
@@ -71,8 +73,13 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raise ValueError("输入文件与输出文件不能使用相同路径")
     if raw["validator"] not in ALLOWED_VALIDATORS:
         raise ValueError("未知 validator")
+    from src.tools.permission_policy import validate_permission_policy
+    policy = validate_permission_policy(raw.get("permission_policy", {}))
+    mode = raw.get("memory_mode", "off")
+    if mode not in ("on", "off"):
+        raise ValueError("memory_mode 必须为 on 或 off")
     return TaskDefinition(raw["name"].strip(), raw["goal"].strip(), inputs,
-                          outputs, raw["validator"])
+                          outputs, raw["validator"], policy, mode)
 
 
 def prepare_workspace(definition: TaskDefinition, workspace: Path) -> None:

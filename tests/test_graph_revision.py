@@ -59,6 +59,27 @@ class GraphRevisionTests(unittest.TestCase):
         self.assertEqual(counts, {"c": 2, "v": 2})
         self.assertTrue(any(e.get("event_type") == "revision.exhausted" for e in result["events"]))
 
+    def test_local_review_retries_only_the_failed_coder_before_downstream(self):
+        calls = []
+
+        def handler(node, inputs):
+            calls.append(node.id)
+            if node.id == "impl" and "__revision__" not in inputs:
+                return {"success": False, "local_verification": {
+                    "success": False, "revision_required": True, "feedback": "处理零重量物品"}}
+            if node.id == "impl":
+                self.assertEqual(inputs["__revision__"]["feedback"], "处理零重量物品")
+            return {"success": True}
+
+        plan = json.dumps({"subtasks": [
+            row("base", "coder"), row("impl", "coder", ("base",)),
+            row("final", "verifier", ("impl",)),
+        ]})
+        result = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler}).run(plan, "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(result["revision_count"], 1)
+        self.assertEqual(calls, ["base", "impl", "impl", "final"])
+
     def test_api_error_and_unmarked_failure_do_not_trigger_revision(self):
         for crash in (False, True):
             registry = self.setup_graph()

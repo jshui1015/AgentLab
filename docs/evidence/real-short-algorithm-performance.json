@@ -1,0 +1,207 @@
+{
+  "run_id": "07634d089b2746118edfba855a548403",
+  "status": "SUCCEEDED",
+  "planning_mode": "short",
+  "real_hkgai": true,
+  "real_docker": true,
+  "model_calls": [
+    {
+      "role": "coder",
+      "input_characters": 2333,
+      "action": "write_file",
+      "path": "fibonacci.py",
+      "elapsed_seconds": 1.3746963120001965
+    },
+    {
+      "role": "coder",
+      "input_characters": 3995,
+      "action": "write_file",
+      "path": "test_fibonacci.py",
+      "elapsed_seconds": 2.0324790720001147
+    },
+    {
+      "role": "coder",
+      "input_characters": 6741,
+      "action": "run_python",
+      "path": "test_fibonacci.py",
+      "elapsed_seconds": 0.7205835660001867
+    },
+    {
+      "role": "coder",
+      "input_characters": 8133,
+      "action": "write_file",
+      "path": "README.md",
+      "elapsed_seconds": 1.370602473999952
+    },
+    {
+      "role": "coder",
+      "input_characters": 9692,
+      "action": "finish",
+      "path": null,
+      "elapsed_seconds": 0.923738602999947
+    },
+    {
+      "role": "verifier",
+      "input_characters": 5954,
+      "action": "write_file",
+      "path": "verification_tests/test_result.py",
+      "elapsed_seconds": 3.637420665999798
+    },
+    {
+      "role": "verifier",
+      "input_characters": 13757,
+      "action": "run_python",
+      "path": "verification_tests/test_result.py",
+      "elapsed_seconds": 0.9685837839997475
+    },
+    {
+      "role": "verifier",
+      "input_characters": 15951,
+      "action": "finish",
+      "path": null,
+      "elapsed_seconds": 1.9848134190001474
+    }
+  ],
+  "docker_calls": [
+    {
+      "entry": "test_fibonacci.py",
+      "success": true,
+      "output": "",
+      "error": "test_large (__main__.TestBoundaries.test_large) ... ok\ntest_one (__main__.TestBoundaries.test_one) ... ok\ntest_ten (__main__.TestBoundaries.test_ten) ... ok\ntest_two (__main__.TestBoundaries.test_two) ... ok\ntest_zero (__main__.TestBoundaries.test_zero) ... ok\ntest_bool_rejected (__main__.TestErrors.test_bool_rejected) ... ok\ntest_negative (__main__.TestErrors.test_negative) ... ok\ntest_non_int (__main__.TestErrors.test_non_int) ... ok\ntest_random_against_reference (__main__.TestRandomCrossCheck.test_random_against_reference) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "entry": "verification_tests/test_result.py",
+      "success": true,
+      "output": "",
+      "error": "test_base_cases (__main__.TestIndependentBoundaries.test_base_cases) ... ok\ntest_bool_raises_typeerror (__main__.TestIndependentBoundaries.test_bool_raises_typeerror) ... ok\ntest_large_known (__main__.TestIndependentBoundaries.test_large_known) ... ok\ntest_negative_raises_valueerror (__main__.TestIndependentBoundaries.test_negative_raises_valueerror) ... ok\ntest_non_int_raises_typeerror (__main__.TestIndependentBoundaries.test_non_int_raises_typeerror) ... ok\ntest_returns_int (__main__.TestIndependentBoundaries.test_returns_int) ... ok\ntest_signature_single_param (__main__.TestIndependentBoundaries.test_signature_single_param) ... ok\ntest_small_sequence (__main__.TestIndependentBoundaries.test_small_sequence) ... ok\ntest_consistency_identity (__main__.TestIndependentRandomCrossCheck.test_consistency_identity) ... ok\ntest_random_large (__main__.TestIndependentRandomCrossCheck.test_random_large) ... ok\ntest_random_small (__main__.TestIndependentRandomCrossCheck.test_random_small) ... ok\ntest_module_has_no_recursive_self_call (__main__.TestNoRecursionStructure.test_module_has_no_recursive_self_call) ... ok\ntest_large (test_fibonacci.TestBoundaries.test_large) ... ok\ntest_one (test_fibonacci.TestBoundaries.test_one) ... ok\ntest_ten (test_fibonacci.TestBoundaries.test_ten) ... ok\ntest_two (test_fibonacci.TestBoundaries.test_two) ... ok\ntest_zero (test_fibonacci.TestBoundaries.test_zero) ... ok\ntest_bool_rejected (test_fibonacci.TestErrors.test_bool_rejected) ... ok\ntest_negative (test_fibonacci.TestErrors.test_negative) ... ok\ntest_non_int (test_fibonacci.TestErrors.test_non_int) ... ok\ntest_random_against_reference (test_fibonacci.TestRandomCrossCheck.test_random_against_reference) ... ok\n\n----------------------------------------------------------------------\nRan 21 tests in 0.003s\n\nOK\n"
+    }
+  ],
+  "metrics": {
+    "run_id": "07634d089b2746118edfba855a548403",
+    "status": "SUCCEEDED",
+    "node_count": 2,
+    "node_status_counts": {
+      "SUCCEEDED": 2
+    },
+    "terminal_node_count": 2,
+    "succeeded_node_count": 2,
+    "completion_rate": 1.0,
+    "execution_count": 2,
+    "node_execution_counts": {
+      "implement": 1,
+      "verify": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 17.063850430000002,
+    "cumulative_elapsed_seconds": 17.063849582999865,
+    "total_elapsed_seconds": 16.996094,
+    "active_elapsed_seconds": 17.063849582999865,
+    "human_wait_elapsed_seconds": 0
+  },
+  "provenance": {
+    "git_commit_sha": "40f13f389c3ad7c955240de4c4f129dd1030cb2f",
+    "git_dirty": true,
+    "source_tree_sha256": "a2feaa18e18d55b83d9edfa9870a23cba0fbb325b0d4ed31b3fc97d434967051",
+    "source_files": {
+      "src/agents/base.py": "9bb0958d5d6b304838d6ec61c62546c8d30d1befb38d55c0a54db98c0dd8cd97",
+      "src/agents/json_agent.py": "bc5208a25635b8f8bfc93095fe81fe88e5250ac56c7b2047799887a3b143a594",
+      "src/agents/mock.py": "e45717ae51e698292ea50359b2b59ac708a6eb678be10c83875206dabcf02978",
+      "src/application/__init__.py": "b1d7155263ba21922df63eed849b18a90c978b7275b57cbef22aced353e5f434",
+      "src/application/assistant.py": "7e7be71fcb2eae783959af6a07a47b6a001a1fcbfc32a4e5e62a6473d69be1ea",
+      "src/application/chat.py": "7d9fcd441753fbf5bfa0ad048a53cf2ffae112def4d32b9d919cc18be9249ecc",
+      "src/application/human_requests.py": "ca8fd84b645602aea22853b713eed77dd71d8af74297272c5abed729c805bd24",
+      "src/application/inputs.py": "24c8dfb571fb90f708da466ed66f2e1d3a874bc648271845cf2576561c3ba19e",
+      "src/application/messaging.py": "9fff11af6bb15deff9feda8be2a064b90ee9c05dc3a00b6b308479d078f6d235",
+      "src/application/provenance.py": "7cbfa3d2ec62779592ed5c262879de6fe72211aac723f913379108d0aca66f9b",
+      "src/application/research.py": "d089b713a86c2fbe79e23a779640546be64775af1437f361e024717f5cbeae40",
+      "src/application/runs.py": "626120b9bc559059ef98e52eccdb4a56039918b8b5edf0da67b96517a8f92906",
+      "src/application/workspace.py": "7f3c0f4c5b69eb156813cb700fb109b7c40d53e3acca4d67a4f8daf6835bd5cb",
+      "src/cli/__main__.py": "9faf786bede9e9c06606ddac59d5fe953f85026515959979b5bcd072722702fe",
+      "src/cli/app.py": "836e4936d4da5a575b5fb3694e130870305c3d95e6ee75143e20fbd89201576e",
+      "src/cli/chat.py": "a1e341af85381e42a388f6d228fed42bf6fff5725b3645b7d18382eab0e8b0ca",
+      "src/cli/formatting.py": "b86f3cc58ec3159124341736726f4fc050e154b4ee90e9700317d707e069a2a3",
+      "src/cli/graph.py": "3eaa0d596ba1732f82416ca3a443fe2e2a518a596dec6758fba84cc3dc466aaa",
+      "src/cli/human_requests.py": "f3d96ce22bc99cbc86efdb2ec30a6bc6d5a137198248a11c31b4ae5c24e6f898",
+      "src/cli/main.py": "c27a713d4b159ca144ec56974949a3bda58af950aa158ec8a70f37cdeb7f1e2a",
+      "src/cli/messaging.py": "1879b7648a03b2d278f99e349f572fc6e24ddfeb1b1fc545d56627c393a228b0",
+      "src/cli/runs.py": "b13764e640d5bbf36ae5895307618a77f45d9432ebe3d4bb03223a5942ffa3e3",
+      "src/cli/team.py": "cce55b032a69b34fb3d6c1b5dd463e0afcdf912709b3accf0769b9221a5c2add",
+      "src/cli/verify_hkgai.py": "876f22cd6962d8f39e2693246a9f6dfcc45d04f8dc5442bb47970e5a717fbf24",
+      "src/config.py": "8bd530933e654de9beb90fff36ff64fb9fd2253d518359755e339ca38ab1de2e",
+      "src/evaluation/validators.py": "7d81f07d8da73b273b3cd28b73e6077a6b369f9850edc39b5b7f13fcf28bf3cc",
+      "src/evaluation/verifier.py": "3a75bff62ba56b4480557dfa0b56b6e4addda1b82ac09cc05a253a7b428c26d9",
+      "src/hitl/service.py": "a0ac0714c1dd5786fa2e88cb6b8ec228e7cb5e112ddd04ba8697e1415e91f24f",
+      "src/hitl/store.py": "05ae32a13f48091c95d72c8040be445d245ce366bf8a4e8951b6a27778aec78c",
+      "src/llm/actions.py": "3297a5953da85d9413344c8faddb66b9df7dcc9ad6bcf0592de847b18c270699",
+      "src/llm/client.py": "bf942ea85bd0439b9336296b5dbd8745dd197ffafcbb0d2b530648f1b57c37fb",
+      "src/llm/deepseek.py": "cff7251db4310b46c3abae36202c8f89c95ed9f42efd7a3327197ac5520f70b0",
+      "src/llm/hkgai.py": "187fc7ead0ba96f524d198d0e8a2d627fc3da9a1cb31c8c59f124d8f8473dd99",
+      "src/llm/scripted.py": "317456755f3256d12afea51e6f4967d2a3e631a7383bf58fdfb2f28f28f7aeb4",
+      "src/orchestration/activity.py": "e82e686233bc829de5f8a47fa4739ff613c57c0dca3584a022eabbb0f196fde4",
+      "src/orchestration/artifacts.py": "1175ea67e4e77316b1acd57e5b666e2ca6127935b7d9b771d797eaaa0e00091b",
+      "src/orchestration/checkpoints.py": "f245b828372efda675dee8075b5a5f9750cf6e3bd83545bac1c66ae38ed89883",
+      "src/orchestration/collaboration.py": "ec0b0e0c251f1fb66d5ccfc9e534983414944e13615cae974bbdd856972f6500",
+      "src/orchestration/context.py": "a44782fbf9708649eca3e818ea545761bfaf52825f80b471ef94d8ee7a2637e2",
+      "src/orchestration/delegation_policy.py": "7c35b4ad16015fccaf7fba45eaee570ef9e78be5e9c21486513c5b1723c1061f",
+      "src/orchestration/graph_memory.py": "e17e36235740a42df6ee4dac70a6de904433c114519c050791546ac0f4710fc6",
+      "src/orchestration/models.py": "baf0c12679ce0944292ad9f52a2ed3f7068fb48d4c88d966a1cd73c03e289c25",
+      "src/orchestration/negotiation.py": "12b6615b411d36c54e95108b73e904d11523505a25219b05f8d3c74612c05180",
+      "src/orchestration/planning.py": "d5eb69a6d790cfd700df8873fcc7d4b8780bba44d4073ba2420d800785ba0320",
+      "src/orchestration/registry.py": "ed7b223b0af803a1f9d350f2136e4d7493e7d4577e5fbf6eddd4e3145ebbcb3d",
+      "src/orchestration/router.py": "96e04a1a7331018f490b48ccdef88e8a7885e60d1f908f9bd63da93354f8c940",
+      "src/orchestration/run_events.py": "2562c52ceec7bcfa7c9c24d8cbe6e09be8f9376125d119d00cdad37a33112b78",
+      "src/orchestration/runtime.py": "46cda7a83b245b92e35ccbe7d7e0b4db4b60e91f3e1d0dd7d9cbd80434ee5af9",
+      "src/orchestration/scheduler.py": "86e8f233a365f84c743c6d23ebc522fb3b9a4381bca173328556b58bc04c2c2f",
+      "src/orchestration/tasks.py": "0b526e3f163e3b1c0994012854967507587a33daf6ca2f4294c1d928abc4e2cf",
+      "src/orchestration/tool_loop.py": "ba00c48ff7490cbf2e44c8df4a8e9019b5754c073bf131435725a925d3dbf0bc",
+      "src/sandbox/execution_snapshot.py": "93dbfc2ef1d0fb0fd5119f885e45a2b8e1a774dbc6d2a1999272c3b881db75d7",
+      "src/sandbox/python_review.py": "763a481ecc057654b3ed7e7612bd201d3b3c4b26025eb12d6233f33f722c0588",
+      "src/sandbox/runner.py": "01eda90ffe2dcb2cd6654f38ab2b9b8dea3bb648e1d5d9d79a2f2ef8df444950",
+      "src/sandbox/workspace.py": "f8fcb91373a78c8172ae2db6971347922342f0ee8a8edffe1302525fdae62275",
+      "src/tools/approval_policy.py": "e02ee73e18532664409b47bd1decc0dedc207541cb2985f03601881d78ea613b",
+      "src/tools/executor.py": "184e875e09192152d8f00040bef795f4767c9044a1feea88497d27e0a1f53f1a",
+      "src/tools/files.py": "46d7d1b8b497c7a48a5e887f2536ede711bd47a59671b7649b61796b5674aec9",
+      "src/tools/git.py": "cc0b61c05277baa93200b411aed159bc0030315d88dae72f70a3877f6b4333b0",
+      "src/tools/permission_policy.py": "85bd25e29fec58fb14b76864df8a35c872e3484e4f30dfd3fb6e07e1a713f5d4",
+      "src/tools/web.py": "5195c2faf658cb549481f7bfb4728e651b3da44a7516963f0ca9242e1f930ad1",
+      "src/ui/gradio_app.py": "fd2cb6db0e7cbc20314fc9ad414011deb57014a95539bcf22d94e410f6853236"
+    },
+    "task_sha256": "af37971b577cf5ffba51e887a122bea6f77e01b0f23d4229caa07c43a650b457"
+  },
+  "completed_resume_preserved_metrics": true,
+  "model_call_count": 8,
+  "docker_call_count": 2,
+  "development_runs": [
+    {
+      "run_id": "8ff56a58e0ec4bc6a4d9d1c20e150166",
+      "note": "发现未写入README占位文件被回收导致多余审批，已修复；开发现场保留"
+    },
+    {
+      "run_id": "499cb6f395af4bd39f799bd3ed255a1c",
+      "note": "合并TestSuite遇到原risk规则成员缺项，已补安全成员并完成开发验收"
+    },
+    {
+      "run_id": "e53bcf5f40b148338d82aad6eb340c9f",
+      "note": "预取文件前12次模型调用、2次Docker，开发观察，不作为固定基准"
+    },
+    {
+      "run_id": "80925e649c6b432ebf9149125cd6d48a",
+      "note": "开发计数脚本错误地解析格式失败响应，影响了正常格式恢复；脚本已修复，不作为产品成绩"
+    },
+    {
+      "run_id": "73b69ebf9d55466f8634a67b73864834",
+      "note": "旧短任务范围中模型自发请求Git提交，已拒绝；新短任务只授予必要工具，旧现场保留审批状态"
+    }
+  ],
+  "validation": {
+    "full_suite": {
+      "tests": 316,
+      "passed": true
+    },
+    "performance_tests": {
+      "tests": 13,
+      "passed": true
+    },
+    "parallel_evidence": "barrier-confirmed concurrent handlers; real Graph/SQLite/workspaces; controlled models, not real HKGAI throughput benchmark"
+  }
+}

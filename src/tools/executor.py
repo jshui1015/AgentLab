@@ -18,6 +18,9 @@ from src.sandbox.runner import DockerRunner
 from src.tools.files import FileTools
 from src.tools.git import GitTools, _safe_git_value, validate_remote_target
 from src.tools.web import WebTools
+from src.tools.approval_policy import inspect_action
+from src.orchestration.activity import activity
+from src.tools.permission_policy import validate_permission_policy, permission_scope, bind_permission
 
 
 _ACTION_ARGUMENTS = {
@@ -31,8 +34,7 @@ _ACTION_ARGUMENTS = {
     "git_commit": ({"message"}, {"paths"}),
     "git_push": (set(), {"remote", "branch"}),
 }
-_SENSITIVE_ACTIONS = frozenset({"delete_file", "git_push"})
-_IDEMPOTENT_ACTIONS = frozenset({"delete_file", "git_commit", "git_push"})
+_IDEMPOTENT_ACTIONS = frozenset({"write_file", "update_file", "delete_file", "git_commit", "git_push", "run_python"})
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class ExecutionOutcome:
     status: str
     result: ToolResult
     request_id: str | None = None
+    runtime_binding: str | None = None
 
 
 class ToolExecutor:
@@ -56,6 +59,10 @@ class ToolExecutor:
         allowed_tools=None,
         read_only_paths=(),
         bind_git_target=False,
+        writable_outputs=(),
+        execution_phase="coder",
+        permission_policy=None,
+        permission_task_id=None,
     ):
         self.workspace = Path(workspace).resolve()
         self.human = human_service
@@ -66,6 +73,10 @@ class ToolExecutor:
             self.workspace,
             read_only_paths=(self.workspace / "inputs", *read_only_paths),
         )
+        self.writable_outputs = tuple(writable_outputs)
+        self.execution_phase = execution_phase
+        self.permission_policy = validate_permission_policy(permission_policy if permission_policy is not None else {})
+        self.permission_task_id = permission_task_id
         self.bind_git_target = bind_git_target
         self.allowed_tools = frozenset(
             _ACTION_ARGUMENTS if allowed_tools is None else allowed_tools
@@ -77,8 +88,13 @@ class ToolExecutor:
         action: Action,
         question: str | None = None,
     ) -> dict:
+        self._execution_context = context
         arguments = self._validate_action(action)
-        return self.human.request_approval(context, self._approval_action(action, arguments), question)
+        permission = self._check_permission(context, action, arguments)
+        bound, required = self._bound_action(action, arguments, permission)
+        if not required and action.name not in {"write_file", "run_python"}:
+            raise ValueError("当前动作无需审批")
+        return self.human.request_approval(context, bound, self._approval_question(bound, question))
 
     def list_requests(self, task_id: str, status: str = "PENDING") -> list[dict]:
         return self.human.list_requests(task_id, status)
@@ -103,24 +119,54 @@ class ToolExecutor:
         context: ExecutionContext,
         action: Action,
         approval_id: str | None = None,
+        *,
+        revise_verifier_tests: bool = False,
     ) -> ExecutionOutcome:
+        self._execution_context = context
         try:
             normalized = self._validate_action(action)
         except ValueError as exc:
             return self._failed(str(exc))
 
-        if context.allowed_tools is not None and action.name not in context.allowed_tools:
-            return self._failed(f"Agent 未被授予工具权限：{action.name}")
-        if action.name not in self.allowed_tools:
-            return self._failed(f"运行时未启用工具：{action.name}")
-
         try:
-            approval_action = self._approval_action(action, normalized)
-        except ValueError as exc:
+            permission = self._check_permission(context, action, normalized)
+            if approval_id is not None:
+                request = self.human.get_request(context.task_id, approval_id)
+                stored = request.get("action") or {}
+                original = {k:v for k,v in stored.items() if k not in {"runtime_binding", "permission_binding", "resolved_remote", "commit_sha", "repository"}}
+                recorded = self.human.store.find_execution_for_request(approval_id)
+                binding = json.loads(stored["runtime_binding"]) if "runtime_binding" in stored else {}
+                if binding.get("workspace", str(self.workspace)) != str(self.workspace):
+                    return ExecutionOutcome(None, "MISMATCH", ToolResult(False, error="工作区已变化"), approval_id)
+                current_permission = bind_permission(action, permission).arguments.get("permission_binding")
+                if stored.get("permission_binding") != current_permission:
+                    return ExecutionOutcome(None, "MISMATCH", ToolResult(False, error="单次权限范围或策略已变化"), approval_id)
+                if recorded is not None and original == action.arguments:
+                    self.human.assert_approved(context, Action(action.name, stored), approval_id)
+                    if recorded["status"] == "RUNNING":
+                        result = ToolResult(False, error="执行结果不确定，禁止自动重跑")
+                        self.human.finish_execution(recorded["id"], "UNKNOWN", result)
+                        return ExecutionOutcome(recorded["id"], "UNKNOWN", result, approval_id)
+                    return ExecutionOutcome(recorded["id"], recorded["status"], self._tool_result(recorded.get("result")),
+                                            approval_id, stored.get("runtime_binding"))
+            findings = []
+            approval_action, requires_approval = self._bound_action(action, normalized, permission, review_findings=findings)
+            if approval_id is not None:
+                requires_approval = True
+        except (ApprovalPending, ApprovalRejected, ApprovalMismatch) as exc:
+            status = "REJECTED" if isinstance(exc, ApprovalRejected) else "WAITING_APPROVAL" if isinstance(exc, ApprovalPending) else "MISMATCH"
+            return ExecutionOutcome(None, status, ToolResult(False, error=str(exc)), approval_id)
+        except (OSError, ValueError) as exc:
             return self._failed(str(exc))
-        if action.name in _SENSITIVE_ACTIONS:
+        if requires_approval:
             if approval_id is None:
-                request = self.human.request_approval(context, approval_action)
+                if (revise_verifier_tests and permission is None and findings
+                        and all(reason.startswith("verification_tests/") for reason in findings)):
+                    return ExecutionOutcome(None, "REVISE_TEST", ToolResult(
+                        False, error="请改写验收脚本后再运行：" + "；".join(findings)
+                        + "。用 read_file 核对实现结构和依赖，通过公开接口运行独立行为测试。"
+                    ))
+                request = self.human.request_approval(context, approval_action, self._approval_question(approval_action))
                 return ExecutionOutcome(
                     execution_id=None,
                     status="WAITING_APPROVAL",
@@ -144,14 +190,14 @@ class ToolExecutor:
                 )
 
         execution_key = None
-        if action.name in _IDEMPOTENT_ACTIONS:
+        if action.name in _IDEMPOTENT_ACTIONS or permission is not None:
             execution_key = self._execution_key(context, approval_action, approval_id)
 
         try:
             execution, created = self.human.begin_execution(
                 context,
                 approval_action,
-                request_id=approval_id if action.name in _SENSITIVE_ACTIONS else None,
+                request_id=approval_id if requires_approval else None,
                 execution_key=execution_key,
             )
         except (ApprovalPending, ApprovalRejected, ApprovalMismatch) as exc:
@@ -175,13 +221,32 @@ class ToolExecutor:
                 execution["status"],
                 self._tool_result(execution.get("result")),
                 execution.get("request_id"),
+                approval_action.arguments.get("runtime_binding"),
             )
 
         try:
+            if requires_approval:
+                permission = self._check_permission(context, action, normalized)
+                current, _ = self._bound_action(action, normalized, permission)
+                if action_digest(current) != action_digest(approval_action):
+                    result = ToolResult(False, error="实际目标在执行前变化，需要重新审批")
+                    self.human.finish_execution(execution["id"], "FAILED", result)
+                    return ExecutionOutcome(execution["id"], "MISMATCH", result, approval_id)
+            if action.name == "run_python":
+                self._approved_python_binding=approval_action.arguments["runtime_binding"]
+            self._approved_permission = permission
+            label = f"{context.agent_id} · {action.name}"
+            if action.name in {"read_file", "write_file", "update_file", "delete_file", "run_python"}:
+                label += f" · {normalized['path']!r}"
+            activity(f"开始 · {label}")
             result = self._dispatch(action, normalized)
+            activity(f"{'成功' if result.success else '失败'} · {label} · {result.elapsed:.2f} 秒")
         except (OSError, TypeError, ValueError) as exc:
             result = ToolResult(False, error=str(exc))
 
+        if result.error == "执行快照在登记后变化，需要重新审批":
+            self.human.finish_execution(execution["id"], "FAILED", result)
+            return ExecutionOutcome(execution["id"], "MISMATCH", result, approval_id)
         if result.success:
             status = "SUCCEEDED"
         elif result.error.startswith("结果不确定"):
@@ -190,10 +255,42 @@ class ToolExecutor:
             status = "FAILED"
         execution = self.human.finish_execution(execution["id"], status, result)
         return ExecutionOutcome(
-            execution["id"], status, result, execution.get("request_id")
+            execution["id"], status, result, execution.get("request_id"),
+            approval_action.arguments.get("runtime_binding"),
         )
 
+    def _check_permission(self, context, action, arguments):
+        if action.name in {"read_file", "write_file", "update_file", "delete_file", "run_python"}:
+            target = self.files.resolve_path(arguments["path"])
+            self.files._check_extension(target)
+            if action.name in {"write_file", "update_file", "delete_file"}:
+                self.files._ensure_writable(target)
+        if action.name == "fetch_url":
+            WebTools._validate_url(arguments["url"])
+        return permission_scope(self, context, action, arguments)
+
+    def _bound_action(self, action, arguments, permission, *, review_findings=None):
+        bound, required = inspect_action(self, action, arguments, review_findings=review_findings)
+        return bind_permission(bound, permission), required or permission is not None
+
+    @staticmethod
+    def _approval_question(action, question=None):
+        scope = action.arguments.get("permission_binding")
+        if scope is None:
+            if action.name == "run_python" and question is None:
+                return f"这次 Python 执行需要人工审查。请检查入口 {action.arguments['path']} 和快照中的依赖。"
+            return question
+        scope = json.loads(scope)
+        return (f"一次性权限申请：{scope['tool']} {scope['target']}；原因：{scope['reason']}。"
+                f"仅限任务 {scope['task_id']}、子任务 {scope['subtask_id']}、Agent {scope['agent_id']}、"
+                f"轮次 {scope['attempt']}、阶段 {scope['phase']} 的当前一个动作，不修改长期权限。"
+                + ("同时核对动作运行时审批约束。" if "runtime_binding" in action.arguments else "")
+                + (question or ""))
+
     def _approval_action(self, action, arguments):
+        return inspect_action(self, action, arguments)[0]
+
+    def _push_approval_action(self, action, arguments):
         if action.name != "git_push" or not self.bind_git_target:
             return action
         _safe_git_value(arguments["remote"], "remote")
@@ -217,10 +314,21 @@ class ToolExecutor:
         if action.name == "delete_file":
             return self.files.delete_file(arguments["path"])
         if action.name == "run_python":
-            return self.runner.run_python(self.workspace, arguments["path"])
+            from src.sandbox.execution_snapshot import ExecutionSnapshot
+            snapshot=ExecutionSnapshot(self.workspace, arguments["path"], self.runner, self.writable_outputs, context=self._execution_context, phase=self.execution_phase)
+            try:
+                expected=json.loads(self._approved_python_binding)
+                if snapshot.binding!=expected:
+                    return ToolResult(False,error="执行快照在登记后变化，需要重新审批")
+                return snapshot.execute(self.runner)
+            finally:
+                snapshot.close()
         if action.name == "web_search":
             return self.web.search(arguments["query"], arguments["limit"])
         if action.name == "fetch_url":
+            if self._approved_permission is not None:
+                return self.web.fetch_url(self._approved_permission["target"], arguments["max_chars"],
+                                          approved_url=self._approved_permission["target"])
             return self.web.fetch_url(arguments["url"], arguments["max_chars"])
         if action.name == "git_commit":
             return self.git.commit(arguments["message"], arguments["paths"])
