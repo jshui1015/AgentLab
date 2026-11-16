@@ -60,6 +60,10 @@ class ChatInputTests(unittest.TestCase):
                      "举例说明读取data/a.txt的方法", "读取 https://example.com/page.md"):
             self.assertEqual(inputs.extract_input_paths(text), [], text)
 
+    def test_english_possessives_do_not_hide_following_input_clauses(self):
+        request = "Use the system's booking records.\nUse `data/booking_records.txt`."
+        self.assertEqual(inputs.extract_input_paths(request), ["data/booking_records.txt"])
+
     def test_program_injects_only_frozen_authorized_input_and_manifest(self):
         with patch.object(runs, "start_run", side_effect=self.execute):
             answer = self.session.reply(REQUEST)

@@ -236,6 +236,18 @@ class ApprovalStore:
                 raise
         return self.get_request(task_id, request_id)
 
+    def find_successful_approved_execution(self, task_id, subtask_id, agent_id, attempt, action_digest):
+        with self._connect() as db:
+            row = db.execute(
+                f"SELECT {EXECUTION_COLUMNS} FROM executions "
+                "WHERE task_id=? AND subtask_id IS ? AND agent_id=? AND attempt=? "
+                "AND action_name='run_python' AND action_digest=? AND status='SUCCEEDED' "
+                "AND request_id IN (SELECT id FROM human_requests WHERE status='APPROVED') "
+                "ORDER BY created_at DESC LIMIT 1",
+                (task_id, subtask_id, agent_id, attempt, action_digest),
+            ).fetchone()
+        return self._execution_record(row) if row else None
+
     def find_execution_for_request(self, request_id):
         with self._connect() as db:
             row = db.execute(f"SELECT {EXECUTION_COLUMNS} FROM executions WHERE request_id=?", (request_id,)).fetchone()

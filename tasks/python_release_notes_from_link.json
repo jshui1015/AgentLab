@@ -1,0 +1,7 @@
+{
+  "name": "python_release_notes_from_link",
+  "goal": "Read https://docs.python.org/3/whatsnew/3.13.html with fetch_url. Create report.md in English describing three Python 3.13 changes supported by the official page. Cite the exact URL and distinguish experimental features from generally available features where applicable. The independent Verifier must check the claims against recorded page evidence. If the page cannot be read, report the retrieval failure and omit unverified claims. Deliver a document only.",
+  "inputs": {},
+  "outputs": ["report.md"],
+  "validator": "agent"
+}

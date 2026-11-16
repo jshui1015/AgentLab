@@ -60,9 +60,19 @@ def _beijing_time(task: Task, files: FileTools) -> None:
 
 def _deliverables(task, files):
     # Submission check only; final acceptance belongs to the independent Verifier.
+    issues = []
     for path in task.output_files:
-        if not _read_required(files, path).strip():
-            raise ValueError("交付物为空：" + path)
+        result = files.read_file(path)
+        if not result.success:
+            issues.append(f"{path} (missing or unreadable)")
+        elif not result.output.strip():
+            issues.append(f"{path} (empty)")
+    if issues:
+        raise ValueError(
+            "Required deliverables incomplete: " + ", ".join(issues)
+            + ". Create these declared files before finishing. Generate any required report "
+              "with the test data and arguments specified in the task."
+        )
 
 
 VALIDATORS = {

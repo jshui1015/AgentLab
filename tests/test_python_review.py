@@ -41,11 +41,53 @@ class PythonReviewTests(unittest.TestCase):
             helper.write_text("import subprocess\nvalue = 2\n", encoding="utf-8")
             waiting = executor.execute_action(context, action)
             self.assertEqual(waiting.status, "WAITING_APPROVAL")
+            question = human.get_request("task", waiting.request_id)["question"]
+            self.assertIn("helpers.py", question)
+            self.assertIn("subprocess", question)
             self.assertEqual(launches, ["main.py"])
             human.decide_approval("task", waiting.request_id, "approve")
             helper.write_text("import subprocess\nvalue = 3\n", encoding="utf-8")
             self.assertEqual(executor.execute_action(context, action, waiting.request_id).status, "MISMATCH")
             self.assertEqual(launches, ["main.py"])
+
+    def test_fixed_cli_and_scoped_temp_files_can_run_without_approval(self):
+        from types import SimpleNamespace
+
+        from src.sandbox.python_review import review_reasons
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "app.py").write_text(
+                "import argparse\nparser = argparse.ArgumentParser()\n", encoding="utf8")
+            test = root / "test_cli.py"
+            source = (
+                'import os, subprocess, sys, tempfile\n'
+                'with tempfile.TemporaryDirectory() as scratch:\n'
+                '    with open(os.path.join(scratch, "data.txt"), "w", encoding="utf-8") as data:\n'
+                '        data.write("fixture")\n'
+                '    assert os.path.isfile(os.path.join(scratch, "data.txt"))\n'
+                '    os.replace(os.path.join(scratch, "data.txt"), os.path.join(scratch, "committed.txt"))\n'
+                '    with open(os.path.join(scratch, "committed.txt"), "r", encoding="utf-8") as data:\n'
+                '        assert data.read() == "fixture"\n'
+                '    result = subprocess.run([sys.executable, "app.py", "--data", '
+                'os.path.join(scratch, "committed.txt")], capture_output=True, text=True, timeout=10)\n'
+            )
+            snapshot = SimpleNamespace(root=root, manifest=[{"path": "app.py"}, {"path": test.name}])
+            test.write_text(source, encoding="utf8")
+            self.assertEqual(review_reasons(snapshot), [])
+            for modified in (
+                source.replace('"app.py"', '"-c"'),
+                source.replace('"app.py"', '"unknown.py"'),
+                source.replace('capture_output=True', 'shell=True'),
+                source.replace('"data.txt"', '"../outside.txt"'),
+                source.replace('"data.txt"', 'filename'),
+                source.replace('os.path.join(scratch, "committed.txt"))', '"/workspace/user.txt")', 1),
+                source.replace('    with open', '    scratch = "/"\n    with open'),
+                source + 'subprocess.Popen(["ls"])\n',
+            ):
+                with self.subTest(source=modified):
+                    test.write_text(modified, encoding="utf8")
+                    self.assertTrue(review_reasons(snapshot))
 
     def test_ordinary_class_and_unittest_helpers_do_not_require_approval(self):
         from types import SimpleNamespace

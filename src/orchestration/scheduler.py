@@ -5,18 +5,32 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
 from src.orchestration.context import parallel_node
 from src.orchestration.run_events import RunClock
-from src.orchestration.artifacts import artifact_paths
+from pathlib import PurePosixPath
+
+from src.orchestration.artifacts import ARTIFACT_SUFFIXES, artifact_paths
 from src.orchestration.models import SubTask, to_record
 from src.orchestration.delegation_policy import DelegationPolicy
 
 
 def parse_plan(response, task_id, registry, max_tasks=8):
     raw = json.loads(response)
-    if not isinstance(raw, dict) or set(raw) != {"subtasks"}:
-        raise ValueError("计划顶层必须且只能包含 subtasks 数组；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
+    if not isinstance(raw, dict) or "subtasks" not in raw or set(raw) - {"subtasks", "python_dependencies", "user_deliverables"}:
+        raise ValueError("计划顶层需要 subtasks，可额外声明 python_dependencies 和 user_deliverables；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
     rows = raw["subtasks"]
     if not isinstance(rows, list) or not 1 <= len(rows) <= max_tasks:
         raise ValueError("子任务数量超出预算")
+    unsupported = sorted({
+        path for row in rows if isinstance(row, dict)
+        for field in ("inputs", "outputs") if isinstance(row.get(field), list)
+        for path in row[field] if isinstance(path, str)
+        and PurePosixPath(path).suffix.lower() not in ARTIFACT_SUFFIXES
+    })
+    if unsupported:
+        raise ValueError(
+            "Unsupported graph artifact paths: " + ", ".join(unsupported)
+            + ". Remove these paths from every inputs/outputs array. "
+              "Keep runtime file generation and checks in goals and acceptance criteria."
+        )
     nodes, capabilities = [], {}
     for row in rows:
         required = {"id", "goal", "capability", "dependencies", "acceptance_criteria"}
@@ -39,7 +53,8 @@ def parse_plan(response, task_id, registry, max_tasks=8):
         capabilities[row["id"]] = row["capability"]
         nodes.append(SubTask(task_id, row["goal"], tuple(row["acceptance_criteria"]),
             id=row["id"], dependencies=tuple(row["dependencies"]),
-            assigned_agent_id=matches[0].id, max_attempts=1,
+            assigned_agent_id=next((agent.id for agent in matches if agent.id == row["capability"]), matches[0].id),
+            max_attempts=1,
             input_files=artifact_paths(row.get("inputs", [])),
             output_files=artifact_paths(row.get("outputs", []))))
     ids = set(capabilities)
@@ -221,6 +236,17 @@ class GraphScheduler:
                     inputs.update({c: results[c] for c in children.get(node.id, [])})
                     if node.id in revision_feedback:
                         inputs["__revision__"] = revision_feedback[node.id]
+                        previous = next(
+                            (item["result"] for item in reversed(history)
+                             if item["subtask_id"] == node.id and item["revision"] == revision_feedback[node.id]["revision"]),
+                            None,
+                        )
+                        if previous and previous.get("success") and previous.get("artifacts"):
+                            inputs["__revision_files__"] = previous["artifacts"]
+                            if not any(event.get("action") in {"git_commit", "git_push"}
+                                       and event.get("status") == "SUCCEEDED"
+                                       for event in previous.get("execution", {}).get("events", [])):
+                                inputs["__unpublished_revision__"] = True
                     if continuing:
                         inputs["__continuation__"] = continuations[node.id]
                     save("handler:" + node.id)
@@ -270,6 +296,12 @@ class GraphScheduler:
                     pending.extend(children.get(identity, []))
             targets = {identity for identity in upstream
                        if self.registry.get(by_id[identity].assigned_agent_id).role == "coder"}
+            defects = review.get("defects", [])
+            if role == "verifier" and defects and all(item["files"] for item in defects):
+                failed_files = {path for item in defects for path in item["files"]}
+                owners = {path: identity for identity in targets for path in by_id[identity].output_files}
+                if failed_files <= owners.keys():
+                    targets = {owners[path] for path in failed_files}
             if not targets:
                 return
             affected = set(targets)
@@ -299,6 +331,8 @@ class GraphScheduler:
                     "result": deepcopy(results.pop(item.id, None))})
                 revision_feedback[item.id] = {"revision": revisions, "feedback": feedback,
                                               "verifier_id": node.id}
+                if defects:
+                    revision_feedback[item.id]["defects"] = deepcopy(defects)
                 emit(item, "NEEDS_REVISION", event_type="result.invalidated", revision=revisions)
                 if self.negotiator is not None:
                     self.negotiator.prepare_revision(item, feedback)

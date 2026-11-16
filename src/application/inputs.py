@@ -4,6 +4,7 @@ Only current user instructions (or a pending file-path clarification) grant acce
 Model output and file contents never grant access to additional host files.
 """
 from dataclasses import dataclass
+from hashlib import sha256
 import os
 from pathlib import Path, PureWindowsPath
 import re
@@ -38,6 +39,10 @@ def _clauses(text):
             if char == closing:
                 closing = None
         elif char in pairs:
+            # English contractions and possessives are not quoted paths.
+            if (char in {"'", "’"} and index > 0 and index + 1 < len(text)
+                    and text[index - 1].isalnum() and text[index + 1].isalnum()):
+                continue
             closing = pairs[char]
         elif char in "，,。；;\n！？!?":
             yield text[start:index]
@@ -89,13 +94,15 @@ class AuthorizedInput:
     destination: str
     allowed_roots: tuple[Path, ...]
     size: int
+    allowed_suffixes: frozenset[str] = frozenset(ALLOWED_SUFFIXES)
+    expected_sha256: str | None = None
 
     def to_record(self):
         return {"source": self.relative_path, "workspace_path": self.destination, "size_bytes": self.size}
 
     def read_snapshot(self) -> bytes:
         # Recheck after planning; never follow a newly redirected path outside policy.
-        checked = _check_path(self.project_root, self.relative_path, self.allowed_roots)
+        checked = _check_path(self.project_root, self.relative_path, self.allowed_roots, self.allowed_suffixes)
         if checked != self.source:
             raise InputAuthorizationError(f"输入路径在规划期间发生变化，请重新指定：{self.relative_path}")
         flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
@@ -112,12 +119,14 @@ class AuthorizedInput:
             data.decode("utf-8-sig")
         except UnicodeError as exc:
             raise InputAuthorizationError(f"输入必须使用UTF-8编码：{self.relative_path}") from exc
+        if self.expected_sha256 and sha256(data).hexdigest() != self.expected_sha256:
+            raise InputAuthorizationError(f"Previous delivery changed since verification: {self.relative_path}")
         if b"\x00" in data:
             raise InputAuthorizationError(f"输入包含二进制内容：{self.relative_path}")
         return data
 
 
-def _check_path(root, value, allowed_roots):
+def _check_path(root, value, allowed_roots, allowed_suffixes=ALLOWED_SUFFIXES):
     if (not isinstance(value, str) or not value or "\\" in value or ":" in value
             or Path(value).is_absolute() or PureWindowsPath(value).is_absolute()
             or any(part in {"", ".", ".."} or part.startswith(".") for part in value.split("/"))):
@@ -130,7 +139,7 @@ def _check_path(root, value, allowed_roots):
         if (not resolved.is_relative_to(root) or not any(resolved.is_relative_to(folder) for folder in allowed_roots)
                 or any(part.startswith(".") for part in resolved.relative_to(root).parts)):
             raise InputAuthorizationError(f"输入越出允许目录：{value}")
-        if path.suffix.lower() not in ALLOWED_SUFFIXES or resolved.suffix.lower() not in ALLOWED_SUFFIXES:
+        if path.suffix.lower() not in allowed_suffixes or resolved.suffix.lower() not in allowed_suffixes:
             raise InputAuthorizationError("首版输入仅支持UTF-8 .txt、.md文件")
         info = resolved.stat()
         if not stat.S_ISREG(info.st_mode):
@@ -142,7 +151,7 @@ def _check_path(root, value, allowed_roots):
         raise InputAuthorizationError(f"找不到或无法访问输入 {value}；请提供准确的项目内相对路径，不会自动选择其他目录的同名文件") from exc
 
 
-def authorize_inputs(project_root, paths, *, allowed_roots=None):
+def authorize_inputs(project_root, paths, *, allowed_roots=None, allowed_suffixes=ALLOWED_SUFFIXES):
     root = Path(project_root).resolve()
     folders = tuple(Path(p).resolve() for p in allowed_roots) if allowed_roots is not None else (root,)
     if not folders or any(not p.is_relative_to(root) for p in folders):
@@ -156,7 +165,7 @@ def authorize_inputs(project_root, paths, *, allowed_roots=None):
         value = value.replace("\\", "/")
         while value.startswith("./"):
             value = value[2:]
-        source = _check_path(root, value, folders)
+        source = _check_path(root, value, folders, allowed_suffixes)
         if source in sources:
             continue
         destination = value
@@ -166,7 +175,7 @@ def authorize_inputs(project_root, paths, *, allowed_roots=None):
             destination = f"inputs/input_{len(result) + 1}{source.suffix.lower()}"
         while destination.lower() in destinations:
             destination = f"inputs/{len(destinations)}_{destination.rsplit('/', 1)[-1]}"
-        result.append(AuthorizedInput(root, value, source, destination, folders, source.stat().st_size))
+        result.append(AuthorizedInput(root, value, source, destination, folders, source.stat().st_size, frozenset(allowed_suffixes)))
         sources.add(source)
         destinations.add(destination.lower())
     if sum(item.size for item in result) > MAX_TOTAL_BYTES:

@@ -3,12 +3,33 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
+from urllib.error import HTTPError
 
 from src.tools.git import GitTools
 from src.tools.web import WebTools
 
 
 class WebToolsTests(unittest.TestCase):
+    def test_configured_json_search_normalizes_results(self):
+        web = WebTools(search_provider="http_json", search_base_url="https://example.com/search",
+                       search_api_key="test-key")
+        row = {"title": "Example", "url": "https://example.com/doc", "snippet": "Summary"}
+        web._request = Mock(return_value=("application/json", json.dumps({"results": [row]}).encode()))
+        result = web.search("a & b", limit=1, alternate=True)
+        self.assertTrue(result.success, result.error)
+        self.assertEqual(json.loads(result.output), [row])
+        web._request.assert_called_once_with("https://example.com/search?q=a+%26+b&limit=1", search_token="test-key")
+        self.assertFalse(web.supports_alternate_search)
+
+    def test_json_search_reports_rate_limit_without_exposing_endpoint(self):
+        web = WebTools(search_provider="http_json", search_base_url="https://example.com/search",
+                       search_api_key="test-key")
+        web._request = Mock(side_effect=HTTPError("https://example.com/search", 429, "limited", {}, None))
+        result = web.search("private query")
+        self.assertFalse(result.success)
+        self.assertEqual(result.error, "Search API rate limit reached.")
+
     def test_search_parses_title_url_and_snippet(self):
         html = b'''<div class="result"><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fdoc">Example</a><div class="result__snippet">Useful result</div></div>'''
         web = WebTools()

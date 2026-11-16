@@ -37,6 +37,139 @@ class StructuredPlanningTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '直接阶段依赖'):
             validate_collaboration(nodes, {'required_dependencies':[{'upstream_role':'researcher','downstream_role':'coder'}]})
 
+    def test_declared_dependencies_prepare_environment_before_execution(self):
+        import json
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from src.application import runs
+        from src.orchestration.checkpoints import CheckpointStore
+
+        dependencies = {"runtime": ["flask==3.1.2"], "test": []}
+        image = "sha256:" + "a" * 64
+
+        def execute(task, agent, executor, *args, **kwargs):
+            self.assertEqual(executor.runner.image, image)
+            self.assertIn("flask==3.1.2", agent.history[0]["content"])
+            (task.workspace / "app.py").write_text("pass", encoding="utf8")
+            return {"status": "SUCCEEDED", "events": []}
+
+        def review(task, client, evidence, **kwargs):
+            self.assertEqual(kwargs["executor"].runner.image, image)
+            self.assertIn("flask==3.1.2", evidence["execution_environment"])
+            return {"success": True}
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "task.json"
+            path.write_text(json.dumps({
+                "name": "trial", "goal": "Create an application", "inputs": {},
+                "outputs": ["app.py"], "validator": "agent", "python_dependencies": dependencies,
+                "planning": {"scope": "single_coder"},
+            }), encoding="utf8")
+            with patch.object(runs, "PROJECT_ROOT", root), patch.object(runs, "load_settings", return_value=object()), \
+                 patch.object(runs, "create_agent", side_effect=lambda *args: SimpleNamespace(client=SimpleNamespace(complete=lambda _: None), history=[])), \
+                 patch.object(runs, "prepare_image", return_value=image) as prepare, \
+                 patch.object(runs, "run_tool_loop", side_effect=execute), \
+                 patch.object(runs, "verify_with_agent", side_effect=review):
+                result = runs.start_run(path)
+            self.assertEqual(result["status"], "SUCCEEDED", result.get("error"))
+            prepare.assert_called_once_with("python:3.13-slim", dependencies)
+            saved = CheckpointStore(Path(result["workspace"]) / "checkpoint.sqlite").load()
+            self.assertEqual(saved["metadata"]["python_image"], image)
+
+    def test_runtime_files_are_reported_together_and_kept_in_acceptance(self):
+        import json
+
+        goal = "Generate dashboard.html with dashboard.py from JSON fixtures in a temporary directory."
+        good = {"subtasks": [
+            {"id": "build", "capability": "coder", "goal": goal, "dependencies": [],
+             "inputs": [], "outputs": ["dashboard.py"], "acceptance_criteria": ["Generate dashboard.html"]},
+            {"id": "review", "capability": "verifier", "goal": "Run the generator in a temporary directory",
+             "dependencies": ["build"], "inputs": ["dashboard.py"], "outputs": [],
+             "acceptance_criteria": ["Inspect generated dashboard.html"]},
+        ]}
+        bad = json.loads(json.dumps(good))
+        bad["subtasks"][0]["outputs"].extend(["sample_bookings.json", "dashboard.html"])
+        bad["subtasks"][1]["inputs"].append("dashboard.html")
+        with self.assertRaisesRegex(ValueError, r"dashboard[.]html, sample_bookings[.]json"):
+            parse_plan(json.dumps(bad), "test", registry())
+        nodes = parse_plan(json.dumps(good), "test", registry())
+        self.assertEqual(nodes[0].output_files, ("dashboard.py",))
+        self.assertIn("Inspect generated dashboard.html", nodes[1].acceptance_criteria)
+
+    def test_user_guide_is_added_to_qa_and_final_delivery(self):
+        import json
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from src.application import runs
+        from src.orchestration.checkpoints import CheckpointStore
+
+        plan = json.dumps({"user_deliverables": ["DASHBOARD_USAGE.md"], "subtasks": [
+            {"id": "build", "capability": "coder", "goal": "Build dashboard", "dependencies": [],
+             "inputs": [], "outputs": ["dashboard.py"], "acceptance_criteria": ["Creates dashboard"]},
+            {"id": "release", "capability": "coder", "goal": "Write the user guide",
+             "dependencies": ["build"], "inputs": ["dashboard.py"],
+             "outputs": ["DASHBOARD_USAGE.md", "internal_notes.md"], "acceptance_criteria": ["Explains usage"]},
+            {"id": "verify", "capability": "verifier", "goal": "Verify",
+             "dependencies": ["build", "release"], "inputs": ["dashboard.py"],
+             "outputs": [], "acceptance_criteria": ["Check behavior"]},
+        ]})
+
+        class Client:
+            def complete(self, messages):
+                if "subtasks" in messages[0]["content"]:
+                    return plan
+                return '{"name":"accept_task","arguments":{}}'
+
+        def write(task, *args, **kwargs):
+            for path in task.output_files:
+                (task.workspace / path).write_text("verified example", encoding="utf8")
+            return {"status": "SUCCEEDED", "events": []}
+
+        def review(task, *args, **kwargs):
+            if "dashboard.py" in task.output_files and "DASHBOARD_USAGE.md" in task.output_files:
+                self.assertTrue((task.workspace / "DASHBOARD_USAGE.md").is_file())
+                self.assertFalse((task.workspace / "internal_notes.md").is_file())
+            return {"success": True}
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "task.json"
+            path.write_text(json.dumps({
+                "name": "dashboard", "goal": "Create a dashboard", "inputs": {},
+                "outputs": ["dashboard.py"], "validator": "agent",
+            }), encoding="utf8")
+            with patch.object(runs, "PROJECT_ROOT", root), patch.object(runs, "load_settings", return_value=object()), \
+                 patch.object(runs, "create_agent", side_effect=lambda *args: SimpleNamespace(client=Client(), history=[])), \
+                 patch.object(runs, "run_tool_loop", side_effect=write), \
+                 patch.object(runs, "verify_with_agent", side_effect=review):
+                result = runs.start_run(path, max_workers=1)
+            self.assertEqual(result["status"], "SUCCEEDED", result.get("error"))
+            workspace = Path(result["workspace"])
+            saved = CheckpointStore(workspace / "checkpoint.sqlite").load()
+            self.assertEqual(saved["metadata"]["task"]["output_files"], ["dashboard.py", "DASHBOARD_USAGE.md"])
+            self.assertIn("DASHBOARD_USAGE.md", result["results"]["verify"]["verified_artifacts"])
+            self.assertTrue((workspace / "DASHBOARD_USAGE.md").is_file())
+            self.assertFalse((workspace / "internal_notes.md").exists())
+
+    def test_source_count_must_come_from_request_and_drives_fetch_budget(self):
+        from src.orchestration.source_policy import original_request, research_limits, validate_source_counts
+
+        plain = "Investigate the evidence and write a fact-check article."
+        generated = "The article must cite at least 8 credible sources."
+        with self.assertRaisesRegex(ValueError, "numerical source requirement"):
+            validate_source_counts(generated, plain)
+        embedded = generated + "\nOriginal group message: " + plain
+        self.assertEqual(original_request(embedded), plain)
+        self.assertEqual(research_limits(embedded)["fetch_url"], 5)
+        explicit = "请至少引用8个可信来源。"
+        validate_source_counts(generated, explicit)
+        self.assertGreater(research_limits(explicit)["fetch_url"], 8)
+
     def test_no_permission_fields(self):
         with self.assertRaises(ValueError):
             validate_planning({'allowed_tools':['git_push']})

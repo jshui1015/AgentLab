@@ -39,6 +39,24 @@ class JsonAgent:
         self.max_format_retries = max_format_retries
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
         self._task_id = None
+        self.allowed_actions = None
+
+    def set_action_scope(self, tools):
+        self.allowed_actions = frozenset(tools) | {"finish"}
+        lines = []
+        for line in SYSTEM_PROMPT.splitlines():
+            if line.startswith("- ") and line[2:].partition("：")[0] not in self.allowed_actions:
+                continue
+            if "run_python" not in self.allowed_actions and line.startswith("同一阶段的边界"):
+                continue
+            lines.append(line)
+        if "run_python" not in self.allowed_actions:
+            lines.append(
+                "本节点没有代码执行权限。通过阅读已声明的输入核对接口与文档，"
+                "不要创建验证脚本或尝试运行命令。交付文件就绪后使用 finish，"
+                "实际运行由具备执行权限的节点负责。"
+            )
+        self.history[0] = {"role": "system", "content": "\n".join(lines)}
 
     def next_action(self, task: Task, last_result: ToolResult | None) -> Action:
         if self._task_id is not None and self._task_id != task.id:
@@ -50,7 +68,7 @@ class JsonAgent:
             "last_result": asdict(last_result) if last_result is not None else None,
         }
         self.history.append({"role": "user", "content": json.dumps(observation, ensure_ascii=False)})
-        format_retries = 0
+        format_failures = []
         response_retry = None
         while True:
             # Constrain the first response too, avoiding a repair round for
@@ -78,12 +96,20 @@ class JsonAgent:
                 continue
             self.history.append({"role": "assistant", "content": response})
             try:
-                return parse_action(response)
+                action = parse_action(response)
+                if self.allowed_actions is not None and action.name not in self.allowed_actions:
+                    raise ActionParseError(f"本节点未获授权的动作：{action.name}")
+                return action
             except ActionParseError as exc:
-                if format_retries == self.max_format_retries:
-                    raise ActionParseError(f"动作解析失败，格式重试次数已用完：{exc}") from exc
+                format_failures.append(str(exc))
+                if len(format_failures) > self.max_format_retries:
+                    details = "；".join(dict.fromkeys(format_failures))
+                    raise ActionParseError(f"动作解析失败，格式重试次数已用完：{details}") from exc
+                guidance = (
+                    " 可用动作：" + ", ".join(sorted(self.allowed_actions)) + "。"
+                    if self.allowed_actions is not None else ""
+                )
                 self.history.append({
                     "role": "user",
-                    "content": f"格式校验失败：{exc}。请修正并重新返回一个合法动作；尚未执行任何工具。",
+                    "content": f"格式校验失败：{exc}。请修正并重新返回一个合法动作；尚未执行任何工具。{guidance}",
                 })
-                format_retries += 1

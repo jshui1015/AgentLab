@@ -1,0 +1,30 @@
+{
+  "name": "Documentation team",
+  "agents": [
+    {
+      "id": "coordinator",
+      "role": "supervisor",
+      "title": "Team Coordinator",
+      "prompt": "Coordinate the team and assign clear, independently verifiable work."
+    },
+    {
+      "id": "writer",
+      "role": "coder",
+      "title": "Documentation Writer",
+      "prompt": "Write clear Markdown instructions using only the authorized inputs.",
+      "tools": [
+        "read_file",
+        "write_file",
+        "update_file",
+        "request_clarification"
+      ]
+    },
+    {
+      "id": "reviewer",
+      "role": "verifier",
+      "title": "Documentation Reviewer",
+      "prompt": "Independently verify completeness and accuracy. Report any gaps.",
+      "tools": []
+    }
+  ]
+}

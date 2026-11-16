@@ -76,6 +76,66 @@ class ResearchTests(unittest.TestCase):
         self.assertNotIn("invented.example.com", answer)
         self.assertEqual(len(self.loop.record["model_errors"]), 2)
 
+    def test_discovered_link_is_fetched_before_citation_even_after_search_budget(self):
+        candidate = "https://weather.example.com/forecast/today"
+        web = WebTools()
+        def page(url):
+            if url == candidate:
+                return "text/plain", b"Shanghai forecast: sunny."
+            return "text/html", b'<a href="/forecast/today">Forecast</a>'
+        self.loop.web = web
+        scope = {"question": "Find the Shanghai forecast", "location": None, "dates": []}
+        self.client.complete.side_effect = [
+            action("fetch_url", url=URL),
+            action("fetch_url", url=URL + "/a"),
+            action("fetch_url", url=URL + "/b"),
+            final("Sunny in Shanghai.", [candidate]),
+            final("Sunny in Shanghai.", [candidate]),
+        ]
+        with patch.object(web, "_request", side_effect=page) as request:
+            answer = self.loop.run(scope, [])
+        self.assertEqual(request.call_args_list[-1].args[0], candidate)
+        self.assertIn(candidate, answer)
+        self.assertEqual(self.loop.sources[candidate]["kind"], "fetch_url")
+
+    def test_scholarly_search_only_cites_papers_with_verified_publication_dates(self):
+        url = "https://doi.org/10.1234/current"
+        web = WebTools(search_provider="wikipedia")
+        self.loop.web = web
+        scope = {"question": "Find a recent robot learning paper", "location": None, "dates": [],
+                 "domain": "scholarly", "search_query": "robot learning",
+                 "date_range": ["2025-11-13", "2026-11-13"]}
+        records = [{"DOI": "10.1234/" + key, "title": ["Robot learning"], "type": "journal-article",
+                    "published": {"date-parts": [parts]}}
+                   for key, parts in [("old", [2024, 11, 1]), ("current", [2026, 1, 5]), ("unknown", [2026])]]
+        self.client.complete.side_effect = [
+            action("web_search", query="robot"),
+            final("A paper about robot learning.", [url]),
+        ]
+        with patch.object(web, "_request", return_value=("application/json", json.dumps(
+                {"message": {"items": records}}).encode())) as request:
+            answer = self.loop.run(scope, [])
+        self.assertIn("api.crossref.org", request.call_args.args[0])
+        self.assertIn("from-pub-date", request.call_args.args[0])
+        self.assertIn(url, answer)
+        self.assertEqual(list(self.loop.sources), [url])
+        self.assertEqual(self.loop.sources[url]["metadata"]["published"], "2026-01-05")
+
+    def test_english_follow_up_accepts_dated_chinese_source_for_same_city(self):
+        scope = assistant.parse_intent(json.dumps({
+            "kind": "research", "question": "What is today's weather in Shanghai?",
+            "location": "Shanghai", "location_aliases": ["上海"], "dates": ["2026-11-13"],
+        }))
+        self.web.fetch_url.return_value = ToolResult(True, output="上海市\n2026-11-13\n晴20℃")
+        self.client.complete.side_effect = [
+            action("fetch_url", url=URL), final("Shanghai is sunny, 20°C."),
+        ]
+        answer = self.loop.run(scope, [{"role": "user", "content": "what about Shanghai"}])
+        self.assertIn("Shanghai is sunny", answer)
+        self.assertIn("Sources:", answer)
+        self.assertFalse(research._location_matches(scope, "Hangzhou 2026-11-13"))
+        self.assertTrue(research._location_matches(scope, "SHANGHAI, 2026-11-13"))
+
     def test_missing_or_wrong_source_date_cannot_claim_weather(self):
         self.web.fetch_url.return_value = ToolResult(True, output="上海2026-11-12晴20℃")
         answer = self.run_loop([action("fetch_url", url=URL), final("今天20℃确定无疑")])
@@ -313,3 +373,65 @@ class SearchTransportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OfficialNewsDiscoveryTests(unittest.TestCase):
+    def test_discovery_ranks_actual_article_links_without_citing_the_index_as_evidence(self):
+        base = "https://hkust.edu.hk"
+        ai_article = base + "/news/student-ai-research-workshop"
+        unrelated_article = base + "/news/campus-sports-day"
+        html = f"""
+        <a href="/news/listing?page=2">Next page</a>
+        <a href="{unrelated_article}">Sports</a>
+        <a href="/news/student-ai-research-workshop">AI workshop</a>
+        <a href="{ai_article}#top">Duplicate</a>
+        <a href="https://example.com/news/ai-research">Off-site</a>
+        """
+        web = WebTools(search_provider="wikipedia")
+        with patch.object(web, "_request", return_value=("text/html", html.encode())) as request:
+            result = web.search_hkust_news("site:hkust.edu.hk AI research", limit=5)
+        self.assertTrue(result.success)
+        request.assert_called_once_with(base + "/news/listing")
+        rows = json.loads(result.output)
+        self.assertEqual([row["url"] for row in rows], [ai_article, unrelated_article])
+        self.assertEqual(rows[0]["discovery_url"], base + "/news/listing")
+
+
+class GraphWebBudgetTests(unittest.TestCase):
+    def test_duplicate_and_over_budget_preserve_write_and_finish(self):
+        from types import SimpleNamespace
+
+        from src.hitl.service import ExecutionContext
+        from src.orchestration.models import Task
+        from src.orchestration.tool_loop import run_tool_loop, web_evidence
+        from src.tools.executor import ExecutionOutcome
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            task = Task("Gather evidence", root, output_files=("sources.md",), validator="agent")
+            from src.orchestration.models import Action
+            actions = [Action("web_search", {"query": query})
+                       for query in ("first", " FIRST ", "second", "third", "fourth", "fifth")]
+            actions.extend([Action("fetch_url", {"url": "https://example.com/story"}),
+                            Action("write_file", {"path": "sources.md", "content": "Evidence"}),
+                            Action("finish", {})])
+            agent = SimpleNamespace(history=[], next_action=Mock(side_effect=actions))
+
+            def execute(context, action, **options):
+                if action.name == "write_file":
+                    (root / "sources.md").write_text(action.arguments["content"], encoding="utf-8")
+                output = "Actual article text" if action.name == "fetch_url" else "[]"
+                return ExecutionOutcome(None, "SUCCEEDED", ToolResult(True, output=output))
+
+            executor = SimpleNamespace(execute_action=Mock(side_effect=execute))
+            result = run_tool_loop(task, agent, executor, ExecutionContext(task.id, "coder"),
+                                   bounded_research=True)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        statuses = [event["status"] for event in result["events"]]
+        self.assertIn("WEB_DUPLICATE", statuses)
+        self.assertIn("WEB_BUDGET_EXHAUSTED", statuses)
+        self.assertEqual(executor.execute_action.call_count, 6)
+        evidence, = web_evidence(result["events"])
+        self.assertEqual(evidence["url"], "https://example.com/story")
+        self.assertEqual(evidence["excerpt"], "Actual article text")
+        self.assertIsNotNone(evidence["retrieved_at"])

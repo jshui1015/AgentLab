@@ -47,6 +47,18 @@ class VerifierTests(unittest.TestCase):
             self.assertEqual((workspace / "heap.py").read_text(encoding="utf-8"), "original")
             return result
 
+    def test_failed_verdict_records_only_declared_delivery_paths(self):
+        defect = {"command": "heap --count 2", "expected": "exit 0",
+                  "actual": "unknown flag", "files": ["heap.py"]}
+        result = self.run_case([
+            action("finish", passed=False, feedback="wrong flag",
+                   defects=[{**defect, "files": ["../unrelated.py"]}]),
+            action("finish", passed=False, feedback="wrong flag", defects=[defect]),
+        ])
+        self.assertFalse(result["success"])
+        self.assertTrue(result["revision_required"])
+        self.assertEqual(result["defects"], [defect])
+
     def test_no_execution_cannot_pass(self):
         result = self.run_case([action("finish", passed=True, feedback="looks fine")])
         self.assertFalse(result["success"])

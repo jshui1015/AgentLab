@@ -45,6 +45,8 @@ class Task:
     permission_policy: dict = field(default_factory=dict)
     memory_mode: str = "off"
     planning: dict | None = None
+    behavior_check: str | None = None
+    python_dependencies: dict | None = None
 
 
 @dataclass(frozen=True)

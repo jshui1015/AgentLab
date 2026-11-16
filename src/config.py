@@ -2,10 +2,13 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 CONFIG_KEYS = {"AGENTLAB_AGENT", "LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY",
-               "AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY", "AGENTLAB_GIT_REMOTE", "AGENTLAB_WEB_ALLOW_FAKE_IP"}
+               "AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY", "AGENTLAB_GIT_REMOTE", "AGENTLAB_WEB_ALLOW_FAKE_IP",
+               "AGENTLAB_SEARCH_PROVIDER", "AGENTLAB_SEARCH_BASE_URL", "AGENTLAB_SEARCH_API_KEY",
+               "AGENTLAB_PYTHON_IMPORT_MAP"}
 
 
 @dataclass(frozen=True)
@@ -17,6 +20,19 @@ class Settings:
     api_key: str = field(default="", repr=False)
     git_remote: str = ""
     web_allow_fake_ip: bool = False
+    search_provider: str = "bing"
+    search_base_url: str = ""
+    search_api_key: str = field(default="", repr=False)
+    python_import_map: str = "{}"
+
+
+def web_tool_options(settings):
+    return {
+        "allow_fake_ip": getattr(settings, "web_allow_fake_ip", False),
+        "search_provider": getattr(settings, "search_provider", "bing"),
+        "search_base_url": getattr(settings, "search_base_url", ""),
+        "search_api_key": getattr(settings, "search_api_key", ""),
+    }
 
 
 def load_settings(root: Path, environ: Mapping[str, str] | None = None) -> Settings:
@@ -55,9 +71,22 @@ def load_settings(root: Path, environ: Mapping[str, str] | None = None) -> Setti
         api_key=values.get("LLM_API_KEY", ""),
         git_remote=values.get("AGENTLAB_GIT_REMOTE", ""),
         web_allow_fake_ip=values.get("AGENTLAB_WEB_ALLOW_FAKE_IP", "0") == "1",
+        search_provider=values.get("AGENTLAB_SEARCH_PROVIDER", "bing").strip().lower(),
+        search_base_url=values.get("AGENTLAB_SEARCH_BASE_URL", "").strip(),
+        search_api_key=values.get("AGENTLAB_SEARCH_API_KEY", ""),
+        python_import_map=values.get("AGENTLAB_PYTHON_IMPORT_MAP", "{}"),
     )
     if settings.agent not in {"mock", "json-mock", "deepseek", "hkgai"}:
         raise ValueError("AGENTLAB_AGENT 只允许 mock、json-mock、deepseek、hkgai")
     if settings.provider not in {"mock", "deepseek", "hkgai"}:
         raise ValueError("LLM_PROVIDER 只允许 mock、deepseek、hkgai")
+    if settings.search_provider not in {"bing", "duckduckgo", "wikipedia", "http_json"}:
+        raise ValueError("AGENTLAB_SEARCH_PROVIDER must be bing, duckduckgo, wikipedia, or http_json.")
+    if settings.search_provider == "http_json":
+        url = urlsplit(settings.search_base_url)
+        if (url.scheme != "https" or not url.hostname or url.username is not None
+                or url.password is not None or url.query or url.fragment):
+            raise ValueError("AGENTLAB_SEARCH_BASE_URL must be an HTTPS endpoint without credentials, query, or fragment.")
+        if not settings.search_api_key.strip() or any(char in settings.search_api_key for char in "\r\n"):
+            raise ValueError("AGENTLAB_SEARCH_API_KEY must contain a valid search API key.")
     return settings

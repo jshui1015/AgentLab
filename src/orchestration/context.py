@@ -15,7 +15,7 @@ def clipped(text, limit):
 
 def dependency_summary(body):
     return {key: deepcopy(body[key]) if key not in {'feedback', 'error'} else clipped(body[key], 1000)
-            for key in ('success', 'status', 'feedback', 'error', 'verification', 'human_approvals', 'human_clarifications') if key in body}
+            for key in ('success', 'status', 'feedback', 'error', 'verification', 'human_approvals', 'human_clarifications', 'web_evidence') if key in body}
 
 
 def relevant_messages(messages, node_id):

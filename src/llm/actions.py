@@ -29,7 +29,8 @@ def validate_action(action: Action) -> Action:
     if not isinstance(action, Action):
         raise ActionParseError("必须返回 Action")
     if not isinstance(action.name, str) or action.name not in ACTION_ARGUMENTS:
-        raise ActionParseError("未知或未启用的动作")
+        name = ascii(action.name[:80]) if isinstance(action.name, str) else "<invalid name>"
+        raise ActionParseError(f"未知或未启用的动作：{name}")
     if not isinstance(action.arguments, dict):
         raise ActionParseError("arguments 必须是对象")
     keys = set(action.arguments)

@@ -50,3 +50,20 @@ class ArtifactContractTests(unittest.TestCase):
         nodes = self.parse()
         with self.assertRaisesRegex(ValueError, "直接生产依赖"):
             validate_contracts(task, nodes, nodes[-1])
+
+
+    def test_evidence_only_plan_cannot_cover_newsroom_deliverables(self):
+        task = Task("Publish a cross-channel news report", Path("unused"),
+                    output_files=("news_report.md", "channel_pack.txt", "sources.md"))
+        self.plan = [node("research", "coder", [], [], ["sources.md"]),
+                     node("review", "verifier", ["research"], ["sources.md"], [])]
+        nodes = self.parse()
+        with self.assertRaises(ValueError):
+            validate_contracts(task, nodes, nodes[-1])
+
+        self.plan.insert(1, node("publication", "coder", ["research"], ["sources.md"],
+                                 ["news_report.md", "channel_pack.txt"]))
+        self.plan[-1]["dependencies"].append("publication")
+        self.plan[-1]["inputs"].extend(["news_report.md", "channel_pack.txt"])
+        nodes = self.parse()
+        validate_contracts(task, nodes, nodes[-1])

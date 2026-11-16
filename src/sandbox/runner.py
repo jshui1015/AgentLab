@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 from time import monotonic
@@ -11,10 +12,61 @@ from src.tools.files import FileTools
 from src.orchestration.activity import activity
 
 
+BASE_IMAGE = "python:3.13-slim"
+STREAMLIT_IMAGE = "agentlab-python-streamlit:1.50.0"
+
+
+def missing_dependency(result, script, runner):
+    """Extract an uncaught Python import failure from the execution result."""
+    if result.success:
+        return None
+    lines = result.error.strip().splitlines()
+    match = re.fullmatch(r"ModuleNotFoundError: No module named '([\w.]+)'", lines[-1]) if lines else None
+    if not match:
+        return None
+    module = match[1]
+    image = getattr(runner, "image", BASE_IMAGE)
+    return {"module": module, "image": image, "script": script}
+
+
+def dependency_feedback(failure):
+    module = failure["module"]
+    if module.split(".")[0] in {"pytest", "_pytest"}:
+        advice = "Replace pytest with standard-library unittest or assertions and rerun."
+    else:
+        advice = ("Check the import and workspace paths. If this is an external runtime dependency, "
+                  "report it as unverified until a prepared image supplies it. "
+                  "Declare the distribution in the task or configure a trusted import mapping.")
+    return (f'{failure["script"]}: missing Python module {module!r} in {failure["image"]}. '
+            f'The execution container is offline. {advice} Do not attempt pip install in the task.')
+
+
+def unresolved_dependency(events):
+    for event in reversed(events):
+        if event.get("action") == "run_python":
+            return event.get("missing_dependency")
+    return None
+
+
 class DockerRunner:
-    def __init__(self, image: str = "python:3.13-slim", timeout: float = 30):
+    def __init__(self, image: str = BASE_IMAGE, timeout: float = 30):
         self.image = image
         self.timeout = timeout
+
+    def environment_contract(self):
+        description = (
+            f"Python 3.13, Docker image {self.image}, no network. "
+            "Use unittest or assertions for tests; pytest is not provisioned. "
+            "Declare application runtime dependencies separately from test tools. "
+            "Do not install packages during task execution."
+        )
+        if self.image == STREAMLIT_IMAGE:
+            return description + (
+                " Streamlit 1.50.0 and its dependencies are present. "
+                "Test the actual page offline with streamlit.testing.v1.AppTest: change the date inputs, "
+                "rerun, and assert updated charts and summaries, including cancellations where required."
+            )
+        return description + " Only the Python standard library is guaranteed."
 
     def execution_config(self):
         try:
@@ -32,7 +84,7 @@ class DockerRunner:
     def run_snapshot(self, workspace, script, output_root, outputs):
         return self.run_python(workspace,script, output_root=output_root, outputs=outputs)
 
-    def run_python(self, workspace: Path, script: str, *, output_root=None, outputs=()) -> ToolResult:
+    def run_python(self, workspace: Path, script: str, *, output_root=None, outputs=(), cli_guard=None) -> ToolResult:
         started = monotonic()
         try:
             files = FileTools(workspace)
@@ -51,6 +103,14 @@ class DockerRunner:
         python_path = ["--env", "PYTHONPATH=/workspace"] if output_root is not None else []
         for output in outputs:
             output_mounts += ["--mount", f"type=bind,source={Path(output_root)/output},target=/workspace/{output}"]
+        entry = target.relative_to(files.workspace).as_posix()
+        guard_mount = []
+        interpreter_args = ["python", "-B", "-X", "utf8", entry]
+        if cli_guard is not None:
+            if output_root is None or outputs:
+                raise ValueError("Scoped CLI verification requires a fully read-only snapshot")
+            guard_mount = ["--mount", f"type=bind,source={cli_guard},target=/agentlab-cli-guard.py,readonly"]
+            interpreter_args = ["python", "-I", "-S", "-B", "-X", "utf8", "/agentlab-cli-guard.py", "test", entry]
         command = [
             "docker", "run", "--rm", "--name", name, *user,
             "--network", "none", "--cpus", "1", "--memory", "256m",
@@ -58,9 +118,8 @@ class DockerRunner:
             "--security-opt", "no-new-privileges", "--read-only",
             "--tmpfs", "/tmp:rw,nosuid,size=64m",
             "--mount", f"type=bind,source={files.workspace},target=/workspace" + (",readonly" if output_root is not None else ""),
-            *output_mounts, *python_path,
-            "--workdir", "/workspace", self.image,
-            "python", "-B", "-X", "utf8", target.relative_to(files.workspace).as_posix(),
+            *output_mounts, *python_path, *guard_mount,
+            "--workdir", "/workspace", self.image, *interpreter_args,
         ]
         try:
             activity(f"Docker execution · python -B -X utf8 {target.relative_to(files.workspace).as_posix()!r}")

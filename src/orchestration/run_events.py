@@ -15,8 +15,9 @@ def seconds(start, end):
 
 
 class RunClock:
-    def __init__(self, task_id, saved=None):
+    def __init__(self, task_id, saved=None, *, coordinator="supervisor"):
         self.task_id = task_id
+        self.coordinator = coordinator
         self.events = list((saved or {}).get("run_events", []))
         self.seq = max((e["seq"] for e in self.events), default=0)
         self.timing = dict(saved["timing"]) if saved and isinstance(saved.get("timing"), dict) else None
@@ -30,7 +31,7 @@ class RunClock:
 
     def emit(self, event_type, node=None, data=None, created_at=None):
         self.seq += 1
-        event = RunEvent(self.task_id, event_type, node.assigned_agent_id if node else "supervisor",
+        event = RunEvent(self.task_id, event_type, node.assigned_agent_id if node else self.coordinator,
                          subtask_id=node.id if node else None, data=data or {}, seq=self.seq,
                          created_at=created_at or utc_now())
         self.events.append(to_record(event))

@@ -25,3 +25,19 @@ For a sales file, try: “Summarize sales by category and save report.md.” The
 ## Verification
 
 Run `python -m unittest tests.test_ui_workspace tests.test_uploads -v` for workspace and upload checks. Browser interaction and real HKGAI runs can be verified separately.
+
+
+## Role Initialization
+
+Select **New chat**, then choose **Default roles** or **Custom roles** in
+**Role Initialization**. With custom roles, choose **Saved settings** and select
+**Start chat with settings**, or upload a role Markdown or team JSON file and
+select **Import roles and start chat**. A new team chat starts with its own
+message history and linked runs. Open earlier custom-role conversations from
+**Recent chats**, alongside conversations with the default roles.
+
+Describe a follow-up in the team chat. AgentLab identifies the intent from
+your current message and matches it locally to a previously verified delivery.
+If several deliveries could match, include the project or filename in the task. The task panel handles question
+responses, approvals and results. Choose **New chat** or a saved personal chat
+to switch back to the default team.
