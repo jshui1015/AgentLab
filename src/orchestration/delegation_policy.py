@@ -19,7 +19,8 @@ class DelegationPolicy:
         self.rules = frozenset(source)
 
     def allows(self, sender, receiver, capability):
+        role_capability = receiver.role if capability == receiver.id else capability
         return (sender.id != receiver.id
                 and "delegate_task" in sender.allowed_tools
                 and capability in receiver.capabilities
-                and (sender.role, capability, receiver.role) in self.rules)
+                and (sender.role, role_capability, receiver.role) in self.rules)

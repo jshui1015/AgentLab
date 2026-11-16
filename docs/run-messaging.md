@@ -76,3 +76,91 @@ python -m unittest discover -s tests -v
 专项测试覆盖成员访问、私聊和定向群聊隔离、身份防冒充、持久化与写锁、只读查询、旧运行提示、损坏快照，以及消息进入恢复后的协商上下文。跨进程 Graph 测试另覆盖新运行的 5 个会话、审批暂停后私聊投递、旧运行恢复不迁移。
 
 当前全量 217 项测试通过，包含真实 Docker 和本地 Git 测试；本次消息功能的测试使用确定模型响应，未新增真实 HKGAI 调用。
+
+## Start a task from an existing group
+
+List conversations for a saved run and choose its group conversation. Use a
+safe checkpoint, such as a completed run.
+
+```powershell
+python -m src.cli.app conversations --run-id <source-run-id>
+python -m src.cli.app send --run-id <source-run-id> --conversation <group-id> --start-task --text "Compare Dijkstra and Bellman-Ford, then implement and independently test shortest paths with negative edges in Python."
+python -m src.cli.app messages --run-id <source-run-id> --conversation <group-id>
+```
+
+The command prints a task message ID before making model calls. To retry or
+synchronize receipts, repeat the same command with `--message-id <printed-id>`
+and the same text. The source checkpoint records the request and linked run ID
+before execution. The linked run records its group origin in checkpoint metadata
+and in the Graph report. Use the linked run ID for approvals and resume.
+The original group receives status receipts and, on success, the deliverable names.
+
+Private conversations are ineligible. Ordinary messages still use `--to`.
+If a process stops after reserving a run directory but before saving its first
+checkpoint, inspect that run directory before deciding how to recover.
+
+## Course scenario roles
+
+Use the course archive to create a group with the scenario's four named agents
+and their supplied role prompts.
+
+```powershell
+python -m src.cli.app create-scenario --archive "$HOME/Downloads/Mid_Test.zip" --scenario software
+```
+
+Choose `software`, `newsroom`, or `fund`. Use the printed group run and
+conversation IDs with the existing `send --start-task` command. Plans,
+negotiation messages, and execution records use the scenario agent IDs. Tool
+permissions are assigned by the runtime. Git operations still follow the
+existing approval policy. Standalone runs use the default agent team.
+
+Use the same group IDs to submit subsequent tasks. The group preserves its
+roster and launch history. Each task has its own workspace and checkpoint;
+previous task files are not automatically carried into the next workspace.
+
+
+To continue the latest verified task in the same group, send the new task with
+`--start-task --continue-latest`. The group receipt identifies the source run.
+The new run freezes its declared, verified artifacts under `previous/` and
+receives recent group-wide messages. Use the same option when retrying the same
+message ID. Explicit text inputs can be added in the new request. Data written
+outside the previous task's declared and verified outputs is not carried over.
+
+Use `--continue-from <verified-run-id>` to select an earlier successful delivery
+from the same group when a newer task is unrelated. This option is mutually
+exclusive with `--continue-latest`.
+
+### Custom team JSON
+
+```powershell
+python -m src.cli.app create-scenario --config docs/examples/custom-team.json
+```
+
+Use the printed group and conversation IDs with `send --start-task`. The roster
+has a name and 3–9 agents. Each agent specifies a unique lowercase `id`, a
+`title`, a `prompt`, and a runtime `role`: `supervisor`, `researcher`, `coder`,
+or `verifier`. Include one supervisor, at least one coder, and one final verifier.
+The supervisor plans; the researcher analyzes evidence, the coder produces
+files or uses explicitly granted tools, and the verifier independently checks
+deliverables.
+
+Optional `tools` narrows or selects permissions within the runtime role. A
+coder needs `write_file`. With no tool list, coders receive basic file tools
+and clarification; opt in to networking, Python execution or Git as needed.
+A Python delivery requires the final verifier to have `run_python` (its default).
+The verifier reads declared files through the existing isolated verification
+workflow. File, network and Git policies and approvals still apply.
+`--config` is an alternative to the course `--archive ... --scenario ...` form.
+
+
+### Extracted course Markdown
+
+Use `create-scenario --roles-file PATH` with an extracted
+`01_role_initialization.md`. The CLI matches the roster to a course scenario
+and preserves the role prompts. Optionally supply `--scenario` to check that
+the file matches the intended team. Custom rosters with explicit runtime
+roles and grants use `--config`.
+
+To submit a task Markdown file through PowerShell, read it with
+`$task = Get-Content -Raw -Encoding utf8 -LiteralPath "02_task_1.md"`
+and use `send --start-task --text $task` with the group IDs.

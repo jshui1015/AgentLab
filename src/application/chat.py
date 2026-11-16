@@ -108,7 +108,7 @@ class ChatSession:
             return answer
 
 
-def list_recent_sessions(limit=20):
+def list_recent_sessions(limit=20, *, include_timestamp=False):
     """List saved conversations without creating sessions or contacting the model."""
     root = PROJECT_ROOT / "runs" / "chats"
     if not root.is_dir():
@@ -125,7 +125,7 @@ def list_recent_sessions(limit=20):
         except (OSError, ValueError):
             continue
     sessions = []
-    for _, session_id, path in sorted(candidates, reverse=True):
+    for updated_at, session_id, path in sorted(candidates, reverse=True):
         try:
             with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
                 row = db.execute("SELECT payload FROM checkpoints WHERE id=1").fetchone()
@@ -135,7 +135,8 @@ def list_recent_sessions(limit=20):
             title = next((" ".join(m["content"].split()) for m in record["messages"]
                           if m["role"] == "user"), "")
             if title:
-                sessions.append((title[:42] + ("…" if len(title) > 42 else ""), session_id))
+                choice = (title[:42] + ("…" if len(title) > 42 else ""), session_id)
+                sessions.append((*choice, updated_at) if include_timestamp else choice)
         except (OSError, sqlite3.Error, ValueError, AttributeError, KeyError, TypeError):
             continue
         if limit is not None and len(sessions) >= limit:

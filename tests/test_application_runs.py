@@ -54,6 +54,54 @@ class ApplicationRunTests(unittest.TestCase):
         stack.enter_context(patch.object(runs, "verify_with_agent", side_effect=verify))
         return stack
 
+    def test_scenario_roles_bind_plan_negotiation_and_tool_permissions(self):
+        roles = {actor: {"role": role, "title": actor.title(), "prompt": f"Assigned duties for {actor}"}
+                 for actor, role in [("lead", "supervisor"), ("dev", "coder"),
+                                     ("release", "coder"), ("qa", "verifier")]}
+        roles["dev"]["tools"] = ["write_file", "run_python"]
+        roles["release"]["tools"] = ["write_file", "git_push"]
+        rows = json.loads(self.plan)["subtasks"]
+        rows[0]["capability"] = "dev"
+        rows[1]["capability"] = "qa"
+        rows[1]["dependencies"].append("release_notes")
+        rows.insert(1, {"id": "release_notes", "goal": "write notes", "capability": "release",
+                        "dependencies": ["code"], "inputs": ["report.md"], "outputs": ["notes.md"],
+                        "acceptance_criteria": ["nonempty"]})
+        accept = '{"name":"accept_task","arguments":{}}'
+        agents = [SimpleNamespace(client=ScriptedClient(responses), history=[]) for responses in
+                  ([json.dumps({"subtasks": rows})], [accept], [accept], [accept])]
+        calls = {}
+
+        def create(*args):
+            return agents.pop(0) if agents else SimpleNamespace(client=ScriptedClient([]), history=[])
+
+        def execute(task, agent, executor, context, **kwargs):
+            calls[context.agent_id] = executor.allowed_tools
+            self.assertIn("Assigned duties for " + context.agent_id, agent.history[-1]["content"])
+            for name in task.output_files:
+                (task.workspace / name).write_text("verified text")
+            return {"status": "SUCCEEDED", "events": []}
+
+        def verify(task, client, evidence, **kwargs):
+            self.assertEqual(kwargs["context"].agent_id, "qa")
+            self.assertIn("Assigned duties for qa", evidence["scenario_role"])
+            return {"success": True}
+
+        with patch.object(runs, "load_settings", return_value=object()), \
+             patch.object(runs, "create_agent", side_effect=create), \
+             patch.object(runs, "run_tool_loop", side_effect=execute), \
+             patch.object(runs, "verify_with_agent", side_effect=verify):
+            result = runs.start_run(self.task_path, scenario_roles=roles, max_workers=1)
+        self.assertEqual(result["status"], "SUCCEEDED", result)
+        self.assertEqual([node["assigned_agent_id"] for node in result["subtasks"]], ["dev", "release", "qa"])
+        self.assertIn("run_python", calls["dev"])
+        self.assertNotIn("git_push", calls["dev"])
+        self.assertIn("git_push", calls["release"])
+        saved = runs.read_run_checkpoint(result["run_id"])
+        messages = saved["negotiation"]["router"]["messages"]
+        self.assertEqual({m["sender_id"] for m in messages}, set(roles))
+        self.assertEqual(saved["metadata"]["scenario_roles"], roles)
+
     def test_single_coder_python_uses_final_review_only(self):
         self.plan = self.plan.replace("report.md", "solution.py")
         self.task_path.write_text(json.dumps({"name": "example", "goal": "write code",
@@ -110,6 +158,34 @@ class ApplicationRunTests(unittest.TestCase):
             result = runs.resume_run(run_id)
         self.assertEqual(result["status"], "SUCCEEDED")
         self.assertEqual(runs.get_run_metrics(run_id)["execution_count"], 2)
+
+    def test_dashboard_behavior_failure_overrides_model_approval(self):
+        raw = json.loads(self.task_path.read_text())
+        raw.update(goal="Generate offline booking dashboard", outputs=["dashboard.py"],
+                   behavior_check="booking_dashboard")
+        self.task_path.write_text(json.dumps(raw))
+        self.plan = self.plan.replace("report.md", "dashboard.py")
+        with self.runtime(output="dashboard.py"), patch(
+            "src.evaluation.dashboard_behavior.check_dashboard",
+            return_value={"success": False, "feedback": "Date controls did not update charts"},
+        ) as behavior:
+            result = runs.start_run(self.task_path, max_revisions=0)
+        behavior.assert_called_once_with("verified report")
+        self.assertEqual(result["status"], "FAILED")
+        self.assertFalse((Path(result["workspace"]) / "dashboard.py").exists())
+        self.assertIn("Date controls", result["results"]["review"]["feedback"])
+
+    def test_successful_verifier_cannot_publish_an_empty_deliverable(self):
+        def verify(task, client, evidence, **options):
+            if options["executor"].execution_phase == "final_verifier":
+                (task.workspace / "report.md").write_text("  \n")
+            return {"success": True}
+
+        with self.runtime(), patch.object(runs, "verify_with_agent", side_effect=verify):
+            result = runs.start_run(self.task_path)
+        self.assertEqual(result["status"], "FAILED")
+        self.assertIn("Required deliverables are missing or empty: report.md", result["error"])
+        self.assertFalse((Path(result["workspace"]) / "report.md").exists())
 
     def test_publication_failure_is_finished_once_and_preserved_on_resume(self):
         original = runs.write_text

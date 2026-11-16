@@ -30,7 +30,7 @@ def inspect_action(executor, action, arguments, *, review_findings=None):
         from src.sandbox.python_review import review_reasons
         snapshot=ExecutionSnapshot(executor.workspace,arguments['path'],executor.runner,executor.writable_outputs, context=executor._execution_context, phase=executor.execution_phase)
         try:
-            reasons = review_reasons(snapshot)
+            reasons = snapshot.review_findings if snapshot.review_findings is not None else review_reasons(snapshot)
             if os.environ.get("AGENTLAB_PYTHON_APPROVAL", "risk") != "risk":
                 reasons.insert(0, "当前配置要求人工审批每次 Python 执行")
             if review_findings is not None:

@@ -29,7 +29,8 @@ class GraphRevisionTests(unittest.TestCase):
             if node.id == "code":
                 if calls[node.id] == 2:
                     feedbacks.append(inputs["__revision__"]["feedback"])
-                return {"success": True, "version": calls[node.id]}
+                    self.assertEqual(inputs["__revision_files__"], {"report.txt": "saved output"})
+                return {"success": True, "version": calls[node.id], "artifacts": {"report.txt": "saved output"}}
             if node.id == "derived":
                 return {"success": True, "version": inputs["code"]["version"]}
             if node.id == "review":
@@ -46,6 +47,35 @@ class GraphRevisionTests(unittest.TestCase):
         self.assertEqual(feedbacks, ["修正内容"])
         self.assertEqual({x["subtask_id"] for x in result["invalidated_results"]}, {"code", "derived", "review"})
         self.assertEqual(result["results"]["code"]["version"], 2)
+
+    def test_document_rework_then_final_cli_defect_routes_to_code_owner(self):
+        calls = Counter()
+        defects = [{"command": "app cancel --id A", "expected": "exit 0",
+                    "actual": "unknown argument", "files": ["app.py"]}]
+
+        def handler(node, inputs):
+            calls[node.id] += 1
+            if node.id == "docs" and calls[node.id] == 1:
+                return {"success": False, "local_verification": {
+                    "success": False, "revision_required": True, "feedback": "Fix README."}}
+            if node.id == "code" and calls[node.id] == 2:
+                self.assertEqual(inputs["__revision__"]["defects"], defects)
+            if node.id == "qa" and calls[node.id] == 1:
+                return {"success": False, "revision_required": True, "defects": defects}
+            return {"success": True}
+
+        plan = json.dumps({"subtasks": [
+            {**row("code", "coder"), "inputs": [], "outputs": ["app.py"]},
+            {**row("docs", "coder", ("code",)), "inputs": ["app.py"], "outputs": ["README.md"]},
+            {**row("other", "coder"), "inputs": [], "outputs": ["other.py"]},
+            {**row("qa", "verifier", ("code", "docs", "other")),
+             "inputs": ["app.py", "README.md", "other.py"], "outputs": []},
+        ]})
+        result = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler},
+                                max_revisions=2).run(plan, "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(result["revision_count"], 2)
+        self.assertEqual(calls, {"code": 2, "docs": 3, "other": 1, "qa": 2})
 
     def test_repeated_failure_stops_at_budget(self):
         registry = self.setup_graph()

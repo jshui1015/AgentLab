@@ -56,6 +56,24 @@ class JsonAgentTests(unittest.TestCase):
         self.assertEqual(action.name, "finish")
         self.assertTrue(any("格式校验失败" in m["content"] for m in agent.history))
 
+    def test_documentation_node_only_sees_and_emits_granted_actions(self):
+        client = Mock()
+        client.complete.side_effect = [
+            '{"name":"run_python","arguments":{"path":"verify_readme.py"}}',
+            '{"name":"finish","arguments":{}}',
+        ]
+        agent = JsonAgent(client)
+        agent.set_action_scope(("read_file", "write_file"))
+        result = agent.next_action(Task("Write README", Path("unused")), None)
+
+        first_prompt = client.complete.call_args_list[0].args[0][0]["content"]
+        self.assertIn("- read_file", first_prompt)
+        self.assertIn("- finish", first_prompt)
+        self.assertNotIn("- run_python", first_prompt)
+        self.assertNotIn("- git_push", first_prompt)
+        self.assertIn("run_python", client.complete.call_args.args[0][-1]["content"])
+        self.assertEqual(result.name, "finish")
+
     def test_repeated_invalid_response_fails_without_tool_execution(self):
         client = Mock()
         client.complete.return_value = '{"name":"shell","arguments":{}}'

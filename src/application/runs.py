@@ -11,15 +11,17 @@ from pathlib import Path
 from uuid import uuid4
 
 from src.orchestration.runtime import create_agent, run_demo
-from src.orchestration.tool_loop import run_tool_loop, CODER_TOOLS
+from src.orchestration.tool_loop import run_tool_loop, web_evidence
 from src.hitl.service import HumanApprovalService, ExecutionContext
 from src.hitl.store import ApprovalStore
 from src.tools.executor import ToolExecutor
 from src.tools.git import GitTools, validate_remote_target
 from src.sandbox.workspace import WorkspaceManager
-from src.config import load_settings
+from src.sandbox.runner import BASE_IMAGE, STREAMLIT_IMAGE, DockerRunner
+from src.sandbox.dependencies import DependencyRecovery, prepare_image, recovery_import_map, validate_dependencies
+from src.config import load_settings, web_tool_options
 from src.evaluation.verifier import _function_review_without_cli, verify_with_agent
-from src.orchestration.artifacts import collect_inputs, read_text, validate_contracts, write_text
+from src.orchestration.artifacts import ARTIFACT_PLANNING_RULE, artifact_paths, collect_inputs, read_text, validate_contracts, write_text
 from src.orchestration.models import AgentProfile, Task, Conversation, to_record
 from src.orchestration.checkpoints import CheckpointStore, RecoveryRequired
 from src.orchestration.router import MessageRouter
@@ -31,30 +33,66 @@ from src.orchestration.tasks import load_task_definition, prepare_workspace
 from src.tools.files import FileTools
 from src.tools.web import WebTools
 from src.orchestration.planning import short_plan, validate_collaboration
+from src.orchestration.source_policy import original_request, research_limits, validate_source_counts
 from src.orchestration.context import dependency_summary, relevant_messages, parallel_node
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=None):
+def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=None, origin=None, scenario_roles=None):
+    origin = saved["metadata"].get("group_origin") if saved else origin
+    extra_metadata = {"group_origin": origin} if origin else {}
+    if saved and "group_launches" in saved["metadata"]:
+        extra_metadata["group_launches"] = saved["metadata"]["group_launches"]
+    saved_environment = saved["metadata"].get("python_environment") if saved else None
+    image = (saved_environment["image"] if saved_environment else saved["metadata"].get("python_image", BASE_IMAGE)) if saved else (
+        STREAMLIT_IMAGE if re.search(r"\bstreamlit\b", task.goal, re.IGNORECASE)
+        and any(Path(path).suffix.lower() == ".py" for path in task.output_files) else BASE_IMAGE
+    )
+    runner = DockerRunner(image=image)
+    extra_metadata["python_image"] = image
+    dependencies = (saved_environment["dependencies"] if saved_environment else
+                    saved["metadata"].get("python_dependencies") if saved else task.python_dependencies)
+    environment = runner.environment_contract()
+    roles = saved["metadata"].get("scenario_roles") if saved else scenario_roles
+    if roles:
+        extra_metadata["scenario_roles"] = roles
+    profiles = roles or {role: {"role": role} for role in ("supervisor", "researcher", "coder", "verifier")}
+    coordinator = next(actor for actor, profile in profiles.items() if profile["role"] == "supervisor")
+    verifier = next(actor for actor, profile in profiles.items() if profile["role"] == "verifier")
+    role_prompts = {actor: f"{profile['title']} ({actor}). {profile['prompt']}"
+                    for actor, profile in profiles.items()} if roles else {}
+    def node_role(node):
+        return profiles[node.assigned_agent_id]["role"]
+
     from src.tools.permission_policy import validate_permission_policy
     task.permission_policy = validate_permission_policy(task.permission_policy)
     workers = saved["metadata"].get("max_workers", 1) if saved else (2 if max_workers is None else max_workers)
-    fast_plan = None if saved else short_plan(task)
+    fast_plan = None if saved or roles else short_plan(task)
     planning_mode = saved["metadata"].get("planning_mode", "model") if saved else ("short" if fast_plan else "model")
     short_tool_policy = saved["metadata"].get("short_tool_policy", False) if saved else planning_mode=="short"
+    from src.application.scenarios import ROLE_TOOLS, configured_tools
+
     registry = AgentRegistry()
-    for role in ("researcher", "coder", "verifier"):
-        grants = (("delegate_task", *CODER_TOOLS) if role == "coder" else
-                  ("delegate_task", "run_python") if role == "verifier" else ())
+    for actor, profile in profiles.items():
+        role = profile["role"]
+        grants = configured_tools(profile) if "tools" in profile else ROLE_TOOLS[role]
         if role == "coder" and short_tool_policy:
             grants = tuple(tool for tool in grants if tool not in {"git_commit", "git_push", "web_search", "fetch_url", "delete_file"})
         if role == "coder" and task.permission_policy:
             grants = tuple(tool for tool in grants if tool != "fetch_url")
-        registry.register(AgentProfile(role, role, (role,), grants))
-    registry.register(AgentProfile("supervisor", "supervisor", ("supervisor",), ("delegate_task",)))
-    clients = {role: create_agent("hkgai", settings).client for role in ("supervisor", "researcher", "coder", "verifier")}
+        if roles and role == "coder" and "tools" not in profile:
+            enabled = {
+                "dev": {"run_python"},
+                "release": {"git_commit", "git_push"},
+                "reporter": {"web_search", "fetch_url"},
+                "research": {"web_search", "fetch_url", "run_python"},
+            }.get(actor, set())
+            restricted = {"run_python", "web_search", "fetch_url", "git_commit", "git_push"}
+            grants = tuple(tool for tool in grants if tool not in restricted or tool in enabled)
+        registry.register(AgentProfile(actor, role, tuple(dict.fromkeys((role, actor))), grants))
+    clients = {actor: create_agent("hkgai", settings).client for actor in profiles}
     registry.register_human("human:user")
     router = MessageRouter(registry)
     if saved and saved.get("negotiation"):
@@ -63,24 +101,68 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
         conversation_id = saved["negotiation"]["conversation_id"]
     else:
         members = tuple(clients) if saved else ("human:user", *clients)
-        group = router.create_conversation("supervisor", Conversation(members, kind="group"))
+        group = router.create_conversation(coordinator, Conversation(members, kind="group"))
         conversation_id = group.id
         if not saved:
             for agent_id in clients:
                 router.create_conversation("human:user", Conversation(("human:user", agent_id), kind="direct"))
-    negotiator = Negotiator(router, conversation_id, clients)
+    negotiator = Negotiator(router, conversation_id, clients, coordinator=coordinator, role_prompts=role_prompts)
     git_remote = saved.get("metadata", {}).get("git_remote", "") if saved else getattr(settings, "git_remote", "")
     if git_remote:
         validate_remote_target(git_remote)
     started = time.monotonic()
-    run_clock = RunClock(task.id, saved)
+    run_clock = RunClock(task.id, saved, coordinator=coordinator)
     result = {"task_id": task.id, "status": "FAILED"}
     try:
         planning_messages = [
-            {"role": "system", "content": '只返回JSON：{"subtasks":[{"id":"唯一ID","goal":"局部目标","capability":"researcher或coder或verifier","dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["可检查条件"]}]}。最多8项。每项必须有inputs/outputs文件路径数组。所有输入、输出和中间产物仅支持.py/.md/.txt，不能声明.json或.csv；统计中间结果可存为stats.txt或直接生成报告。每个Coder仅完成自己负责的局部工作，至少一个独占产物，所有总任务产物必须有且只有一个生产者。按需拆分实现、测试和文档，避免重复工作。inputs只能引用总任务输入或直接依赖的产物，读取产物必须显式依赖生产节点。Researcher只分析，不生成文件。唯一最终Verifier的dependencies必须逐一列出全部其他节点ID（包括Researcher和独立分支，不得遗漏），inputs包含所有最终交付物。Verifier的outputs为空。当目标要求联网查证时，由有搜索工具的Coder先交付sources.md，再由下游Coder读取该声明产物撰写报告；Researcher只分析不调用搜索。Verifier需核对来源、地点、日期和不确定性，不允许缺数据时编造。文件使用相对路径。'},
+            {"role": "system", "content": '只返回JSON：{"subtasks":[{"id":"唯一ID","goal":"局部目标","capability":"researcher或coder或verifier","dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["可检查条件"]}]}。最多8项。每项必须有inputs/outputs文件路径数组。所有输入、输出和中间产物仅支持.py/.md/.txt，不能声明.json或.csv；统计中间结果可存为stats.txt或直接生成报告。每个Coder仅完成自己负责的局部工作，至少一个独占产物，所有总任务产物必须有且只有一个生产者。按需拆分实现、测试和文档，避免重复工作。inputs只能引用总任务输入或直接依赖的产物，读取产物必须显式依赖生产节点。Researcher只分析，不生成文件。唯一最终Verifier的dependencies必须逐一列出全部其他节点ID（包括Researcher和独立分支，不得遗漏），inputs包含所有最终交付物。Verifier的outputs为空。当目标要求联网查证时，由有联网工具的Coder先交付sources.md；用户给出来源链接时优先fetch_url，发现新来源时使用web_search，再由下游Coder读取该声明产物撰写报告；Researcher只分析不调用搜索。Verifier需核对来源、地点、日期和不确定性，不允许缺数据时编造。文件使用相对路径。'},
             {"role": "system", "content": "用户描述目标和交付物即可，由你决定角色、节点数量和依赖。简单算法和单模块小任务优先由一个 Coder 交付实现、测试和说明。若有接口清晰、可独立验收和分别交付的模块，主动为各模块安排独立 Coder；接口已明确且互不依赖时不要添加串行依赖。需要先比较方案或明确接口时安排 Researcher，并让使用其结论的 Coder 直接依赖该节点。分别交付的模块完成后，由最终 Verifier 验证组合行为。保留用户明确约束，不因文件数量或角色数量机械拆分。"},
-            {"role": "user", "content": json.dumps({"goal": task.goal, "inputs": task.input_files, "outputs": task.output_files, "planning": task.planning}, ensure_ascii=False)}]
-        planning_client = clients['supervisor']
+            {"role": "user", "content": json.dumps({"goal": task.goal, "inputs": task.input_files, "outputs": task.output_files, "planning": task.planning, "execution_environment": environment}, ensure_ascii=False)}]
+        if roles:
+            team = {actor: {"identity": role_prompts[actor], "execution_role": profile["role"],
+                            "tools": registry.get(actor).allowed_tools} for actor, profile in profiles.items()}
+            workers_by_role = [actor for actor in profiles if actor != coordinator]
+            planning_messages[:2] = [{"role": "system", "content":
+                f"You coordinate as {coordinator}. Return a JSON object with a subtasks array. "
+                f"Required capability values: {', '.join(workers_by_role)}. Include every required actor. "
+                "Use only these node keys: id, goal, capability, dependencies, inputs, outputs, acceptance_criteria. "
+                "Give each producer distinct files. Split implementation and user/release documentation between "
+                "appropriate actors; assign intermediate .md files when useful. Every declared deliverable needs "
+                "one producer. An input must be an original input or come from a directly listed dependency. "
+                "If original inputs are provided, list their exact paths in the implementation node inputs and "
+                "the final verification node inputs. Files omitted from a node inputs array are inaccessible. "
+                f"Include exactly one node for {verifier}, and place it last. That node runs independent tests, "
+                "depends on every other node, reads all deliverables, and has outputs: []. The implementation "
+                "actor owns any delivered test files. Use arrays of strings for dependencies, inputs, outputs, "
+                "and acceptance_criteria, including one or more short criteria per node. For web tasks assign evidence collection to the actor with web tools. "
+                "Derive acceptance criteria from the user and goal. Do not invent a minimum source count, "
+                "mandatory physical venue, or other constraints absent from the goal. "
+                "For research, constrain collection to a few focused queries and record successful results early. "
+                "The evidence artifact should distinguish fetched pages from snippets and document gaps. "
+                "Use relative .py/.md/.txt paths. Keep each goal and its checks short. "
+                "Team: " + json.dumps(team, ensure_ascii=False)}]
+        planning_messages.insert(-1, {"role": "system", "content": ARTIFACT_PLANNING_RULE + (
+            " Preserve the existing interface and data format unless the user requests a change. "
+            "For a read-only report over existing data, inspect the source for its schema and read the "
+            "data store directly (SQLite in read-only mode where applicable). Do not dynamically import "
+            "or launch the prior application merely to read records. For offline HTML, use existing "
+            "data rather than starting an HTTP server. Assign a single consolidated test suite."
+        )})
+        planning_messages.insert(-1, {"role": "system", "content": (
+            'For a Python delivery that needs external packages, add optional top-level '
+            'python_dependencies: {"runtime":["distribution-name"],"test":[]}. Use official package '
+            'distribution names, not import names (e.g. Pillow for PIL), or name==version. '
+            'Declare only packages required to deliver or verify the requested functionality. '
+            'Use unittest unless a specific external test tool is required. If dependencies are '
+            'explicitly configured, use those declarations. Configured dependencies: ' + json.dumps(dependencies)
+        )})
+        planning_messages.insert(-1, {"role": "system", "content": (
+            "If any producer (including a release role) creates user-facing usage, installation or "
+            "release documentation, list its .md or .txt paths in the top-level user_deliverables array. "
+            "Each path must also be an output of its producing node. Do not list internal notes, "
+            "research, or temporary evidence. Omit the array when there is no user-facing documentation."
+        )})
+        planning_client = clients[coordinator]
         complete_plan = (planning_client.complete_json
                          if callable(getattr(type(planning_client), 'complete_json', None))
                          else planning_client.complete)
@@ -92,9 +174,12 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 return complete_plan(planning_messages)
             except HKGAIResponseTruncated:
                 return planning_client.retry_truncated_json(planning_messages)
-        def validate_graph_contracts(nodes, candidate):
-            final = [n for n in nodes if n.assigned_agent_id == "verifier"]
-            if len(final) != 1 or not any(n.assigned_agent_id == "coder" for n in nodes):
+        def validate_graph_contracts(nodes, candidate, task):
+            final = [n for n in nodes if node_role(n) == "verifier"]
+            if (any(Path(path).suffix.lower() == ".py" for path in task.output_files)
+                    and not registry.allows_tool(verifier, "run_python")):
+                raise ValueError("A Python delivery requires run_python permission for the final verifier")
+            if len(final) != 1 or not any(node_role(n) == "coder" for n in nodes):
                 raise ValueError("计划必须含Coder和唯一最终Verifier")
             by_id = {n.id: n for n in nodes}
             def ancestors(node):
@@ -105,8 +190,14 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             scoped = all("inputs" in row and "outputs" in row for row in rows)
             if not scoped and (not saved or any("inputs" in row or "outputs" in row for row in rows)):
                 raise ValueError("新计划的每个节点必须声明 inputs 和 outputs")
+            if roles and task.input_files:
+                for path in task.input_files:
+                    if path not in final[0].input_files or not any(
+                            node_role(node) == "coder" and path in node.input_files for node in nodes):
+                        raise ValueError(f"Declare original input {path} in both a producer and the final verifier")
             if scoped:
-                validate_contracts(task, nodes, final[0])
+                validate_contracts(task, nodes, final[0],
+                                   coder_ids={actor for actor in profiles if profiles[actor]["role"] == "coder"})
             return final, scoped
 
         if plan is None:
@@ -118,8 +209,52 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     json.dumps(planning_trace, ensure_ascii=False, indent=2), encoding='utf-8')
             try:
                 nodes = parse_plan(plan, task.id, registry)
-                validate_collaboration(nodes, task.planning)
-                final, scoped = validate_graph_contracts(nodes, plan)
+                if not saved:
+                    for node in nodes:
+                        validate_source_counts("\n".join((node.goal, *node.acceptance_criteria)), original_request(task.goal))
+                    declared = json.loads(plan).get("python_dependencies", {"runtime": [], "test": []})
+                    planned_dependencies = validate_dependencies(declared)
+                if roles:
+                    required_actors = set(roles) - {coordinator}
+                    assignments = {row["capability"] for row in json.loads(plan)["subtasks"]}
+                    if assignments != required_actors:
+                        raise ValueError("Use all scenario execution actor IDs: " + ", ".join(sorted(required_actors)))
+                else:
+                    validate_collaboration(nodes, task.planning)
+                candidate_task = task
+                candidate_plan = plan
+                if not saved:
+                    payload = json.loads(plan)
+                    docs = payload.get("user_deliverables", [])
+                    if (not isinstance(docs, list) or len(docs) > 8
+                            or any(not isinstance(path, str) or Path(path).suffix.lower() not in {".md", ".txt"}
+                                   for path in docs)):
+                        raise ValueError("user_deliverables must be an array of at most eight .md or .txt paths")
+                    artifact_paths(docs)
+                    if docs:
+                        reviewers = [node for node in nodes if node_role(node) == "verifier"]
+                        if len(reviewers) != 1:
+                            raise ValueError("user_deliverables require exactly one final verifier")
+                        review_row = next(row for row in payload["subtasks"] if row["id"] == reviewers[0].id)
+                        if "inputs" not in review_row:
+                            raise ValueError("The final verifier must declare inputs")
+                        for path in docs:
+                            owners = [node for node in nodes if node_role(node) == "coder" and path in node.output_files]
+                            if len(owners) != 1:
+                                raise ValueError(f"User deliverable {path} must have exactly one producer")
+                            if owners[0].id not in review_row["dependencies"]:
+                                review_row["dependencies"].append(owners[0].id)
+                            if path not in review_row["inputs"]:
+                                review_row["inputs"].append(path)
+                        criterion = "Check the user-facing documentation against the verified delivery: " + ", ".join(docs)
+                        review_row["acceptance_criteria"].append(criterion)
+                        outputs = tuple(dict.fromkeys((*task.output_files, *docs)))
+                        artifact_paths(outputs)
+                        candidate_task = replace(task, output_files=outputs)
+                        candidate_plan = json.dumps(payload, ensure_ascii=False)
+                        nodes = parse_plan(candidate_plan, task.id, registry)
+                final, scoped = validate_graph_contracts(nodes, candidate_plan, candidate_task)
+                task, plan = candidate_task, candidate_plan
                 break
             except ValueError as exc:
                 planning_trace[-1]['error'] = str(exc)
@@ -132,14 +267,49 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 planning_messages.extend([
                     {'role': 'assistant', 'content': plan},
                     {'role': 'user', 'content': '计划校验失败：' + str(exc) +
-                     '。请按最初的同一输出契约修正。顶层必须且只能包含 subtasks 数组；'
-                     '最小节点示例：{"id":"research","goal":"比较算法","capability":"researcher",'
-                     '"dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["给出结论"]}。'
-                     '返回完整计划，不返回任务配置、解释或 Markdown。'}])
+                     '。请按最初的同一输出契约修正。顶层包含 subtasks 以及可选的 python_dependencies、user_deliverables；'
+                     + ('' if roles else '最小节点示例：{"id":"research","goal":"比较算法","capability":"researcher",'
+                     '"dependencies":[],"inputs":[],"outputs":[],"acceptance_criteria":["给出结论"]}。') +
+                     '返回完整计划，不返回任务配置、解释或 Markdown。 ' + ARTIFACT_PLANNING_RULE}])
                 plan = request_plan()
+        if not saved:
+            dependencies = dependencies if dependencies is not None else planned_dependencies
+            if image == STREAMLIT_IMAGE:
+                # Retain the team's existing Streamlit pin as the default.
+                if not any(spec.split("==")[0] == "streamlit" for spec in dependencies["runtime"]):
+                    dependencies["runtime"] = sorted({*dependencies["runtime"], "streamlit==1.50.0"})
+                if dependencies == {"runtime": ["streamlit==1.50.0"], "test": []}:
+                    try:
+                        image = runner.execution_config()["image"]
+                    except ValueError:
+                        image = prepare_image(BASE_IMAGE, dependencies)
+                else:
+                    image = prepare_image(BASE_IMAGE, dependencies)
+            elif any(dependencies.values()):
+                image = prepare_image(BASE_IMAGE, dependencies)
+        if dependencies is not None:
+            extra_metadata["python_dependencies"] = dependencies
+        extra_metadata["python_image"] = image
+        runner = DockerRunner(image=image)
+        if dependencies and any(dependencies.values()):
+            environment = (
+                f"Python 3.13, pinned Docker image {image}. Network disabled during execution. "
+                f"Declared packages already installed: {json.dumps(dependencies)}. "
+                "Use unittest or assertions unless another test tool is declared. Do not install during execution."
+            )
+            if any(spec.split("==")[0] == "streamlit" for spec in dependencies["runtime"]):
+                environment += (" Use streamlit.testing.v1.AppTest to test the actual page, change date inputs "
+                                "where applicable, rerun, and verify the changed output.")
+        environment_state = saved_environment or {
+            "image": image, "dependencies": dependencies or {"runtime": [], "test": []},
+            "import_map": recovery_import_map(getattr(settings, "python_import_map", "{}")),
+        }
+        extra_metadata["python_environment"] = environment_state
+        dependency_recovery = DependencyRecovery(environment_state)
+        source_limits = research_limits(task.goal) if (task.planning or {}).get("needs_research") else None
         # A single Coder's final Python files can go straight to independent
         # final review when no intermediate node consumes its results.
-        coder_nodes = [node for node in nodes if node.assigned_agent_id == "coder"]
+        coder_nodes = [node for node in nodes if node_role(node) == "coder"]
         final_review_only = saved["metadata"].get("final_review_only") if saved else None
         if final_review_only is None and not saved and scoped and len(coder_nodes) == 1:
             coder = coder_nodes[0]
@@ -148,32 +318,65 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     and not any(coder.id in node.dependencies for node in nodes if node.id != final[0].id)
                     and os.environ.get("AGENTLAB_PYTHON_APPROVAL", "risk") == "risk"):
                 final_review_only = coder.id
+        final_review_nodes = set(saved["metadata"].get("final_review_nodes", ())) if saved else set()
+        if not saved and roles and scoped and os.environ.get("AGENTLAB_PYTHON_APPROVAL", "risk") == "risk":
+            final_inputs = set(final[0].input_files)
+            final_review_nodes = {
+                node.id for node in coder_nodes
+                if any(Path(path).suffix == ".py" for path in node.output_files)
+                and set(node.output_files) <= final_inputs
+            }
+        if final_review_only:
+            final_review_nodes.add(final_review_only)
         files = FileTools(task.workspace)
         def handler(node, dependencies):
             evidence = {"original_goal": task.goal, "subtask": node.goal,
+                "execution_environment": environment + (
+                    f" Active image after dependency recovery: {environment_state['image']}. "
+                    f"Added distribution: {environment_state['supplement']['package']}."
+                    if environment_state.get("supplement", {}).get("status") == "SUCCEEDED"
+                    and environment_state["image"] != image else ""
+                ),
                 "acceptance_criteria": node.acceptance_criteria,
                 "dependency_results": {key: dependency_summary(item)
                                        for key, item in dependencies.items() if not key.startswith("__")},
                 "messages": relevant_messages(negotiator.visible_messages(node.assigned_agent_id, task.id), node.id)}
-            if node.assigned_agent_id == "coder":
-                evidence.pop("original_goal")
+            if roles:
+                evidence["scenario_role"] = role_prompts[node.assigned_agent_id]
+            if node_role(node) == "coder":
+                original_goal = evidence.pop("original_goal")
+                if (registry.allows_tool(node.assigned_agent_id, "run_python")
+                        and any(Path(path).suffix == ".py" for path in node.output_files)
+                        and not _function_review_without_cli(original_goal)):
+                    evidence["requested_cli_contract"] = original_goal
+                    evidence["cli_test_scope"] = (
+                        "For direct CLI tests, use subprocess.run([sys.executable, 'declared_entry.py', "
+                        "literal arguments], capture_output=True, text=True, timeout=10). "
+                        "Use with tempfile.TemporaryDirectory() as scratch, and pass "
+                        "os.path.join(scratch, 'fixture.txt') directly for temporary paths. "
+                        "Do not use a shell, arbitrary executables or dynamic argv."
+                    )
+            if "__revision__" in dependencies:
+                evidence["revision"] = dependencies["__revision__"]
             import hashlib
             context_path = task.workspace / ('context-' + hashlib.sha256(node.id.encode()).hexdigest()[:16] + '.json')
             context_path.write_text(json.dumps({'subtask_id': node.id, 'agent_id': node.assigned_agent_id,
                                                'evidence': evidence}, ensure_ascii=False, indent=2), encoding='utf-8')
             if scoped:
                 inputs = collect_inputs(node, files, dependencies, task.input_files)
-                if node.assigned_agent_id in {"coder", "verifier"}:
-                    return execute_scoped(node, inputs, evidence, dependencies.get("__continuation__"))
+                if node_role(node) in {"coder", "verifier"}:
+                    return execute_scoped(node, inputs, evidence, dependencies.get("__continuation__"),
+                                          dependencies.get("__revision_files__", {}),
+                                          dependencies.get("__unpublished_revision__", False))
                 evidence["files"] = inputs
-            if node.assigned_agent_id == "coder":
+            if node_role(node) == "coder":
                 agent = create_agent("hkgai", settings)
                 agent.history.append({"role": "user", "content": json.dumps(evidence, ensure_ascii=False)})
                 sub = replace(task, validator="agent", id=task.id + "-" + node.id, goal=task.goal + "\n" + node.goal)
-                execution = run_demo(sub, agent, max_steps=16, recover_tool_errors=True, verbose=False)
+                execution = run_demo(sub, agent, runner=runner, max_steps=16, recover_tool_errors=True, verbose=False)
                 return {"success": execution["status"] == "SUCCEEDED", "execution": execution}
-            if node.assigned_agent_id == "verifier":
-                return verify_with_agent(task, clients["verifier"], evidence)
+            if node_role(node) == "verifier":
+                return verify_with_agent(task, clients[verifier], evidence)
             if not scoped:
                 evidence["files"] = {path: read_text(files, path) for path in task.input_files}
             from src.llm.hkgai import HKGAIResponseTruncated
@@ -192,7 +395,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     or not isinstance(answer.get("feedback"), str)):
                 raise ValueError("模型执行结果格式错误")
             return {"success": answer["success"], "feedback": answer["feedback"]}
-        def execute_scoped(node, inputs, evidence, continuation=None):
+        def execute_scoped(node, inputs, evidence, continuation, revision_files, unpublished_revision):
             criteria = "\n".join(f"- {item}" for item in node.acceptance_criteria)
             goal = f"{node.goal}\n本节点验收条件：\n{criteria}"
             from src.application.human_requests import approval_database_path
@@ -210,20 +413,38 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         if previous.get(path)!=digest:
                             write_text(directory,{path:content})
                 hashes={path:hashlib.sha256(content.encode()).hexdigest() for path,content in source_files.items()}
-                verification_context=ExecutionContext(task.id,"verifier",node.id,node.attempt_count,registry.get("verifier").allowed_tools)
-                verifier_executor=ToolExecutor(directory,human,allowed_tools=("run_python",),execution_phase=stage)
+                verification_context=ExecutionContext(task.id,verifier,node.id,node.attempt_count,registry.get(verifier).allowed_tools)
+                verifier_executor=ToolExecutor(directory,human,runner=runner if image != BASE_IMAGE else None,allowed_tools=tuple(tool for tool in registry.get(verifier).allowed_tools if tool == "run_python"),
+                                               execution_phase=stage, dependency_recovery=dependency_recovery)
                 review_client = (create_agent("hkgai", settings).client if parallel_node.get() is not None
-                                 else clients["verifier"])
-                review=verify_with_agent(replace(reviewed_task,workspace=directory),review_client,{**evidence,"original_goal":task.goal},
+                                 else clients[verifier])
+                review_evidence = {**evidence, "original_goal": task.goal}
+                if stage == "local_verifier" and (task.planning or {}).get("needs_research"):
+                    review_evidence["original_goal"] = reviewed_task.goal
+                    review_evidence["review_scope"] = (
+                        "Review only the current node's declared files and criteria. "
+                        "The final verifier checks whole-task deliverables."
+                    )
+                if roles:
+                    review_evidence["scenario_role"] = role_prompts[verifier]
+                review=verify_with_agent(replace(reviewed_task,workspace=directory),review_client,review_evidence,
                     executor=verifier_executor,context=verification_context,
                     verification_workspace=directory,continuation=prior.get("verifier") if prior else None)
                 if review.get("status") in {"WAITING_APPROVAL","UNKNOWN"}:
-                    return {**review,"approval_actor_id":"verifier", "continuation":{
+                    return {**review,"approval_actor_id":verifier, "continuation":{
                         "stage":stage,"verifier":review["continuation"],"source_hashes":hashes}}
+                if stage == "final_verifier" and reviewed_task.behavior_check == "booking_dashboard" and review.get("success"):
+                    from src.evaluation.dashboard_behavior import check_dashboard
+
+                    behavior = check_dashboard(read_text(FileTools(directory), "dashboard.py"))
+                    review["behavior_check"] = behavior
+                    if not behavior["success"]:
+                        review.update(success=False, revision_required=not behavior.get("infrastructure_error"),
+                                      feedback=behavior["feedback"])
                 if review.get("success"):
                     review["verified_artifacts"]={path:read_text(FileTools(directory),path) for path in reviewed_task.output_files}
                 return review
-            if node.assigned_agent_id == "verifier":
+            if node_role(node) == "verifier":
                 context=replace(task,goal=task.goal+"\n"+goal,
                     input_files=tuple(path for path in inputs if path not in task.output_files))
                 return review_stage("final_verifier",inputs,context,continuation)
@@ -231,8 +452,29 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             component = hashlib.sha256(node.id.encode("utf-8")).hexdigest()
             paths = manager.open_workspace(task.id, node.id, node.attempt_count, node.assigned_agent_id, directory_id=component)
             workspace = paths.work
+            profile = profiles[node.assigned_agent_id]
+            permission_policy = task.permission_policy
+            if "tools" in profile and "fetch_url" not in profile["tools"]:
+                permission_policy = {}
             local_continuation = continuation if continuation and continuation.get("stage")=="local_verifier" else None
+            draft_digests = {}
             if continuation is None:
+                drafts = {path: revision_files[path] for path in node.output_files
+                          if isinstance(revision_files.get(path), str)}
+                write_text(workspace, drafts)
+                if unpublished_revision:
+                    draft_digests = {
+                        path: hashlib.sha256((workspace / path).read_bytes()).hexdigest()
+                        for path in drafts if Path(path).suffix.lower() in {".md", ".txt"}
+                    }
+                if drafts:
+                    evidence["revision_drafts"] = {
+                        "files": sorted(drafts),
+                        "instructions": (
+                            "Previous outputs are available as drafts. Fix the reported defects, "
+                            "refresh any affected generated files, and recheck all declared outputs."
+                        ),
+                    }
                 write_text(workspace, inputs)
                 for path in inputs:
                     FileTools(workspace).resolve_path(path).chmod(0o444)
@@ -241,28 +483,45 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 id=task.id + "-" + node.id, goal=goal, input_files=node.input_files,
                 output_files=node.output_files)
             agent = create_agent("hkgai", settings)
+            tools = registry.get(node.assigned_agent_id).allowed_tools
             if continuation is None:
                 agent.history.append({"role": "user", "content": json.dumps({
-                    **evidence, "scope": "总目标仅作背景。只交付本节点声明的输出，输入不可修改。",
-                    "allowed_tools": registry.get(node.assigned_agent_id).allowed_tools,
-                    "requestable_permissions": task.permission_policy,
+                    **evidence, "scope": (
+                        "Deliver only the declared outputs and leave input files untouched. "
+                        "Preserve original requirements relevant to your outputs. "
+                        "For read-only reporting, inspect the inherited schema and read the data store "
+                        "directly. Avoid executing inherited code solely to load data or starting a server "
+                        "unless the task actually requires service behavior. "
+                        "On revision, address the verifier evidence relevant to your outputs. "
+                        + ("Test requested commands, flags and output formats in the sandbox before finishing."
+                           if "run_python" in tools else
+                           "Check documented commands and parameters against the declared inputs. "
+                           "Use finish after the declared files are ready. Leave execution to the authorized nodes.")
+                    ),
+                    "allowed_tools": tools,
+                    "requestable_permissions": permission_policy,
                     "permission_rule": "fetch_url可按任务允许域名申请单次权限；调用原动作会暂停，用户批准后继续。不可扩大权限或绕过网络隔离。", "git": "独立任务仓库，origin仅在运行时配置后可用。"
                 }, ensure_ascii=False)})
             # Imported lazily to avoid a cycle with application.human_requests.
             from src.application.human_requests import approval_database_path
             human = HumanApprovalService(ApprovalStore(approval_database_path(task.id)))
-            executor = ToolExecutor(workspace, human,
-                web=WebTools(allow_fake_ip=getattr(settings, "web_allow_fake_ip", False)),
+            executor = ToolExecutor(workspace, human, runner=runner if image != BASE_IMAGE else None,
+                web=WebTools(**web_tool_options(settings)),
                 git=GitTools(workspace, git_dir=paths.root / "repository.git"),
                 allowed_tools=registry.get(node.assigned_agent_id).allowed_tools,
                 read_only_paths=tuple(workspace / path for path in inputs), bind_git_target=True,
                 writable_outputs=tuple(path for path in node.output_files if Path(path).suffix.lower()!=".py"),
-                permission_policy=task.permission_policy, permission_task_id=task.id)
+                permission_policy=permission_policy, permission_task_id=task.id,
+                dependency_recovery=dependency_recovery)
             execution_context = ExecutionContext(task.id, node.assigned_agent_id, node.id,
                 node.attempt_count, registry.get(node.assigned_agent_id).allowed_tools)
+            web_limits = source_limits if "sources.md" in node.output_files else None
+            max_steps = max(16, sum(web_limits.values()) + max(3, len(node.output_files) + 2) + 3) if web_limits else 16
             execution = local_continuation["coder_execution"] if local_continuation else run_tool_loop(context, agent, executor, execution_context,
-                                      continuation=continuation, max_steps=16, visible_messages=evidence["messages"],
-                                      revise_generated_tests=_function_review_without_cli(task.goal))
+                                      continuation=continuation, max_steps=max_steps, visible_messages=evidence["messages"],
+                                      inherited_draft_digests=draft_digests,
+                                      revise_generated_tests=_function_review_without_cli(task.goal),
+                                      bounded_research=web_limits is not None, web_limits=web_limits)
             approval_decisions = {}
             for event in execution.get("events", []):
                 if event.get("request_id"):
@@ -278,6 +537,9 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         "answer":e.get("result",{}).get("output")} for e in execution.get("events", [])
                         if e.get("action")=="request_clarification" and e.get("status")=="ANSWERED"],
                       "execution": {k: v for k, v in execution.items() if k != "continuation"}}
+            if (task.planning or {}).get("needs_research") and "sources.md" in node.output_files:
+                result["web_evidence"] = web_evidence(execution.get("events", []))
+                evidence = {**evidence, "web_evidence": result["web_evidence"]}
             if execution["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
                 result.update(status=execution["status"], continuation=execution["continuation"],
                               request_id=execution.get("request_id"), error=execution.get("error"))
@@ -293,7 +555,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         "human_clarifications":[{"request_id":e.get("request_id"),"question":e.get("arguments",{}).get("question"),
                             "answer":e.get("result",{}).get("output")} for e in execution.get("events", [])
                             if e.get("action")=="request_clarification" and e.get("status")=="ANSWERED"]}
-            if node.id == final_review_only and local_continuation is None:
+            if node.id in final_review_nodes and local_continuation is None:
                 # finish already checked that all declared outputs exist and are nonempty.
                 result.update(success=True, artifacts=artifacts, verification="deferred_to_final")
                 result["published_artifacts"] = [a.to_record() for a in manager.publish_artifacts(paths, node.output_files)]
@@ -311,19 +573,24 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 result["published_artifacts"] = [a.to_record() for a in manager.publish_artifacts(paths, node.output_files)]
             return result
 
-        result = GraphScheduler(registry, {r: handler for r in ("researcher", "coder", "verifier")},
+        result = GraphScheduler(registry, {actor: handler for actor in profiles if actor != coordinator},
             negotiator=negotiator, max_revisions=max_revisions,
             max_workers=workers, skip_negotiation=planning_mode=="short",
-            parallel_eligible=(lambda node: scoped and node.assigned_agent_id in {"coder", "researcher"})).run(plan, task.id,
+            parallel_eligible=(lambda node: scoped and node_role(node) in {"coder", "researcher"})).run(plan, task.id,
             checkpoint_store=store, resume=bool(saved),
             metadata={"task": to_record(task), "max_revisions": max_revisions, "git_remote": git_remote,
-                      "final_review_only": final_review_only, "max_workers": workers, "planning_mode": planning_mode, "short_tool_policy": short_tool_policy},
+                      "final_review_only": final_review_only, "final_review_nodes": sorted(final_review_nodes), "max_workers": workers, "planning_mode": planning_mode, "short_tool_policy": short_tool_policy, **extra_metadata},
             run_clock=run_clock, defer_finish=True)
         if saved and (saved.get("timing") or {}).get("finished_at"):
             result["status"] = saved["timing"].get("status", result["status"])
         if scoped and result["status"] == "SUCCEEDED" and not (saved and (saved.get("timing") or {}).get("finished_at")):
             delivered = result["results"][final[0].id].get("verified_artifacts") or collect_inputs(final[0], files, result["results"], task.input_files)
+            missing = [path for path in task.output_files
+                       if not isinstance(delivered.get(path), str) or not delivered[path].strip()]
+            if missing:
+                raise ValueError("Required deliverables are missing or empty: " + ", ".join(missing))
             write_text(task.workspace, {path: delivered[path] for path in task.output_files})
+        result["output_files"] = list(task.output_files)
         result["plan"] = json.loads(plan)
         result["planning_mode"] = planning_mode
         result["max_workers"] = workers
@@ -339,13 +606,21 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
         checkpoint = store.load()
     except ValueError:
         checkpoint = {"task_id": task.id, "plan": "", "phase": "setup.failed",
-            "metadata": {"task": to_record(task), "max_revisions": max_revisions, "git_remote": git_remote},
+            "metadata": {"task": to_record(task), "max_revisions": max_revisions, "git_remote": git_remote, **extra_metadata},
             "nodes": [], "results": {}, "events": [], "children": {}, "history": [],
             "feedback": {}, "revisions": 0, "continuations": {}, "negotiation": None}
     checkpoint.update(run_clock.snapshot())
     checkpoint["process_elapsed_seconds"] = result["elapsed"]
+    if "python_environment" in extra_metadata:
+        current_environment = extra_metadata["python_environment"]
+        checkpoint["metadata"]["python_image"] = current_environment["image"]
+        checkpoint["metadata"]["python_dependencies"] = current_environment["dependencies"]
+        if current_environment.get("supplement"):
+            result["python_dependency_recovery"] = current_environment["supplement"]
     store.save(checkpoint)
     result.update(run_clock.snapshot())
+    if origin:
+        result["group_origin"] = origin
     result["negotiation_events"] = negotiator.events
     report = task.workspace / "graph.json.tmp"
     report.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -456,12 +731,14 @@ def _validate_checkpoint(saved, run_id, for_resume=False):
                 raise ValueError("检查点损坏：子任务恢复字段无效")
 
 
-def start_run(task_path: str | Path, max_revisions: int = 1, *, on_started=None, max_workers=None) -> dict:
+def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_started=None, max_workers=None, group_origin=None, scenario_roles=None) -> dict:
     """Run a task synchronously; return a JSON-compatible graph result.
 
     Configuration/setup errors raise ValueError/OSError. Execution failures return
     status=FAILED, matching the legacy graph entry point. Calls real HKGAI/Docker.
     """
+    if max_revisions is None:
+        max_revisions = 2 if group_origin else 1
     if type(max_revisions) is not int or not 0 <= max_revisions <= 3:
         raise ValueError("max_revisions必须为0至3")
     if on_started is not None and not callable(on_started):
@@ -475,16 +752,25 @@ def start_run(task_path: str | Path, max_revisions: int = 1, *, on_started=None,
     if not path.is_absolute():
         path = PROJECT_ROOT / path
     definition = load_task_definition(path, PROJECT_ROOT)
-    run_id = uuid4().hex
+    run_id = group_origin["child_run_id"] if group_origin else uuid4().hex
+    if not re.fullmatch(r"[0-9a-f]{32}", run_id):
+        raise ValueError("Invalid run ID")
     task = Task(definition.goal, PROJECT_ROOT / "runs" / run_id, id=run_id,
         name=definition.name, input_files=tuple(definition.inputs),
-        output_files=definition.outputs, validator=definition.validator, permission_policy=definition.permission_policy, planning=definition.planning)
+        output_files=definition.outputs, validator=definition.validator, permission_policy=definition.permission_policy, planning=definition.planning,
+        behavior_check=definition.behavior_check, python_dependencies=definition.python_dependencies)
+    if group_origin:
+        task.workspace.mkdir(parents=True, exist_ok=False)
     prepare_workspace(definition, task.workspace)
     store = CheckpointStore(task.workspace / "checkpoint.sqlite")
     with store.lease():
         if on_started is not None:
             on_started(run_id)
-        return _execute(task, settings, store, max_revisions, max_workers=max_workers)
+        options = {"origin": group_origin} if group_origin else {}
+        if scenario_roles:
+            options["scenario_roles"] = scenario_roles
+        result = _execute(task, settings, store, max_revisions, max_workers=max_workers, **options)
+    return _report_group_run(result)
 
 
 def resume_run(run_id: str) -> dict:
@@ -533,7 +819,20 @@ def resume_run(run_id: str) -> dict:
                 and any(node["status"] not in {"SUCCEEDED", "FAILED", "CANCELLED"} for node in saved["nodes"])):
             raise RecoveryRequired("历史检查点未声明节点输入输出，无法建立执行审批快照；请新建任务运行")
         settings = load_settings(PROJECT_ROOT)
-        return _execute(task, settings, store, budget, saved)
+        result = _execute(task, settings, store, budget, saved)
+    return _report_group_run(result)
+
+
+def _report_group_run(result):
+    if result.get("group_origin"):
+        from src.application.group_tasks import sync_receipt
+        try:
+            sync_receipt(result["group_origin"])
+        except (OSError, ValueError) as exc:
+            # The child checkpoint is authoritative. Repeating the original
+            # launch command can repair the receipt after the source unlocks.
+            result["group_receipt_error"] = str(exc)
+    return result
 
 
 def get_run_status(run_id: str) -> dict:

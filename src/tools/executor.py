@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+import re
+from copy import copy
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from src.hitl.service import (
@@ -14,7 +16,7 @@ from src.hitl.service import (
     action_digest,
 )
 from src.orchestration.models import Action, ToolResult
-from src.sandbox.runner import DockerRunner
+from src.sandbox.runner import DockerRunner, missing_dependency
 from src.tools.files import FileTools
 from src.tools.git import GitTools, _safe_git_value, validate_remote_target
 from src.tools.web import WebTools
@@ -63,6 +65,7 @@ class ToolExecutor:
         execution_phase="coder",
         permission_policy=None,
         permission_task_id=None,
+        dependency_recovery=None,
     ):
         self.workspace = Path(workspace).resolve()
         self.human = human_service
@@ -77,6 +80,7 @@ class ToolExecutor:
         self.execution_phase = execution_phase
         self.permission_policy = validate_permission_policy(permission_policy if permission_policy is not None else {})
         self.permission_task_id = permission_task_id
+        self.dependency_recovery = dependency_recovery
         self.bind_git_target = bind_git_target
         self.allowed_tools = frozenset(
             _ACTION_ARGUMENTS if allowed_tools is None else allowed_tools
@@ -91,10 +95,11 @@ class ToolExecutor:
         self._execution_context = context
         arguments = self._validate_action(action)
         permission = self._check_permission(context, action, arguments)
-        bound, required = self._bound_action(action, arguments, permission)
+        findings = []
+        bound, required = self._bound_action(action, arguments, permission, review_findings=findings)
         if not required and action.name not in {"write_file", "run_python"}:
             raise ValueError("当前动作无需审批")
-        return self.human.request_approval(context, bound, self._approval_question(bound, question))
+        return self.human.request_approval(context, bound, self._approval_question(bound, question, findings))
 
     def list_requests(self, task_id: str, status: str = "PENDING") -> list[dict]:
         return self.human.list_requests(task_id, status)
@@ -114,7 +119,34 @@ class ToolExecutor:
     def get_execution(self, execution_id: str) -> dict:
         return self.human.get_execution(execution_id)
 
-    def execute_action(
+    def execute_action(self, context, action, approval_id=None, **options):
+        recovery = self.dependency_recovery
+        if action.name != "run_python" or recovery is None:
+            return self._execute_action(context, action, approval_id, **options)
+        with recovery.lock:
+            self.runner = copy(self.runner)
+            self.runner.image = recovery.state["image"]
+            outcome = self._execute_action(context, action, approval_id, **options)
+            failure = missing_dependency(outcome.result, action.arguments.get("path"), self.runner)
+            if outcome.status != "FAILED" or not failure:
+                return outcome
+            try:
+                if not recovery.supplement(failure, self.workspace):
+                    return outcome
+            except ValueError as exc:
+                return replace(outcome, status="DEPENDENCY_BLOCKED",
+                               result=replace(outcome.result, error=str(exc)))
+            recovery.state["supplement"].update(
+                previous_execution_id=outcome.execution_id, previous_request_id=outcome.request_id,
+            )
+            activity(f"Python dependency prepared · {failure['module']} · retrying {failure['script']}")
+            self.runner = copy(self.runner)
+            self.runner.image = recovery.state["image"]
+            # The old approval was bound to the old image. The normal execution
+            # path determines approval again for the replacement snapshot.
+            return self._execute_action(context, action, **options)
+
+    def _execute_action(
         self,
         context: ExecutionContext,
         action: Action,
@@ -122,7 +154,7 @@ class ToolExecutor:
         *,
         revise_verifier_tests: bool = False,
         authored_test_paths: frozenset[str] = frozenset(),
-        draft_test_digest: str | None = None,
+        draft_digest: str | None = None,
     ) -> ExecutionOutcome:
         self._execution_context = context
         try:
@@ -154,11 +186,11 @@ class ToolExecutor:
             findings = []
             approval_action, requires_approval = self._bound_action(action, normalized, permission, review_findings=findings)
             draft_update = False
-            if (approval_id is None and permission is None and context.agent_id == "coder"
-                    and self.execution_phase == "coder" and draft_test_digest is not None
+            if (approval_id is None and permission is None
+                    and self.execution_phase == "coder" and draft_digest is not None
                     and action.name in {"write_file", "update_file"}):
                 binding = json.loads(approval_action.arguments["runtime_binding"])
-                draft_update = binding["old_sha256"] == draft_test_digest
+                draft_update = binding["old_sha256"] == draft_digest
                 if draft_update:
                     requires_approval = False
             if approval_id is not None:
@@ -170,6 +202,15 @@ class ToolExecutor:
             return self._failed(str(exc))
         if requires_approval:
             if approval_id is None:
+                if action.name == "run_python" and permission is None and not self.writable_outputs:
+                    prior = self.human.store.find_successful_approved_execution(
+                        context.task_id, context.subtask_id, context.agent_id, context.attempt,
+                        action_digest(approval_action),
+                    )
+                    if prior:
+                        self.human.assert_approved(context, approval_action, prior["request_id"])
+                        return ExecutionOutcome(prior["id"], "SUCCEEDED", self._tool_result(prior["result"]),
+                                                prior["request_id"], approval_action.arguments["runtime_binding"])
                 test_findings_only = findings and all(
                     (revise_verifier_tests and reason.startswith("verification_tests/"))
                     or reason.partition("：")[0] in authored_test_paths
@@ -180,7 +221,7 @@ class ToolExecutor:
                         False, error="请改写验收脚本后再运行：" + "；".join(findings)
                         + "。用 read_file 核对实现结构和依赖，通过公开接口运行独立行为测试。"
                     ))
-                request = self.human.request_approval(context, approval_action, self._approval_question(approval_action))
+                request = self.human.request_approval(context, approval_action, self._approval_question(approval_action, findings=findings))
                 return ExecutionOutcome(
                     execution_id=None,
                     status="WAITING_APPROVAL",
@@ -288,11 +329,14 @@ class ToolExecutor:
         return bind_permission(bound, permission), required or permission is not None
 
     @staticmethod
-    def _approval_question(action, question=None):
+    def _approval_question(action, question=None, findings=()):
         scope = action.arguments.get("permission_binding")
         if scope is None:
-            if action.name == "run_python" and question is None:
-                return f"This Python execution requires approval. Review the entry point {action.arguments['path']} and its snapshot dependencies."
+            if action.name == "run_python":
+                summary = question or f"This Python execution requires approval for {action.arguments['path']}."
+                if findings:
+                    summary += "\n\nReview findings:\n" + "\n".join(f"- {finding}" for finding in findings)
+                return summary
             return question
         scope = json.loads(scope)
         return (f"一次性权限申请：{scope['tool']} {scope['target']}；原因：{scope['reason']}。"
@@ -338,7 +382,10 @@ class ToolExecutor:
             finally:
                 snapshot.close()
         if action.name == "web_search":
-            return self.web.search(arguments["query"], arguments["limit"])
+            query = arguments["query"]
+            if re.search(r"\bsite:hkust\.edu\.hk\b", query, re.I):
+                return self.web.search_hkust_news(query, arguments["limit"])
+            return self.web.search(query, arguments["limit"])
         if action.name == "fetch_url":
             if self._approved_permission is not None:
                 return self.web.fetch_url(self._approved_permission["target"], arguments["max_chars"],

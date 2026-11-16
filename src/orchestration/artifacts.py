@@ -5,13 +5,27 @@ import re
 from src.tools.files import FileTools
 
 
+ARTIFACT_SUFFIXES = frozenset({".py", ".md", ".txt"})
+ARTIFACT_PLANNING_RULE = (
+    "Only .py, .md and .txt may be declared as task deliverables or graph inputs/outputs. "
+    "HTML, JSON, CSV, images, databases and other files created or consumed by the delivered program "
+    "belong in goals and acceptance criteria as runtime requirements. Do not list them in any node's "
+    "inputs or outputs. Preserve requested runtime filenames and behavior. Generate fixtures within "
+    "tests or embed test data in an allowed deliverable. A generated .txt report also belongs to "
+    "runtime requirements unless explicitly requested as a separately delivered file. "
+    "If a report is a declared deliverable, specify how the producer will generate it with representative "
+    "data before finishing. Use a temporary directory or stdout during "
+    "verification. Generated web pages must work offline unless the user explicitly wants online assets."
+)
+
+
 def artifact_paths(values):
     for path in values:
         parts = path.split("/")
         if (not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", part)
                     and not part.endswith(".") and not PureWindowsPath(part).is_reserved()
                     for part in parts)
-                or PureWindowsPath(path).suffix.lower() not in {".py", ".md", ".txt"}
+                or PureWindowsPath(path).suffix.lower() not in ARTIFACT_SUFFIXES
                 or parts[0].lower() == "verification_tests"):
             raise ValueError(f"无效的子任务文件路径：{path}")
     if len({path.lower() for path in values}) != len(values):
@@ -19,12 +33,12 @@ def artifact_paths(values):
     return tuple(values)
 
 
-def validate_contracts(task, nodes, final):
+def validate_contracts(task, nodes, final, *, coder_ids=("coder",)):
     producers = {}
     for node in nodes:
-        if node.assigned_agent_id == "coder" and not node.output_files:
+        if node.assigned_agent_id in coder_ids and not node.output_files:
             raise ValueError(f"Coder {node.id} 必须声明产物")
-        if node.assigned_agent_id != "coder" and node.output_files:
+        if node.assigned_agent_id not in coder_ids and node.output_files:
             raise ValueError("只有 Coder 节点可以声明文件产物")
         for path in node.output_files:
             if path.lower() in producers or path.lower() in {p.lower() for p in task.input_files}:

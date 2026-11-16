@@ -58,6 +58,18 @@ class ExecutionSnapshot:
             self.manifest.sort(key=lambda item:item['path'])
             self.binding={'identity':{'task_id':context.task_id,'subtask_id':context.subtask_id,'agent_id':context.agent_id,'attempt':context.attempt},'phase':phase,'workspace':str(self.workspace),'entry':entry,'manifest':self.manifest,
                           'code_previews':previews,'writable_outputs':list(self.outputs),'output_state':self.output_state,'sandbox':runner.execution_config()}
+            self.review_findings = None
+            from src.sandbox.runner import DockerRunner
+            from src.sandbox.python_review import review_reasons
+            if not self.outputs and type(runner) is DockerRunner:
+                self.review_findings = review_reasons(self)
+                entry_is_test = (Path(entry).name.startswith("test_")
+                                 or Path(entry).parts[0] == "verification_tests")
+                if (self.review_findings and entry_is_test
+                        and not review_reasons(self, guarded_cli=True)):
+                    guard = Path(__file__).with_name("cli_guard.py")
+                    self.binding["cli_guard_sha256"] = hashlib.sha256(guard.read_bytes()).hexdigest()
+                    self.review_findings = []
         except BaseException:
             self.close();raise
 
@@ -71,7 +83,14 @@ class ExecutionSnapshot:
         import copy
         pinned=copy.copy(runner)
         pinned.image=self.binding['sandbox']['image']
-        result=pinned.run_snapshot(self.root,self.binding['entry'],self.output_root,self.outputs)
+        if self.binding.get("cli_guard_sha256"):
+            guard = Path(__file__).with_name("cli_guard.py")
+            if hashlib.sha256(guard.read_bytes()).hexdigest() != self.binding["cli_guard_sha256"]:
+                raise ValueError("The scoped CLI guard changed after snapshot validation")
+            result = pinned.run_python(self.root, self.binding["entry"], output_root=self.output_root,
+                                       cli_guard=guard)
+        else:
+            result=pinned.run_snapshot(self.root,self.binding['entry'],self.output_root,self.outputs)
         if result.success:
             for output in self.outputs:
                 source=self.output_root/output

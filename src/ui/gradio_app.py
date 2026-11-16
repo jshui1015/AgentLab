@@ -5,8 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 from html import escape
 from pathlib import Path
 from queue import Empty, Queue
+from time import monotonic
+from uuid import uuid4
 
-from src.application import human_requests, runs
+from src.application import group_tasks, human_requests, messaging, runs, scenarios
 from src.application.assistant import create_assistant, resume_assistant
 from src.application.chat import delete_chat, list_recent_sessions
 from src.application.workspace import pending_code, read_preview, workspace_view
@@ -24,6 +26,28 @@ _TASK_STATES = {
 }
 
 _TASK_PANEL_CSS = """
+.agentlab-chat-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--body-text-color);
+}
+.agentlab-chat-loading::before {
+    content: "";
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: agentlab-chat-spin 0.8s linear infinite;
+}
+@keyframes agentlab-chat-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+    .agentlab-chat-loading::before { animation: none; }
+}
+
+
 #recent-conversations {
     max-height: min(68dvh, 680px);
     overflow-y: auto;
@@ -263,12 +287,25 @@ def _uses_chinese(text):
     )
 
 
+def _elapsed_label(seconds, *, chinese, task=False):
+    if seconds is None:
+        return ""
+    label = ("任务总耗时" if task else "回复耗时") if chinese else (
+        "Total task time" if task else "Response time"
+    )
+    value = f"{seconds:.2f} {'秒' if chinese else 's'}"
+    return f"\n\n**{label}** · {value}"
+
+
 def _inline_file_preview(name, path, chinese=False):
     limit = 16 * 1024
     try:
         with path.open("rb") as stream:
             data = stream.read(limit + 1)
-        content = f"<pre><code>{escape(data[:limit].decode('utf-8-sig', errors='replace'))}</code></pre>"
+        source = data[:limit].decode("utf-8-sig", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
+        # Prevent Markdown from parsing blank lines or embedded HTML in the source.
+        encoded = escape(source).replace("\n", "&#10;")
+        content = f"<pre><code>{encoded}</code></pre>"
         if len(data) > limit:
             content += ("<p>预览已截断，可在工作区查看完整文件。</p>" if chinese
                         else "<p>Preview truncated. Open the workspace for the full file.</p>")
@@ -277,12 +314,48 @@ def _inline_file_preview(name, path, chinese=False):
     return f"<details><summary><code>{escape(name)}</code></summary>{content}</details>"
 
 
+def _group_history(group):
+    records = messaging.list_visible_messages(group["id"], messaging.CLI_HUMAN, group["conversation_id"])
+    history, active_run = [], ""
+    newest_receipts = {}
+    for message in records:
+        if message["kind"] == "task_receipt":
+            newest_receipts[message["task_id"]] = message["id"]
+    for message in records:
+        text = message["content"]
+        run_id = message["task_id"]
+        if message["kind"] == "task_receipt":
+            if newest_receipts[run_id] != message["id"]:
+                continue
+            status, _, detail = text.partition(" · ")
+            if status in group_tasks._REPORTABLE:
+                active_run = run_id
+                text = f"Task status: {status}\nRun ID: {run_id}\n{detail}"
+            else:
+                text = detail or text
+        history.append({"role": "user" if message["sender_id"] == messaging.CLI_HUMAN else "assistant",
+                        "content": text})
+    return history, active_run
+
+
 def build_app():
     import gradio as gr
 
-    def send(text, session_id, run_id, attachments, started):
+    def send(text, session_id, run_id, attachments, group, role_mode, started):
         if not (text or "").strip():
             raise gr.Error("Enter a message.")
+        from src.application.uploads import authorize_uploads
+
+        if group:
+            with authorize_uploads(runs.PROJECT_ROOT, attachments or []) as grants:
+                result = group_tasks.launch_auto(
+                    group["id"], messaging.CLI_HUMAN, group["conversation_id"], text, uuid4().hex,
+                    on_started=started, attachments=grants,
+                )
+            messages, latest_run = _group_history(group)
+            return messages, "", result.get("run_id") or latest_run, "", recent_choices("team:" + group["id"])
+        if role_mode == "Custom roles":
+            raise ValueError("Choose saved settings or import a role file before sending.")
         session_id = (session_id or "").strip()
         session = resume_assistant(session_id) if session_id else create_assistant()
         latest = []
@@ -290,21 +363,67 @@ def build_app():
             latest.append(new_id)
             started(new_id)
         session.on_task_started = task_started
-        from src.application.uploads import authorize_uploads
         with authorize_uploads(runs.PROJECT_ROOT, attachments or []) as grants:
             session.reply(text, attachments=grants)
         return (session.history(), session.session_id, latest[-1] if latest else run_id, "",
                 recent_choices(session.session_id))
 
     def recent_choices(selected=None):
-        choices = list_recent_sessions(limit=None)
+        entries = list_recent_sessions(limit=None, include_timestamp=True)
+        for group in scenarios.list_groups():
+            title = group["title"] or group["name"] + " · " + group["id"][:6]
+            label = title[:42] + ("…" if len(title) > 42 else "")
+            entries.append((label, "team:" + group["id"], group["updated_at"]))
+        choices = [(title, identity) for title, identity, _ in sorted(entries, key=lambda row: row[2], reverse=True)]
         return gr.Radio(choices=choices, value=selected if selected in dict(choices).values() else None)
+
+    def role_choices():
+        groups = scenarios.list_groups()
+        settings = {}
+        for group in groups:
+            settings.setdefault(group["settings_key"], group)
+        labels = [
+            (f'{item["name"]} · {", ".join(m for m in item["members"] if m != messaging.CLI_HUMAN)} '
+             f'({key[:6]})', item["id"])
+            for key, item in settings.items()
+        ]
+        return gr.Dropdown(choices=labels, value=None)
+
+    def start_saved_group(source_group_id):
+        if not source_group_id:
+            raise ValueError("Select saved role settings first.")
+        group_id, _ = scenarios.start_from_settings(source_group_id)
+        return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id), gr.Button(interactive=False))
+
+    def open_group(group_id):
+        group = next((item for item in scenarios.list_groups() if item["id"] == group_id), None)
+        if not group:
+            if group_id:
+                raise ValueError("Scenario team could not be opened.")
+            return [], "", "", "", None, gr.HTML(value="", visible=False), gr.Radio(value="Default roles", interactive=True)
+        messages, run_id = _group_history(group)
+        members = ", ".join(member for member in group["members"] if member != messaging.CLI_HUMAN)
+        header = gr.HTML(value=f"<strong>{escape(group['name'])}</strong><br>{escape(members)}", visible=True)
+        return messages, "", run_id, "", group, header, gr.Radio(value="Custom roles", interactive=False)
+
+    def import_group(upload):
+        if not upload:
+            raise ValueError("Choose a role Markdown or team JSON file.")
+        suffix = Path(upload).suffix.lower()
+        if suffix not in {".md", ".json"}:
+            raise ValueError("Only role Markdown and team JSON are supported.")
+        group_id, _ = scenarios.create_group(**({"roles_file": upload} if suffix == ".md" else {"config": upload}))
+        return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id),
+                gr.Button(interactive=False), gr.File(value=None))
 
     def open_recent(selected):
         if not selected:
-            return gr.skip(), gr.skip(), gr.skip(), gr.skip()
+            return [gr.skip()] * 8
+        if selected.startswith("team:"):
+            return (*open_group(selected.removeprefix("team:")), gr.Button(interactive=False))
         messages, latest = load_chat(selected)
-        return messages, selected, latest, ""
+        return messages, selected, latest, "", None, gr.HTML(value="", visible=False), gr.Radio(
+            value="Default roles", interactive=True), gr.Button(interactive=True)
 
     def load_chat(session_id):
         session = resume_assistant((session_id or "").strip())
@@ -335,10 +454,11 @@ def build_app():
         request = next((r for r in records if r["id"] == selected), None)
         choices, entry, code = pending_code(run_id, request) if code_preview is None else code_preview
         operations = ["Answer"] if request and request["kind"] == "clarification" else ["Approve", "Reject"] if request else []
-        labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or 'Clarification'} · {r['question']}", r["id"])
+        labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or 'Clarification'} · {r['question'].partition(chr(10))[0]}", r["id"])
                   for r in records]
         operation = "Answer" if operations == ["Answer"] else None
         return (request or {}, gr.Dropdown(choices=labels, value=selected),
+                gr.Textbox(value=request["question"] if request else "", visible=bool(request)),
                 gr.Radio(choices=operations, value=operation, visible=bool(operations) and operation != "Answer"),
                 gr.Dropdown(choices=choices, value=entry, visible=bool(choices)),
                 gr.Code(value=code, visible=bool(code)), gr.Group(visible=bool(records)),
@@ -416,22 +536,24 @@ def build_app():
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
             message += ("\n\n决定已保存，可以在右侧恢复执行。" if chinese
                         else "\n\nDecision saved. Resume from the side panel.")
+        metrics = runs.get_run_metrics(run_id)
+        message += _elapsed_label(metrics["total_elapsed_seconds"], chinese=chinese, task=True)
         if snapshot.get("error"):
             message += "\n\n" + snapshot["error"]
         can_resume = (snapshot["can_resume"] and not records
                       and snapshot["status"] not in {"SUCCEEDED", "FAILED", "CANCELLED"})
         return (_present_run(history, run_id, message),
                 gr.HTML(value=_status_badge(status_text, can_resume), visible=True),
-                nodes, snapshot["workspace"], runs.get_run_metrics(run_id),
+                nodes, snapshot["workspace"], metrics,
                 gr.Markdown(visible=False), gr.Column(visible=True),
                 gr.Button(visible=can_resume), receipt_update, gr.Row(visible=True), heading, *fields)
 
-    def decide(run_id, request_id, decision, text, reason, session_id):
+    def decide(run_id, request_id, decision, text, reason, session_id, history):
         if not request_id:
             raise ValueError("Select a request first.")
         run_id = run_id.strip()
         session_id = (session_id or "").strip()
-        history = resume_assistant(session_id).history() if session_id else []
+        history = resume_assistant(session_id).history() if session_id else history
         if decision == "Answer":
             record = human_requests.answer_request(run_id, request_id, text)
         elif decision in {"Approve", "Reject"}:
@@ -462,11 +584,17 @@ def build_app():
     def stream_activity(callback, output_count, *, show_chat=False):
         def stream(*args):
             if show_chat:
-                text, session_id, run_id, attachments, history = args
+                text, session_id, run_id, attachments, group, role_mode, history = args
                 if not (text or "").strip():
                     raise gr.Error("Enter a message.")
                 pending = [*(history or []), {"role": "user", "content": text.strip()}]
-                args = (text, session_id, run_id, attachments)
+                args = (text, session_id, run_id, attachments, group, role_mode)
+            started_at = monotonic()
+            loading_text = ("正在生成回复…" if show_chat and _uses_chinese(text)
+                            else "Generating a response…" if show_chat else "Continuing the task…")
+            loading = gr.HTML(value=f'<div class="agentlab-chat-loading" role="status">{loading_text}</div>',
+                              visible=True)
+            idle = gr.HTML(value="", visible=False)
             updates = Queue()
             lines = ["Started"]
             active_run = None if show_chat else args[0]
@@ -481,7 +609,7 @@ def build_app():
                 result = worker.submit(execute)
                 unchanged = [gr.skip()] * output_count
                 initial = (*unchanged[:3], "", unchanged[4], pending) if show_chat else unchanged
-                yield (*initial, _activity_panel(lines, running=True), gr.Timer(active=bool(active_run)))
+                yield (*initial, _activity_panel(lines, running=True), gr.Timer(active=bool(active_run)), loading)
                 while not result.done() or not updates.empty():
                     try:
                         event = updates.get(timeout=0.25)
@@ -491,7 +619,7 @@ def build_app():
                         active_run = event[0]
                         bound = [*unchanged]
                         bound[2] = active_run
-                        yield (*bound, _activity_panel(lines, running=True), gr.Timer(active=True))
+                        yield (*bound, _activity_panel(lines, running=True), gr.Timer(active=True), gr.skip())
                     else:
                         lines.append(event)
                         frame = list(unchanged)
@@ -499,18 +627,24 @@ def build_app():
                             progress = "\n".join(f"- {line}" for line in lines[-4:])
                             heading = "**正在处理任务**" if _uses_chinese(text) else "**Working on the task**"
                             frame[-1] = [*pending, {"role": "assistant", "content": heading + "\n\n" + progress}]
-                        yield (*frame, _activity_panel(lines, running=True), gr.skip())
+                        yield (*frame, _activity_panel(lines, running=True), gr.skip(), gr.skip())
                 try:
                     outputs = result.result()
                 except (OSError, ValueError) as exc:
                     failed = (*unchanged[:3], text, unchanged[4], [
                         *pending, {"role": "assistant", "content": ("处理失败：" if _uses_chinese(text) else "Request failed: ") + str(exc)}]
                     ) if show_chat else unchanged
-                    yield (*failed, _activity_panel([*lines[-99:], f"Request failed · {exc}"]), gr.Timer(active=False))
+                    yield (*failed, _activity_panel([*lines[-99:], f"Request failed · {exc}"]), gr.Timer(active=False), idle)
                     return
                 if show_chat:
+                    if not active_run:
+                        messages, *rest = outputs
+                        last = messages[-1]
+                        duration = _elapsed_label(monotonic() - started_at, chinese=_uses_chinese(text))
+                        messages = [*messages[:-1], {**last, "content": last["content"] + duration}]
+                        outputs = (messages, *rest)
                     outputs = (*outputs, gr.skip() if active_run else outputs[0])
-                yield (*outputs, _activity_panel([*lines[-99:], "Processing finished"]), gr.Timer(active=False))
+                yield (*outputs, _activity_panel([*lines[-99:], "Processing finished"]), gr.Timer(active=False), idle)
         return stream
 
     with gr.Blocks(title="AgentLab", analytics_enabled=False) as demo:
@@ -518,6 +652,15 @@ def build_app():
         with gr.Row():
             with gr.Column(scale=1, min_width=165):
                 new_chat = gr.Button("New chat")
+                with gr.Accordion("Role Initialization", open=False) as role_panel:
+                    role_mode = gr.Radio(["Default roles", "Custom roles"], value="Default roles", label="Roles for this chat")
+                    with gr.Group(visible=False) as custom_settings:
+                        teams = gr.Dropdown(label="Saved settings", choices=[], interactive=True)
+                        start_team = gr.Button("Start chat with settings")
+                        role_upload = gr.File(label="Role file (.md or .json)", file_types=[".md", ".json"], type="filepath")
+                        import_team = gr.Button("Import roles and start chat")
+                group_state = gr.State()
+                team_header = gr.HTML(visible=False)
                 recent = gr.Radio(label="Recent chats", choices=[], interactive=True, container=False, elem_id="recent-conversations")
                 delete_button = gr.Button("Delete selected chat", size="sm", elem_id="delete-recent")
             with gr.Column(scale=3):
@@ -530,6 +673,7 @@ def build_app():
                     refresh_button = gr.Button("Refresh", size="sm", variant="secondary", scale=0, elem_id="task-refresh")
                 chat = gr.Chatbot(label="Chat", height="clamp(380px, 68dvh, 820px)",
                                   sanitize_html=True, elem_id="task-chat")
+                chat_loading = gr.HTML(value="", visible=False, container=False)
                 workspace_link = gr.Textbox(visible="hidden", elem_id="workspace-link", show_label=False, lines=2)
                 history = gr.State([])
                 prompt = gr.Textbox(label="Message", placeholder="Example: Summarize sales by category and save report.md")
@@ -557,6 +701,8 @@ def build_app():
                     with gr.Group(visible=False) as pending_panel:
                         gr.Markdown("#### Pending requests")
                         request_id = gr.Dropdown(label="Select a request", interactive=True)
+                        request_question = gr.Textbox(label="Request and review findings", interactive=False,
+                                                      lines=3, max_lines=12, visible=False)
                         pending_file = gr.Dropdown(label="Code to run", interactive=True)
                         pending_preview = gr.Code(label="Approval snapshot", language="python", interactive=False)
                         decision = gr.Radio([], label="Action", interactive=True)
@@ -579,10 +725,10 @@ def build_app():
                 activity_log = gr.HTML(value=_activity_panel(), container=False, elem_id="task-activity")
                 workspace_timer = gr.Timer(value=1.5, active=False)
 
-        chat_inputs = [prompt, session_id, run_id, attachments]
+        chat_inputs = [prompt, session_id, run_id, attachments, group_state, role_mode]
         chat_outputs = [history, session_id, run_id, prompt, recent]
         decision_outputs = [response, reason_panel, reason, save]
-        request_outputs = [requests, request_id, decision, pending_file, pending_preview, pending_panel,
+        request_outputs = [requests, request_id, request_question, decision, pending_file, pending_preview, pending_panel,
                            *decision_outputs]
         run_outputs = [chat, status, nodes, workspace, metrics, empty, active, resume_button, receipt,
                        chat_task_toolbar, conversation_heading, *request_outputs]
@@ -592,14 +738,30 @@ def build_app():
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
             event(stream_activity(send, len(chat_outputs) + 1, show_chat=True), [*chat_inputs, history],
-                  [*chat_outputs, chat, activity_log, workspace_timer], api_visibility="private").success(
+                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").success(
                 lambda: gr.File(value=None, visible=False), outputs=attachments, api_visibility="private").success(
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
+        group_outputs = [history, session_id, run_id, prompt, group_state, team_header, role_mode]
+        import_team.click(handle_errors(import_group), role_upload,
+                          [*group_outputs, teams, recent, delete_button, role_upload], api_visibility="private").success(
+            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
+        start_team.click(handle_errors(start_saved_group), teams, [*group_outputs, teams, recent, delete_button],
+                         api_visibility="private").success(
+            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
+        role_mode.change(lambda mode: gr.Group(visible=mode == "Custom roles"), role_mode, custom_settings,
+                         api_visibility="private")
+        demo.load(handle_errors(role_choices), outputs=teams, api_visibility="private")
+
+        def clear_group():
+            return None, gr.HTML(value="", visible=False), gr.Radio(value="Default roles", interactive=True), None, gr.Button(interactive=True)
+
         demo.load(handle_errors(recent_choices), outputs=recent, api_visibility="private")
         def remove_recent(selected):
             if not selected:
                 return [gr.skip()] * (len(chat_outputs) + 1)
+            if selected.startswith("team:"):
+                raise ValueError("Team chats cannot be deleted from this list.")
             delete_chat(selected)
             return [], "", "", "", recent_choices(), gr.File(value=None, visible=False)
 
@@ -614,12 +776,15 @@ def build_app():
             }""",
             api_visibility="private",
         ).success(handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
-        recent.input(handle_errors(open_recent), recent, chat_outputs[:-1], api_visibility="private").success(
+        recent.input(handle_errors(open_recent), recent, [*group_outputs, delete_button], api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
-        new_chat.click(lambda: ([], "", "", "", recent_choices()), outputs=chat_outputs,
-                       api_visibility="private").success(
+        new_chat.click(lambda: ([], "", "", "", recent_choices(), gr.Accordion(open=True),
+                                gr.File(value=None, visible=False)),
+                       outputs=[*chat_outputs, role_panel, attachments], api_visibility="private").success(
+            clear_group, outputs=[group_state, team_header, role_mode, teams, delete_button], api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         load.click(handle_errors(load_chat), session_id, [history, run_id], api_visibility="private").success(
+            clear_group, outputs=[group_state, team_header, role_mode, teams, delete_button], api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         run_id.change(handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, queue=False, api_visibility="private")
         artifact.input(handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, queue=False, api_visibility="private")
@@ -632,12 +797,12 @@ def build_app():
         refresh_button.click(handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         resume_button.click(stream_activity(resume, len(run_outputs)), [run_id, history],
-                            [*run_outputs, activity_log, workspace_timer], api_visibility="private").then(
+                            [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         decision.input(decision_fields, decision, decision_outputs, preprocess=False, api_visibility="private")
         save.click(stream_activity(decide, len(run_outputs)),
-                   [run_id, request_id, decision, response, reason, session_id],
-                   [*run_outputs, activity_log, workspace_timer], api_visibility="private").then(
+                   [run_id, request_id, decision, response, reason, session_id, history],
+                   [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
     return demo
 

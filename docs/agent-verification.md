@@ -20,3 +20,22 @@ python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
 堆任务要求 MinHeap(iterable=())、push/pop/peek/len、重复值/负数和空堆异常，交付 heap.py、test_heap.py、README.md。真实运行会调用HKGAI并消耗额度。
 
 子任务版已有 94 项回归测试通过。真实 HKGAI 最小堆运行 `bb28c0fc7fa447ed9ba0fc147dd81cab` 的 5 个节点全部成功，三个 Coder 分别交付实现、测试和文档。最终 Verifier 通过 7 项测试及补充边界检查。该次未触发返工。
+
+
+## Booking dashboard behavior check
+
+Set `"behavior_check": "booking_dashboard"` on a task JSON that declares
+`dashboard.py` as an output and uses the agent validator. This opt-in check
+runs after the final verifier passes and before Graph publishes its outputs.
+It requires the local Docker images `python:3.13-slim` and `node:26-slim`.
+The dashboard must accept `--records PATH` and emit self-contained HTML on
+stdout. The behavior check uses the course dashboard IDs (`start-date`,
+`end-date`, `apply-filter`, `reset-filter`, `room-summary`, `cancellations`,
+and the four chart containers `booking-bars`, `minute-bars`, `day-bars`,
+`hour-bars`).
+
+The check triggers the page's Apply and Reset handlers against a synthetic
+booking fixture in an isolated DOM harness. It asserts room counts and
+durations, busiest days and hours, and cancellation totals. Graph saves the
+result under the final node's `behavior_check` and blocks publishing if the
+check fails. Browser rendering and accessibility can be checked separately.

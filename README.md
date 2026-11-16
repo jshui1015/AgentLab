@@ -117,3 +117,17 @@ Metrics distinguish total elapsed time, active execution, and human waiting. The
 - [Structured planning evidence](docs/evidence/structured-planning-real.json) and [intent extraction evidence](docs/evidence/structured-intent-real.json)
 
 Some reference notes are in Chinese and describe earlier iterations. Historical test evidence applies to the recorded run and configuration.
+
+## Configure web search
+
+Chat and Graph share the same search settings. Set `AGENTLAB_SEARCH_PROVIDER` in
+`.env` to `bing` (default), `duckduckgo`, `wikipedia`, or `http_json`.
+Wikipedia provides keyless discovery of encyclopedia articles. It does not index the general web or verify live business details.
+
+For `http_json`, set `AGENTLAB_SEARCH_BASE_URL` to the full HTTPS search endpoint
+and `AGENTLAB_SEARCH_API_KEY` to its Bearer token. The endpoint must accept
+`GET ?q=QUERY&limit=N` and return
+`{"results":[{"title":"Example","url":"https://example.org","snippet":"Summary"}]}`.
+Services with a different API contract need an adapter or a compatible gateway.
+Restart the UI after changing configuration. The search credential is separate
+from the HKGAI key and is sent only to the configured search endpoint.

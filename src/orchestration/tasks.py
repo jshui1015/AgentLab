@@ -21,6 +21,8 @@ class TaskDefinition:
     permission_policy: dict = field(default_factory=dict)
     memory_mode: str = "off"
     planning: dict | None = None
+    behavior_check: str | None = None
+    python_dependencies: dict | None = None
 
 
 def _safe_relative_path(value: object, field_name: str, code=False) -> str:
@@ -43,7 +45,7 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"无法读取任务配置：{exc}") from exc
-    if not isinstance(raw, dict) or set(raw) - {"name", "goal", "inputs", "outputs", "validator", "permission_policy", "memory_mode", "planning"} or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
+    if not isinstance(raw, dict) or set(raw) - {"name", "goal", "inputs", "outputs", "validator", "permission_policy", "memory_mode", "planning", "behavior_check", "python_dependencies"} or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
         raise ValueError("任务配置必须包含 name、goal、inputs、outputs、validator，可选 permission_policy、memory_mode")
     if not isinstance(raw["name"], str) or not raw["name"].strip():
         raise ValueError("任务 name 必须是非空字符串")
@@ -53,7 +55,7 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raise ValueError("任务 inputs 必须是对象")
     inputs = {}
     for destination, source in raw["inputs"].items():
-        destination = _safe_relative_path(destination, "输入目标路径")
+        destination = _safe_relative_path(destination, "输入目标路径", code=True)
         if not isinstance(source, str) or not source.strip():
             raise ValueError("输入源路径必须是非空字符串")
         source_relative = Path(source)
@@ -62,7 +64,7 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         source_path = (path.parent / source_relative).resolve()
         if not source_path.is_relative_to(project_root) or not source_path.is_file():
             raise ValueError(f"输入源文件不存在或越出项目目录：{source}")
-        if source_path.suffix.lower() not in {".txt", ".md"}:
+        if source_path.suffix.lower() not in {".txt", ".md", ".py"}:
             raise ValueError("输入源文件文件类型不受支持")
         inputs[destination] = source_path
     if not isinstance(raw["outputs"], list) or not raw["outputs"]:
@@ -72,6 +74,10 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raise ValueError("任务 outputs 不能重复")
     if set(inputs).intersection(outputs):
         raise ValueError("输入文件与输出文件不能使用相同路径")
+    behavior = raw.get("behavior_check")
+    if behavior is not None and (behavior != "booking_dashboard" or "dashboard.py" not in outputs
+                                 or raw["validator"] != "agent"):
+        raise ValueError("booking_dashboard behavior check requires dashboard.py and the agent validator")
     if raw["validator"] not in ALLOWED_VALIDATORS:
         raise ValueError("未知 validator")
     from src.tools.permission_policy import validate_permission_policy
@@ -81,8 +87,10 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raise ValueError("memory_mode 必须为 on 或 off")
     from src.orchestration.planning import validate_planning
     planning = validate_planning(raw["planning"]) if "planning" in raw else None
+    from src.sandbox.dependencies import validate_dependencies
+    dependencies = validate_dependencies(raw["python_dependencies"]) if "python_dependencies" in raw else None
     return TaskDefinition(raw["name"].strip(), raw["goal"].strip(), inputs,
-                          outputs, raw["validator"], policy, mode, planning)
+                          outputs, raw["validator"], policy, mode, planning, behavior, dependencies)
 
 
 def prepare_workspace(definition: TaskDefinition, workspace: Path) -> None:

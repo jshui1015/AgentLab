@@ -1,5 +1,6 @@
 """Run-scoped, human-authorized messaging for CLI and future UI."""
 import sqlite3
+from contextlib import contextmanager
 
 from src.application.runs import get_run_workspace, read_run_checkpoint
 from src.orchestration.checkpoints import CheckpointStore
@@ -65,6 +66,16 @@ def send_message(run_id: str, actor_id: str, conversation_id: str,
         raise ValueError("必须显式指定非空的接收者列表")
     if not isinstance(content, str) or not content.strip():
         raise ValueError("消息不能为空")
+    with edit_router(run_id) as (saved, router):
+        message = router.send(actor_id, Message(conversation_id=conversation_id,
+            sender_id=actor_id, recipient_ids=tuple(recipient_ids), content=content,
+            kind="text", task_id=run_id))
+    return to_record(message)
+
+
+@contextmanager
+def edit_router(run_id):
+    """Mutate the router and its associated checkpoint metadata under one lease."""
     saved = read_run_checkpoint(run_id)
     if saved["phase"] != "safe":
         raise ValueError("当前检查点不安全，不能写入消息；请先核查运行状态")
@@ -84,12 +95,9 @@ def send_message(run_id: str, actor_id: str, conversation_id: str,
             if saved["phase"] != "safe":
                 raise ValueError("当前检查点不安全，不能写入消息；请先核查运行状态")
             router = _restore_router(saved)
-            message = router.send(actor_id, Message(conversation_id=conversation_id,
-                sender_id=actor_id, recipient_ids=tuple(recipient_ids), content=content,
-                kind="text", task_id=run_id))
+            yield saved, router
             saved["negotiation"]["router"] = router.snapshot()
             saved.pop("version", None)
             store.save(saved)
     except sqlite3.Error as exc:
         raise ValueError("无法保存消息：检查点损坏、被占用或不可写") from exc
-    return to_record(message)
