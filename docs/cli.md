@@ -1,6 +1,6 @@
 # 统一 CLI
 
-> 文档核对：2026-11-17。统一入口除 run/status/resume/metrics/chat/requests/answer/approve/reject 外，还注册 create-scenario/conversations/messages/send。发送参数使用 --text；群聊任务使用 --start-task。
+> 文档核对：2026-11-18。统一入口除 run/status/resume/metrics/chat/requests/answer/approve/reject 外，还注册 create-scenario/conversations/messages/send。发送参数使用 --text；群聊任务使用 --start-task。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 从项目根目录运行，无需新增 Python 依赖。统一入口调用 `src.application` 的运行、聊天和人工请求接口，参数解析和终端展示分别放在 `src/cli/runs.py`、`src/cli/formatting.py`。

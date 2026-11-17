@@ -1,7 +1,7 @@
 # One-time, narrowly scoped permission requests
 
-> English counterpart of [the source document](../docs/one-action-permissions.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](one-action-permissions.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 fetch_url permissions are default-allowed, requestable or forbidden. Reuse WAITING_APPROVAL → approve/reject → resume without new commands/actions. Approval permits only this action for the original task/node/Agent/attempt/phase, without modifying long-term AgentProfile or allowed_tools.
 

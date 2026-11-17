@@ -1,9 +1,9 @@
 # Current architecture and implementation boundaries
 
-> English counterpart of [the source document](../docs/architecture.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](architecture.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
-Reviewed 2026-11-17. This describes the working checkout, not proof that all changes are committed, merged or real-model accepted. Start at the [index](README.md).
+Reviewed 2026-11-18. This describes the working checkout, not proof that all changes are committed, merged or real-model accepted. Start at the [index](../docs/README.md).
 
 ## Layers and call chain
 
@@ -50,7 +50,7 @@ flowchart TD
 
 id identifies the member for assignment/messages/execution; title/prompt express business responsibilities; role selects an existing handler. Multiple coders retain separate contexts/grants/workspaces. See [custom teams](custom-teams.md).
 
-JSON: **3–9 Agents, excluding the human**, exactly one supervisor/verifier, at least one coder; researcher optional. Course Markdown matches existing rosters, not arbitrary Markdown. Membership does not equal node count or guarantee a task for each member. The model prompt currently requests up to 8 subtasks; no fixed four-node graph or arbitrary-scale guarantee.
+JSON: **3–9 Agents, excluding the human**, exactly one supervisor/verifier, at least one coder; researcher optional. Course Markdown matches existing rosters, not arbitrary Markdown. Every non-supervisor member must appear in the initial plan, so 3–9 members require 2–8 initial execution nodes. Delegation can add bounded child nodes. Node count is not parallelism; the eight-node planning bound is not an arbitrary-scale guarantee.
 
 ## Planning/execution
 
@@ -86,4 +86,4 @@ Completion = successful/(successful+failed+cancelled); exclude waits, None for z
 
 ## Evidence/release boundaries
 
-Real HKGAI collaboration/short-path/approval/recovery evidence is in docs/evidence/, limited to its tasks/settings/version. DeepSeek shared wiring and text/JSON separation have regressions; the prior round did not complete real chat/full Docker QA acceptance. Memory adaptation does not establish a completed backend/ablation experiment. This documentation update does not claim browser, full-regression or every team-size acceptance. Record task set/dependencies/model/environment per run.
+Real HKGAI collaboration/short-path/approval/recovery evidence is in docs/evidence/, limited to its tasks/settings/version. DeepSeek shared wiring/text-vs-JSON has regressions and archived real group-task/Docker QA evidence; those runs do not establish a full rerun on the present checkout. Memory adaptation does not establish a completed backend/ablation experiment. This documentation update does not claim browser, full-regression or every team-size acceptance. Record task set/dependencies/model/environment per run.

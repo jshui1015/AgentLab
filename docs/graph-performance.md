@@ -1,6 +1,6 @@
 # Graph 短流程与独立节点并行
 
-> 文档核对：2026-11-17。结构化协作要求优先于算法关键词；显式 Researcher/依赖/分开交付及 uncertain 不能被短流程覆盖。自定义团队不启用默认确定性短计划。
+> 文档核对：2026-11-18。结构化协作要求优先于算法关键词；显式 Researcher/依赖/分开交付及 uncertain 不能被短流程覆盖。自定义团队不启用默认确定性短计划。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 先减少简单任务模型往返，再并行有实际独立工作的复杂任务。所有运行仍通过原 ToolExecutor、工作区和审批恢复流程，不以跳过独立验收换取速度。
@@ -63,4 +63,4 @@ python scripts/real_graph_performance.py --task tasks/fibonacci.json
 
 开发期 12 次模型请求、24.41 秒的成功观察和其他失败/暂停现场已列入证据 development_runs；未按同一冻结版本的正式对照成绩合并。并行正确性由专项屏障、私有工作区与恢复测试验证，未将其宣称为复杂真实 HKGAI 任务的吞吐量基准。
 
-最终验证：性能专项 13 项、全量 316 项均通过。`scripts/real_graph_performance.py` 保留每次运行的调用计数、耗时和源码版本标识；遇到审批只记录暂停，不自动批准。
+历史验证中性能专项及当时全量回归通过。`scripts/real_graph_performance.py` 保留每次运行的调用计数、耗时和源码版本标识；遇到审批只记录暂停，不自动批准。

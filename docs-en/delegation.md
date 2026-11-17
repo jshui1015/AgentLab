@@ -1,7 +1,7 @@
 # Proactive child-task creation and delegation
 
-> English counterpart of [the source document](../docs/delegation.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](delegation.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Delegation shares the scheduler, budgets and checkpoint machinery. Member IDs and execution roles are distinct; multiple coders need not all receive nodes.
 

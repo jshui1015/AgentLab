@@ -1,5 +1,8 @@
 # 自定义群聊角色与任务执行
 
+> 文档核对：2026-11-18。JSON 支持自由定义 3–9 名成员；Markdown 仅解析课程内置三套名单。所有非 supervisor 成员都必须出现在生成计划中。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [模型切换](llm-providers.md)。
+
 当前实现：`src/application/scenarios.py`、`group_tasks.py`、`runs.py` 和 `src/ui/gradio_app.py`。总体架构见 [architecture.md](architecture.md)。
 
 ## 配置示例
@@ -40,7 +43,7 @@ python -m src.cli.app send --run-id GROUP_ID --conversation CONVERSATION_ID --st
 
 将 GROUP_ID 与 CONVERSATION_ID 替换为创建命令返回值。普通定向消息使用 `--to MEMBER_ID --text ...`，不触发任务。`--start-task` 面向整个群组，不带 --to。重试同一启动请求时复用 `--message-id`，避免重复执行。`--continue-latest` 或 `--continue-from RUN_ID` 可将同群已验收交付作为后续任务输入，二者互斥。
 
-课程名单可通过 `--roles-file PATH` 或 `--archive PATH --scenario software|newsroom|fund` 导入；课程 Markdown 只支持现有名单映射，通用自定义名单使用 JSON。
+课程名单可通过 `--roles-file PATH` 或 `--archive PATH --scenario software|newsroom|fund` 导入。Markdown 文件上限 20 KiB，必须包含与内置 `software/newsroom/fund` 之一完全匹配的成员表和每个成员的 `text` 提示块；它不是任意 Markdown 角色解析器。通用自定义名单及工具配置请使用 JSON。
 
 ## Gradio
 
@@ -54,4 +57,4 @@ python -m src.cli.app send --run-id GROUP_ID --conversation CONVERSATION_ID --st
 4. Graph 规划、校验、执行、审批、验收、返工，结果回传原群聊。
 5. 恢复执行使用子运行 ID；查群聊消息使用群组 ID。原角色配置保存在执行检查点中。
 
-Agent 数量、Graph 节点数和并行上限是三个不同概念。3、5、6 人团队可配置，但并非每个成员必然分到节点；模型规划提示目前最多 8 个子任务。若评测要求全员参与、超过 9 人、多个 QA 或没有负责人，需要先调整配置校验、规划约束和执行选择逻辑，不能只修改提示词。
+Agent 数量、Graph 节点数和并行上限是三个不同概念。当前自定义团队计划会校验：除 supervisor 外，每个成员 ID 都必须恰好作为计划中的执行分配出现；因此 3–9 人团队会有 2–8 个初始执行节点。运行中仍可在预算内委派子任务，实际并行只发生在依赖、输出和工作区都互不冲突的节点之间。若评测要求超过 9 人、多个 QA 或没有负责人，需要同时调整配置校验、规划约束和执行选择逻辑，不能只修改提示词。

@@ -1,47 +1,26 @@
-# 岗位4交接：跨恢复指标与真实Git审批复测
+# Role 4 handoff: cross-resume metrics and real Git approvals
 
-> 文档核对：2026-11-17。历史记录/阶段基线：保留原范围、测试数字与结论，不代表当前系统能力上限或最新验收。当前入口、动态团队、模型选择、安全与恢复规则以架构总览及对应专题为准。
-> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+> Archived English counterpart of [the source](../../docs/archive/role4-metrics-handoff.md), reviewed 2026-11-18. The original dates, version claims, figures and command examples are historical, not present-day guarantees.
+> [English index](../README.md) · [Current architecture](../architecture.md) · [Archive index](README.md).
 
-本次2条路径均使用真实HKGAI、真实Graph/CLI/ToolExecutor及本地bare Git远端，未模拟模型回复，未写入外部GitHub。脚本：`python scripts/real_git_metrics_acceptance.py`。为避免覆盖历史测试仓库，脚本拒绝复用已存在的`runs/git-metrics-acceptance/{approve,reject}.git`；复跑前应审阅保留旧证据，再另选独立远端目录。任务配置：`tasks/git_metrics_approval.json`。该历史复测模型使用本地AI_REVIEW_*配置；当前新运行由 LLM_PROVIDER 选择提供商，额度/token用量未采集。
+This historical acceptance used real HKGAI, Graph/CLI/ToolExecutor and a local bare Git remote; it did **not** push to external GitHub. Script: `python scripts/real_git_metrics_acceptance.py`, task `tasks/git_metrics_approval.json`. The script refuses to reuse existing `runs/git-metrics-acceptance/{approve,reject}.git`; preserve prior evidence and choose a fresh remote to rerun. The then-current model used `AI_REVIEW_*`; modern runs use `LLM_PROVIDER`. API quota/token costs were not recorded.
 
-## 字段口径（application.runs.get_run_metrics）
+## Metric contract
 
-| 字段 | 类型 | 岗位4展示与评测口径 |
-| --- | --- | --- |
-| execution_count | int | 当前节点attempt_count之和，不叠加事件或失效历史 |
-| node_execution_counts | dict[str,int] | 按子任务ID的累计尝试次数，审批/澄清恢复不加轮次 |
-| revision_count | int | 调度器revisions；同轮重跑多个节点仍只加1 |
-| node_count / node_status_counts | int / dict | 当前子任务ID的最终状态统计 |
-| terminal_node_count | int | SUCCEEDED+FAILED+CANCELLED |
-| succeeded_node_count | int | SUCCEEDED |
-| completion_rate | float或None | succeeded/terminal；分母0为None；等待节点单列，不计分母 |
-| total_elapsed_seconds | float或None | UTC完成减首次启动，含人工等待及进程停止；未完成为None |
-| active_elapsed_seconds | float或None | 各进程monotonic增量，在同一检查点累计；强制结束最多计到最近成功保存点 |
-| human_wait_elapsed_seconds | float或None | 首次进入人工等待到审批库resolved_at；未解决截至快照保存时间 |
-| process_elapsed_seconds | float或None | 当前单进程耗时，不替代跨恢复耗时 |
-| cumulative_elapsed_seconds | float或None | 兼容别名，同active_elapsed_seconds；不要误当总墙钟耗时 |
+`execution_count` sums current node `attempt_count`; `node_execution_counts` groups by node ID. Approval/clarification resumes do not add attempts. `revision_count` is scheduler `revisions`, one per revision round even if several nodes rerun. `terminal_node_count` = succeeded+failed+cancelled; `completion_rate` = succeeded/terminal, `None` if no terminal nodes; waiting nodes are separate. `total_elapsed_seconds` is first UTC start to final UTC finish, including human wait/offline time, `None` until terminal. `active_elapsed_seconds` sums monotonic in-process work through last persisted checkpoint, so a killed process loses unsaved time. `human_wait_elapsed_seconds` spans first wait until approval-store `resolved_at` or snapshot time. `process_elapsed_seconds` is the current process only; legacy `cumulative_elapsed_seconds` aliases active time, not wall-clock total. Legacy checkpoints without timing return `None`/N/A rather than fabricated zero; existing counts and known single-process time remain. A resume may briefly count as both active and waiting, so the three durations need not add up exactly.
 
-三个跨恢复指标从同一SQLite快照的timing读取。只读metrics不调用模型、不写入运行目录。历史检查点无timing，新字段返回None，终端/UI显示N/A，导出JSON保留null；绝不能转换成0或用旧单进程耗时冒充。历史计数和可获得的单进程耗时继续展示。rate分母0也显示N/A。人工提交回答/决定后，必须Graph恢复补记，快照才会反映resolved_at。人类等待期间的短暂恢复检查也消耗活跃时间，两者可能短暂重叠，不应强制要求total=active+human_wait。
+Run status, continuations, revisions, timing and `run_events` are atomic in one SQLite snapshot; older `events` remain readable. New events get a stable ID and increasing `seq` after recovery. `task.started/finished` occur once; pauses do not finish; attempt start/finish reflect true attempts; `human.requested/resolved` deduplicate by request ID; `run.resumed` records every successful reload; `revision.started` records revision number and affected IDs. Events store request ID/type/status/time but not human text or sensitive arguments. CLI only updates approval DB; Graph reads the decision and `resolved_at` on resume to add the resolution event.
 
-## 事件
+## Historical real results
 
-同一checkpoint.sqlite JSON快照原子保存run_events、节点、revisions和continuations，保留旧events。run_events用RunEvent+seq，ID固定、seq递增；恢复从最大seq继续。task.started/finished各一次（暂停不结束）；subtask.attempt.started/finished只反映真实轮次；human.requested/resolved按request_id去重；run.resumed每次成功恢复一条；revision.started带revision_no及受影响节点ID。事件仅保存请求标识、类型、状态、时间，不复制回复或敏感动作参数。answer/approve/reject只写原审批库，由恢复补记，CLI不承担双写。
-
-## 本次真实样例
-
-| 路径 | run_id | 状态 | 总耗时秒 | 活跃秒 | 人工等待秒 | 远端提交 |
+| Path | Run ID | Status | Wall-clock | Active | Human wait | Remote commit |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| approve | 74fb9721902a4561b2574133ed9cd952 | SUCCEEDED | 27.698582 | 25.091948 | 2.390968 | 有 |
-| reject | ea1adcbbdd4a4813bfd7b25891b66126 | SUCCEEDED | 24.507051 | 21.973260 | 2.335973 | 无 |
+| Approve | `74fb9721902a4561b2574133ed9cd952` | SUCCEEDED | 27.698582 s | 25.091948 s | 2.390968 s | yes |
+| Reject | `ea1adcbbdd4a4813bfd7b25891b66126` | SUCCEEDED | 24.507051 s | 21.973260 s | 2.335973 s | no |
 
-两条路径均：人工请求/解决事件各1条；resolved_at与审批数据库一致；Coder执行轮次1；返工0；重复恢复不改写task.finished的ID/时间、不改变三种终态耗时及计数。reject后的SUCCEEDED表示遵从拒绝、未推送而完成本地报告，不能在评测里当作推送成功。
+Both runs contained one request/resolution, Coder attempt 1, revision 0 and stable finish event/timing after another resume. **Reject SUCCEEDED means a compliant local report with no push**, not a successful push. Other evidence: `docs/evidence/real-git-approval-metrics.json`, `real-hkgai-run-events.json`, controlled-clock event tests and [current metric explanation](../run-events-metrics.md). The historical baseline commit was `8250148c009d33589fb7a37c9dac2d8dd4464bbb`; test files were dirty/uncommitted at the time. The digests and JSON data below locate that precise revision, not a current frozen baseline.
 
-原始结构化证据：`docs/evidence/real-git-approval-metrics.json`。此前真实澄清样例：`docs/evidence/real-hkgai-run-events.json`；精确时钟65/15/30秒、单轮多节点返工、旧检查点N/A及强制停止测试：`tests/test_run_events.py`。指标说明：`docs/run-events-metrics.md`。上次全量271项通过是既有确定性回归记录；本次新增结果是这2条真实Git审批复测，不把两者合并宣称全量真实模型测试。
-
-## 版本与可用性
-
-基线commit：`8250148c009d33589fb7a37c9dac2d8dd4464bbb`。本次代码/配置/证据仍在工作区，未提交、未创建PR、未合并；请勿记为已合并。以下SHA-256用于定位实际被测文件，等待代码提交后应补commit/PR并在岗位4环境复现。
+## Version digests (original JSON)
 
 ```json
 {
@@ -58,7 +37,7 @@
 }
 ```
 
-## 可跨机器读取的本次原始证据
+## Cross-machine raw acceptance record (original JSON)
 
 ```json
 {
@@ -435,6 +414,4 @@
 }
 ```
 
-## 交接投递状态
-
-已向岗位4协调会话 jx70t04 发送共享文档位置、字段口径、两条运行样例和版本状态。Codecast确认消息已排队；目标机器当前无在线daemon，待其恢复后自动投递，暂未收到岗位4收悉确认。共享文档已创建，可跨机器读取。
+At handoff, a coordination message to role 4 was queued while the target daemon was offline; receipt had not yet been confirmed. The numbers and recorded statuses above are the actual historical samples, not a claim of a new acceptance run.

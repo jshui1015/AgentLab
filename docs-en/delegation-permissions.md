@@ -1,7 +1,7 @@
 # Delegation authorization policy
 
-> English counterpart of [the source document](../docs/delegation-permissions.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](delegation-permissions.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Member identities are configurable, but runtime roles and delegation remain controlled. A job prompt cannot add tools or expand delegation scope.
 

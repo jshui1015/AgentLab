@@ -1,7 +1,7 @@
 # DeepSeek model entry point
 
-> English counterpart of [the source document](../docs/deepseek.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](deepseek.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 DeepSeek is connected to the shared application layer for Gradio, CLI chat and multi-agent Graph, not just the legacy single-agent demo. See [provider switching](llm-providers.md) for configuration precedence.
 
@@ -26,4 +26,4 @@ python -m src.ui.gradio_app
 
 HTTP errors expose only sanitized statuses and explanations. Keys must not enter documentation, checkpoints or logs. Do not paste them into chat, command arguments or evidence.
 
-**Validation boundary:** provider switching has controlled-response regression coverage. The previous round did not complete real DeepSeek chat and “planning → development → Docker → independent QA” acceptance. Use a model ID available to your account; client defaults are not guaranteed for every account.
+**Validation boundary:** provider switching has controlled-response regression coverage. Archived real DeepSeek group-task, Docker and independent-verification runs are documented in the [midterm report](archive/midterm-test-results.md); they are not a new complete rerun on this checkout. Use a model ID available to your account; client defaults are not guaranteed for every account.

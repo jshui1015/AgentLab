@@ -1,6 +1,6 @@
 # 自然语言任务读取已授权文件
 
-> 文档核对：2026-11-17。上传与显式路径授权共用输入快照：UTF-8 .txt/.md，最多8个，单个1 MiB、合计4 MiB。输入不是模型可自行扩展的宿主文件权限。
+> 文档核对：2026-11-18。上传与显式路径授权共用输入快照：UTF-8 .txt/.md，最多8个，单个1 MiB、合计4 MiB。输入不是模型可自行扩展的宿主文件权限。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 在项目根目录运行：
@@ -61,7 +61,7 @@ python -m unittest discover -s tests -v
 
 测试使用真实会话、配置、Graph、ToolExecutor和SQLite，替换模型及外部服务；覆盖授权与输出区分、文件路径/编码/大小、同名文件澄清、缺失后补充、中文别名、模型越权拒绝、只读工作区交接，以及审批暂停后删除原文件仍可完成的恢复链路。
 
-## 真实 HKGAI 验收
+## 历史真实 HKGAI 验收
 
 使用以上原句和仓库示例数据，会话 `aa8f7fa76792413d95e849c0dfa3f79a` 自动生成配置并启动运行 `a4eb18b3b5084a8f8f8081bf50a6c0b9`。
 
@@ -69,6 +69,6 @@ python -m unittest discover -s tests -v
 - Researcher、统计Coder、报告Coder、测试Coder、最终Verifier共5个节点全部成功，返工0次，Graph进程约178.36秒。
 - 统计与测试代码实际在Docker中执行，局部独立验收及最终验收均通过。
 - `runs/a4eb18b3b5084a8f8f8081bf50a6c0b9/report.md`：图书7、文具7、食品6，总计20，共5条记录。
-- 新增文件输入专项20项、最终全量260项测试全部通过。
+- 该版本的文件输入专项和当时全量回归均通过；数量不作为当前提交的最新统计。
 
 之前两轮真实尝试分别暴露了不支持的中间产物扩展名、Verifier动作JSON格式问题。本次补明确Graph中间产物范围及Verifier动作格式，保留严格解析与独立测试要求，没有跳过验收。全部实测摘要见 [chat-file-inputs.json](evidence/chat-file-inputs.json)。

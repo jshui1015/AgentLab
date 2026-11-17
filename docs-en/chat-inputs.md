@@ -1,7 +1,7 @@
 # Authorized file inputs for natural-language tasks
 
-> English counterpart of [the source document](../docs/chat-inputs.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](chat-inputs.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Uploads and explicit path grants share snapshots: UTF-8 .txt/.md, up to 8 files, 1 MiB each and 4 MiB total. Input content cannot expand host-file permissions.
 

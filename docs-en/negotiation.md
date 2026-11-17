@@ -1,7 +1,7 @@
 # Agent negotiation actions
 
-> English counterpart of [the source document](../docs/negotiation.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](negotiation.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Structured negotiation allows one compact retry after truncation; actions run only after complete validation. Short plans may record negotiation.skipped; other members negotiate according to their responsibilities.
 

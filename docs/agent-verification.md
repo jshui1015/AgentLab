@@ -1,9 +1,9 @@
 # 通用 Agent 验收
 
-> 文档核对：2026-11-17。验收按成员的 verifier 角色选择独立处理器，使用授权输入与交付物；不能以群聊发言或模型自述替代实际测试结果。
+> 文档核对：2026-11-18。验收按成员的 verifier 角色选择独立处理器，使用授权输入与交付物；不能以群聊发言或模型自述替代实际测试结果。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
-动态入口 `python -m src.cli.graph` 现在使用独立 Verifier 工具循环，不再强制调用任务专用硬规则。此说明更新 role1-handoff.md 中关于动态入口验收的历史描述。
+动态入口 `python -m src.cli.graph` 现在使用独立 Verifier 工具循环，不再强制调用任务专用硬规则。此说明取代归档的 `archive/role1-handoff.md` 中关于动态入口验收的早期描述。
 
 Coder 的 finish 只检查声明产物存在、可读且非空，不代表最终验收通过。Verifier 独立审查原目标、交付物和依赖证据，编写测试并在 Docker 的只读执行快照上执行；只可写入/执行 verification_tests/ 下的 Python 测试，不可通过文件工具修改原始交付物。副本仅包含声明输入与输出，因此所有运行依赖必须声明为交付物。
 
@@ -22,7 +22,7 @@ python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1
 
 堆任务要求 MinHeap(iterable=())、push/pop/peek/len、重复值/负数和空堆异常，交付 heap.py、test_heap.py、README.md。真实运行会调用HKGAI并消耗额度。
 
-子任务版已有 94 项回归测试通过。真实 HKGAI 最小堆运行 `bb28c0fc7fa447ed9ba0fc147dd81cab` 的 5 个节点全部成功，三个 Coder 分别交付实现、测试和文档。最终 Verifier 通过 7 项测试及补充边界检查。该次未触发返工。
+以下为历史真实证据，不是当前全量回归结论：真实 HKGAI 最小堆运行 `bb28c0fc7fa447ed9ba0fc147dd81cab` 的 5 个节点全部成功，三个 Coder 分别交付实现、测试和文档。最终 Verifier 通过 7 项测试及补充边界检查。该次未触发返工。
 
 
 ## Booking dashboard behavior check

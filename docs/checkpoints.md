@@ -1,6 +1,6 @@
 # SQLite检查点与恢复（安全边界版）
 
-> 文档核对：2026-11-17。推荐统一 run/resume 命令；旧 src.cli.graph 仍兼容。检查点还保存规划模式、团队、提供商、continuations、run_events 和 timing。禁止跨提供商静默恢复。
+> 文档核对：2026-11-18。推荐统一 run/resume 命令；旧 src.cli.graph 仍兼容。检查点还保存规划模式、团队、提供商、continuations、run_events 和 timing。禁止跨提供商静默恢复。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 新任务：`python -m src.cli.graph --task tasks/word_count.json`
@@ -15,7 +15,7 @@
 
 模型协商请求尚未收到并保存响应时，恢复可能重新请求，产生重复API费用。Supervisor首次规划尚未保存前退出，尚无可恢复计划。Ctrl+C或强制关闭后保留最后完整检查点；中断期间不会覆盖为成功。
 
-失败/成功任务终态可重新导出报告但不会自动重试已完成失败节点。graph.json的elapsed目前表示本次进程运行时间，尚非含离线停机时间的累计课程指标。数据库是运行时审计信息，可能含任务内容及私聊，不应广播给Agent或提交Git。
+失败/成功任务终态可重新导出报告但不会自动重试已完成失败节点。`graph.json` 的 `elapsed` 表示单次进程时间；跨恢复墙钟、活跃执行和人工等待以检查点 `timing` 及 metrics 接口为准。数据库是运行时审计信息，可能含任务内容及私聊，不应广播给Agent或提交Git。
 
 ## 审批等待补充
 

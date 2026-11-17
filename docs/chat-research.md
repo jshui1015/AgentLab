@@ -1,6 +1,6 @@
 # 聊天自动联网查证
 
-> 文档核对：2026-11-17。联网问答由选中的模型发出 web_search/fetch_url/final；单轮预算与来源校验保持受控。Researcher 岗位名称并不自动获得该联网循环。
+> 文档核对：2026-11-18。联网问答由选中的模型发出 web_search/fetch_url/final；单轮预算与来源校验保持受控。Researcher 岗位名称并不自动获得该联网循环。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 ```bash
@@ -27,7 +27,7 @@ python -m src.cli.app chat
 runs/chats/<会话ID>/research/<检索ID>.json
 ```
 
-检索记录是本地运行数据，不纳入 Git；完整网页摘录和查询会发送给 HKGAI，也会保存在该记录中。中断后不会自动重放未完成检索。`/clear` 清除聊天上下文，不删除已保存的检索审计文件。
+检索记录是本地运行数据，不纳入 Git；完整网页摘录和查询会发送给当前配置的模型提供商，也会保存在该记录中。中断后不会自动重放未完成检索。`/clear` 清除聊天上下文，不删除已保存的检索审计文件。
 
 ## 来源与日期口径
 
@@ -50,9 +50,9 @@ python -m unittest tests.test_research -v
 python -m unittest discover -s tests -v
 ```
 
-联网问答专项23项测试不调用 HKGAI 或公网，覆盖自然语言 CLI 分流、来源与日期校验、预算、错误记录、禁止动作、RSS 解析、本地代理配置及真实 Graph/ToolExecutor 的来源产物交接。最新全量240项测试通过（包括原有 Docker 与审批恢复回归）。真实验收结果见本页后续记录。
+联网问答专项使用可控模型且不访问公网，覆盖自然语言分流、来源与日期校验、预算、错误记录、禁止动作、RSS 解析、本地代理配置及 Graph/ToolExecutor 的来源产物交接。真实验收结果见下方历史记录。
 
-## 真实 HKGAI 验收（2026-11-13，北京时间）
+## 历史真实 HKGAI 验收（2026-11-13，北京时间）
 
 证据摘要：[chat-research.json](evidence/chat-research.json)。没有用模拟搜索代替真实请求。
 
@@ -76,4 +76,4 @@ python -m unittest discover -s tests -v
 
 证据：[hong-kong-weather-answer.json](evidence/hong-kong-weather-answer.json)。这验证的是该次页面数据与回答链路，不保证第三方天气站始终可用，也不代表 Bing 返回无关结果的问题已在服务端修复。新增回归覆盖完整的“Netflix搜索结果 → SSL失败 → 403失败”、可用天气备用来源、部分证据保留、伪造引文拒绝和无关正文链接拒绝。
 
-本次修正后，联网问答专项23项、全量240项测试全部通过。
+该次修正的专项与当时全量回归均通过；测试数量仅代表当时版本。

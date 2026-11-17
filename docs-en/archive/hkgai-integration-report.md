@@ -1,7 +1,7 @@
 # Real HKGAI integration report
 
-> English counterpart of [the source document](../docs/hkgai-integration-report.md). Documentation review: 2026-11-17. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](../../docs/archive/hkgai-integration-report.md). Documentation review: 2026-11-18. Archived phase record (2026-11-18): original scope, figures and conclusions retained. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
+> Navigation: [Index](../README.md) · [Architecture](../architecture.md) · [Custom teams](../custom-teams.md) · [Providers](../llm-providers.md).
 
 Teacher endpoint https://api1.hkgai.net/v1/chat/completions, t2_hkgai-v3_fp8_1m_e7, local .env. Two batches: 37 real HTTP requests, approximately 32.88 seconds. Costs/tokens not collected.
 
@@ -28,7 +28,7 @@ Directed integration: system prompts specified actions/scenarios to reach branch
 
 Decomposition used real Docker/files. Other scenarios mainly tested messages/states with real-model text-analysis handlers (except the injected failure), not all tool capabilities.
 
-The historical Coder handler attempted the whole task per node, duplicating delivery when the model created 3 Coders. Later node-specific inputs/outputs/criteria fix this; see [newer heap verification](agent-verification.md). Keep original results tied to their version.
+The historical Coder handler attempted the whole task per node, duplicating delivery when the model created 3 Coders. Later node-specific inputs/outputs/criteria fix this; see [newer heap verification](../agent-verification.md). Keep original results tied to their version.
 
 ## Rerun
 

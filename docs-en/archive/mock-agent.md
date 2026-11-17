@@ -1,7 +1,7 @@
 # The first Mock Agent execution chain
 
-> English counterpart of [the source document](../docs/mock-agent.md). Documentation review: 2026-11-17. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](../../docs/archive/mock-agent.md). Documentation review: 2026-11-18. Archived phase record (2026-11-18): original scope, figures and conclusions retained. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
+> Navigation: [Index](../README.md) · [Architecture](../architecture.md) · [Custom teams](../custom-teams.md) · [Providers](../llm-providers.md).
 
 This historical stage uses only the Python standard library and local Docker, without extra packages or model keys. It is a fixed word-count development example; MockAgent neither understands arbitrary goals nor calls an LLM.
 
@@ -33,4 +33,4 @@ finish requests completion only. Runtime compares this run's entire result.md wi
 
 test_smoke.py uses real Docker in temporary directories and checks report/three actions. test_runtime.py covers paths/UTF-8/invalid actions/error reporting/failure/limits. Mocked timeout cleanup does not prove real cleanup in every failure mode.
 
-DeepSeek was connected through JsonAgent/DeepSeekClient ([guide](deepseek.md)); historical course runs used [HKGAI](hkgai.md). Keep the word-count acceptance while replacing inference, then separate fixed acceptance into task-selected validators for general goals. Current Graph capabilities are documented separately.
+DeepSeek was connected through JsonAgent/DeepSeekClient ([guide](../deepseek.md)); historical course runs used [HKGAI](../hkgai.md). Keep the word-count acceptance while replacing inference, then separate fixed acceptance into task-selected validators for general goals. Current Graph capabilities are documented separately.

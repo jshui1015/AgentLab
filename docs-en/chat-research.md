@@ -1,7 +1,7 @@
 # Automatic web research in chat
 
-> English counterpart of [the source document](../docs/chat-research.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](chat-research.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 The selected model may choose web_search/fetch_url/final within controlled budgets and citation rules. A Researcher job title alone does not grant this tool loop.
 

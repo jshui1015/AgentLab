@@ -1,7 +1,7 @@
 # Human request and approval CLI
 
-> English counterpart of [the source document](../docs/human-requests.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](human-requests.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 requests, answer, approve and reject call role 2 HumanApprovalService directly. They query/save decisions without executing tools, resuming tasks or calling a model. Graph reads decisions on resume and records human.resolved; CLI does not dual-write event databases. The UI may chain decision saving and resume.
 

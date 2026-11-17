@@ -1,7 +1,7 @@
 # Generic task entry point (legacy)
 
-> English counterpart of [the source document](../docs/generic-tasks.md). Documentation review: 2026-11-17. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](../../docs/archive/generic-tasks.md). Documentation review: 2026-11-18. Archived phase record (2026-11-18): original scope, figures and conclusions retained. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
+> Navigation: [Index](../README.md) · [Architecture](../architecture.md) · [Custom teams](../custom-teams.md) · [Providers](../llm-providers.md).
 
 Task content is separate from the execution loop. Configurations live under tasks/; runtime loads them, copies inputs, runs the Agent and invokes a registered validator at finish.
 
@@ -45,4 +45,4 @@ The legacy task requires a successful Python execution in the current attempt. B
 
 Add JSON and TXT/MD inputs. For a new dedicated validator, implement/register it in evaluation/validators.py and allowlist its name in the loader. Mock needs a fixed script in agents/mock.py; real DeepSeek does not.
 
-New dynamic tasks can use validator=agent and declared artifacts instead of a dedicated hard validator. See [general verification](agent-verification.md) and current artifact limits in [architecture](architecture.md).
+New dynamic tasks can use validator=agent and declared artifacts instead of a dedicated hard validator. See [general verification](../agent-verification.md) and current artifact limits in [architecture](../architecture.md).

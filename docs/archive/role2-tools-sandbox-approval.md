@@ -1,7 +1,9 @@
 # 岗位 2：工具、沙箱与人工审批接口说明
 
+> **归档说明（2026-11-18）：** 本文保留阶段交付时的原始范围和结果，不再随当前代码更新。现行说明见 [文档索引](../README.md)。
+
 > 文档核对：2026-11-17。历史记录/阶段基线：保留原范围、测试数字与结论，不代表当前系统能力上限或最新验收。当前入口、动态团队、模型选择、安全与恢复规则以架构总览及对应专题为准。
-> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+> 导航：[文档索引](../README.md) · [当前架构](../architecture.md) · [自定义团队](../custom-teams.md) · [模型切换](../llm-providers.md)。
 
 状态：11 月 13 日前的接口交付版本  
 分支：`role2-tools-sandbox-hitl`
@@ -49,7 +51,7 @@ python scripts\role2_contract_demo.py C:\path\to\role2-contract-demo.json
 
 ## 3. 岗位 1 调用接口
 
-统一 CLI 已接入人工请求查询和决定保存，采用每运行 `runs/<运行ID>/approval.sqlite`。下方 `runs/approval.sqlite` 为历史共享库示例，后续联调请使用 `application.human_requests.approval_database_path(run_id)`；详见 [人工请求 CLI](human-requests.md)。Graph 工具与审批等待现已接入，新增验证见 [Graph HITL](graph-hitl.md)；下文测试数量和交接清单保留为岗位 2 交付时记录。
+统一 CLI 已接入人工请求查询和决定保存，采用每运行 `runs/<运行ID>/approval.sqlite`。下方 `runs/approval.sqlite` 为历史共享库示例，后续联调请使用 `application.human_requests.approval_database_path(run_id)`；详见 [人工请求 CLI](../human-requests.md)。Graph 工具与审批等待现已接入，新增验证见 [Graph HITL](../graph-hitl.md)；下文测试数量和交接清单保留为岗位 2 交付时记录。
 
 ```python
 from src.hitl.service import ExecutionContext, HumanApprovalService
@@ -155,7 +157,7 @@ request = human.decide_approval(task_id, request_id, "reject", reason="原因")
 - 暂存输入放在只读 `inputs/`，文件工具禁止修改或删除。
 - 每个 Agent、子任务和 attempt 使用独立工作区。
 - 产物发布记录 SHA-256 和生成轮次，可失效，不向下游共享整个私有目录。
-- 覆盖/修改/删除已有文件、Git commit与push分别审批；当前实际目标绑定及验收见[运行时审批策略](runtime-approval-policy.md)。
+- 覆盖/修改/删除已有文件、Git commit与push分别审批；当前实际目标绑定及验收见[运行时审批策略](../runtime-approval-policy.md)。
 - 审批绑定 task、subtask、agent、attempt、动作名称和参数摘要。
 - 参数改变后旧审批失效。
 - 相同 approval 只允许一个 execution。

@@ -1,7 +1,7 @@
 # Switching between HKGAI and DeepSeek
 
-> English counterpart of [the source document](../docs/llm-providers.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](llm-providers.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 CLI chat, Gradio and Graph share `LLM_PROVIDER`. Planning, Researcher, Coder and Verifier use the same provider within a task.
 
@@ -22,4 +22,4 @@ New checkpoints record the provider. Resume rejects a mismatch and asks you to s
 
 Validation: `python -m unittest tests.test_provider_switch tests.test_hkgai tests.test_graph_performance tests.test_structured_planning tests.test_negotiation -q`.
 
-The previous round completed configuration/client/Graph regressions, not real DeepSeek end-to-end acceptance. At that time the machine still used HKGAI settings and Docker socket access was unavailable. This does not assert today's configuration or permissions. Do not report simulated-response checks as real API acceptance.
+The repository contains real DeepSeek group-task and Docker verification records in the [archived midterm report](archive/midterm-test-results.md), including successes and HTTP 402 balance failures. They do not demonstrate a complete rerun on the present checkout. HKGAI has separate historical evidence. Never label scripted-response regressions as real API acceptance.

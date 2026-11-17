@@ -1,7 +1,7 @@
 # Real HKGAI validation of the unified CLI
 
-> English counterpart of [the source document](../docs/hkgai-cli-validation.md). Documentation review: 2026-11-17. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](../../docs/archive/hkgai-cli-validation.md). Documentation review: 2026-11-18. Archived phase record (2026-11-18): original scope, figures and conclusions retained. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
+> Navigation: [Index](../README.md) · [Architecture](../architecture.md) · [Custom teams](../custom-teams.md) · [Providers](../llm-providers.md).
 
 Local .env, teacher gateway and t2_hkgai-v3_fp8_1m_e7 were used through src.cli.app run. Generated Python actually ran in Docker; model responses were not mocked.
 

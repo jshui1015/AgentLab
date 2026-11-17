@@ -1,6 +1,6 @@
 # 动态入口有限返工
 
-> 文档核对：2026-11-17。revisions 是整图返工轮数，不等于重跑节点数。审批/澄清恢复不是返工；完成后重复恢复不得改写终态指标。
+> 文档核对：2026-11-18。revisions 是整图返工轮数，不等于重跑节点数。审批/澄清恢复不是返工；完成后重复恢复不得改写终态指标。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 `python -m src.cli.graph --task tasks/word_count.json --max-revisions 1`

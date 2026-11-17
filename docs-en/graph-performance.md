@@ -1,7 +1,7 @@
 # Short Graph workflows and independent-node parallelism
 
-> English counterpart of [the source document](../docs/graph-performance.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](graph-performance.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Structured collaboration requirements outrank algorithm keywords. Explicit Researcher/dependencies/separate deliveries or uncertain scope cannot be overridden by a short path. Custom teams do not use the default deterministic short plan.
 

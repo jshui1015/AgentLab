@@ -1,7 +1,9 @@
 # 统一 CLI 真实 HKGAI 验证记录
 
+> **归档说明（2026-11-18）：** 本文保留阶段交付时的原始范围和结果，不再随当前代码更新。现行说明见 [文档索引](../README.md)。
+
 > 文档核对：2026-11-17。历史记录/阶段基线：保留原范围、测试数字与结论，不代表当前系统能力上限或最新验收。当前入口、动态团队、模型选择、安全与恢复规则以架构总览及对应专题为准。
-> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+> 导航：[文档索引](../README.md) · [当前架构](../architecture.md) · [自定义团队](../custom-teams.md) · [模型切换](../llm-providers.md)。
 
 本次使用本地 `.env`、教师网关和 `t2_hkgai-v3_fp8_1m_e7`，通过 `python -m src.cli.app run` 发起真实模型调用，并在 Docker 中实际执行生成的 Python。没有用 Mock 替换模型响应。
 

@@ -36,10 +36,10 @@ python -m src.cli.app run --task tasks/fibonacci.json
 
 ## 文档与版本边界
 
-[文档索引](docs/README.md) · [完整架构](docs/architecture.md) · [自定义群聊角色](docs/custom-teams.md) · [模型切换](docs/llm-providers.md)。文档反映当前工作区的实现。
+[文档索引](docs/README.md) · [English docs](docs-en/README.md) · [完整架构](docs/architecture.md) · [自定义群聊角色](docs/custom-teams.md) · [模型切换](docs/llm-providers.md)。文档反映当前工作区的实现。
 
 - [UI 与 CLI 使用指南](docs/ui-cli-user-guide.md)介绍环境启动、导入角色、群聊任务、审批和查看交付物。
-- [中期测试结果](docs/midterm-test-results.md)记录运行 ID、耗时、已验收的交付物及后续复测失败。
+- [归档的中期测试结果](docs/archive/midterm-test-results.md)记录该轮评测的运行 ID、耗时、已验收交付物及后续复测失败。
 
 ### 中期测试成果
 
@@ -95,7 +95,7 @@ Supervisor 负责模型规划。Researcher 按需比较方案或定义接口，C
 
 Gradio 角色初始化入口支持上传 **Markdown（`.md`）角色设定文件和 JSON（`.json`）团队配置**。自定义 JSON 团队也可用 `python -m src.cli.app create-scenario --config tasks/my-team.json` 创建团队。成员身份和岗位提示词映射到既有执行角色，共用 Graph、工具安全与恢复机制。支持 3–9 名 Agent（不含用户），恰好一个 supervisor、一个 verifier，至少一个 coder；多个成员可映射为 coder。课程 Markdown 导入保留既有名单映射。
 
-团队人数不等于任务节点数，不保证每人都分到节点；模型规划提示目前最多 8 项子任务。详见 [配置格式与限制](docs/custom-teams.md)。
+团队人数、任务节点数和并行度并不相同。自定义团队计划必须给每个非 supervisor 成员分配一个初始执行节点，因此 3–9 名成员对应 2–8 个初始节点；运行中还可受限委派子节点，只有依赖和工作区互不冲突的节点才并行。详见 [配置格式与限制](docs/custom-teams.md)。
 
 ### 创建并使用自定义团队
 

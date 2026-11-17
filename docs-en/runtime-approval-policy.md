@@ -1,7 +1,7 @@
 # Runtime approval: existing-file changes and Git commits
 
-> English counterpart of [the source document](../docs/runtime-approval-policy.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](runtime-approval-policy.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Initial scope: Coder overwrite/update/delete and git_commit, reusing existing waiting/decision/resume commands. Python covers Coder and both Verifiers: [snapshot approval](python-execution-approval.md). One-time fetch_url is [supported separately](one-action-permissions.md); other extra privileges are not open.
 

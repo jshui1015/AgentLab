@@ -1,5 +1,8 @@
 # AgentLab UI and CLI User Guide
 
+> Reviewed 2026-11-18. This guide describes the current shared CLI/Gradio application path. Historical acceptance reports are archived and do not replace a fresh environment check.
+> Navigation: [Documentation index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+
 ## Set up the local environment
 
 Open PowerShell in the AgentLab repository. The project targets Python 3.13. Start Docker Desktop for tasks that execute Python in a container.

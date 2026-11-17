@@ -1,7 +1,7 @@
 # AgentLab integration interface specification v1
 
-> English counterpart of [the source document](../docs/AgentLab_联调接口规范_v1.md). Documentation review: 2026-11-17. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](../../docs/archive/AgentLab_联调接口规范_v1.md). Documentation review: 2026-11-18. Archived phase record (2026-11-18): original scope, figures and conclusions retained. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
+> Navigation: [Index](../README.md) · [Architecture](../architecture.md) · [Custom teams](../custom-teams.md) · [Providers](../llm-providers.md).
 
 Baseline for contributors 1–4. Signatures/new fields are agreed contracts; repository code is authoritative. Reuse HumanRequest, RunEvent, ToolResult and graph --resume.
 

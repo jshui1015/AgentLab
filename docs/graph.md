@@ -1,6 +1,6 @@
 # 动态任务图
 
-> 文档核对：2026-11-17。默认四角色只是默认团队。自定义团队按成员注册并走模型规划；人数与节点数、并行上限不同。当前限制见自定义团队说明。
+> 文档核对：2026-11-18。默认四角色只是默认团队。自定义团队按成员注册并走模型规划；人数与节点数、并行上限不同。当前限制见自定义团队说明。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 运行 `python -m src.cli.graph --task tasks/python_heap.json --max-revisions 1`。按 LLM_PROVIDER 使用 HKGAI 或 DeepSeek、Docker 和本地 .env。
@@ -11,4 +11,4 @@
 
 失败会取消依赖它的下游节点，独立分支继续。最终验收明确失败可触发有限返工，受影响的结果失效。运行目录保留 graph.json 和 checkpoint.sqlite，可用 `--resume <运行ID>` 从安全边界继续。
 
-参考 [协商](negotiation.md)、[委派](delegation.md)、[验收](agent-verification.md)、[返工](graph-revision.md) 和 [恢复](checkpoints.md)。[联调接口规范](AgentLab_联调接口规范_v1.md) 定义各模块接入约定。工具执行和审批主链路已接入，见 [Graph HITL](graph-hitl.md)；跨恢复累计指标已接入；记忆已有 Graph 适配层，后端联调与对照评测仍待完成。
+参考 [协商](negotiation.md)、[委派](delegation.md)、[验收](agent-verification.md)、[返工](graph-revision.md) 和 [恢复](checkpoints.md)。[联调接口规范 v1](archive/AgentLab_联调接口规范_v1.md) 仅保留为历史接入基线。工具执行和审批主链路已接入，见 [Graph HITL](graph-hitl.md)；跨恢复累计指标已接入；记忆已有 Graph 适配层，后端联调与对照评测仍待完成。

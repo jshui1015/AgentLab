@@ -1,6 +1,6 @@
 # Graph 运行会话与人类消息
 
-> 文档核对：2026-11-17。群组 ID 查询群聊，关联子运行 ID 查询任务、审批及恢复。群组成员和执行角色分离，详见自定义团队配置。
+> 文档核对：2026-11-18。群组 ID 查询群聊，关联子运行 ID 查询任务、审批及恢复。群组成员和执行角色分离，详见自定义团队配置。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 `conversations / messages / send` 操作某个 Graph 运行中的会话，与独立的 `chat` 自由对话分开。CLI 直接调用 `src/application/messaging.py`，不在终端层解析或修改检查点。
@@ -78,7 +78,7 @@ python -m unittest discover -s tests -v
 
 专项测试覆盖成员访问、私聊和定向群聊隔离、身份防冒充、持久化与写锁、只读查询、旧运行提示、损坏快照，以及消息进入恢复后的协商上下文。跨进程 Graph 测试另覆盖新运行的 5 个会话、审批暂停后私聊投递、旧运行恢复不迁移。
 
-当前全量 217 项测试通过，包含真实 Docker 和本地 Git 测试；本次消息功能的测试使用确定模型响应，未新增真实 HKGAI 调用。
+该次消息功能回归使用确定模型响应，未新增真实模型调用；当时的全量通过数量不作为当前提交状态。
 
 ## Start a task from an existing group
 

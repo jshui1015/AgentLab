@@ -1,6 +1,6 @@
 # 公共运行应用接口
 
-> 文档核对：2026-11-17。当前 start_run 接受 max_revisions=None 及关键字 on_started/max_workers/group_origin/scenario_roles；默认预算按任务配置处理。团队调用与普通调用共用运行和恢复接口。
+> 文档核对：2026-11-18。当前 start_run 接受 max_revisions=None 及关键字 on_started/max_workers/group_origin/scenario_roles；默认预算按任务配置处理。团队调用与普通调用共用运行和恢复接口。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 `src.application.runs` 为 CLI 和 Gradio 提供同步、可直接调用的 Python 接口，不启动其他 Python 进程，不依赖 CLI 模块，也不输出终端文本。真实执行仍由 Docker 子进程完成。

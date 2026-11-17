@@ -1,8 +1,10 @@
 # Midterm Test Results
 
+> **归档说明（2026-11-18）：** 本文保留阶段交付时的原始范围和结果，不再随当前代码更新。现行说明见 [文档索引](../README.md)。
+
 ## Scope
 
-The [course midterm package](../Mid_Test/README.md) defines three teams and two tasks per team. This report selects one successful same-group pair per scenario from the saved AgentLab runs. Each pair used the original course role setup and entered tasks as natural-language group messages. The results reflect saved execution records from real DeepSeek runs. The selected software Task 1 message starts partway through the original prompt but retains the core booking request. Other runs were checked separately when diagnosing later failures.
+The [course midterm package](../../Mid_Test/README.md) defines three teams and two tasks per team. This report selects one successful same-group pair per scenario from the saved AgentLab runs. Each pair used the original course role setup and entered tasks as natural-language group messages. The results reflect saved execution records from real DeepSeek runs. The selected software Task 1 message starts partway through the original prompt but retains the core booking request. Other runs were checked separately when diagnosing later failures.
 
 ## Results by task
 

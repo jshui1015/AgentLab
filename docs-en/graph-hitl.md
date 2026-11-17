@@ -1,7 +1,7 @@
 # Graph tools and human approval workflow
 
-> English counterpart of [the source document](../docs/graph-hitl.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](graph-hitl.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Coder, local verification and final Verifier share controlled Python execution. Default risk review triggers approval; all requires approval for every execution. Human waits do not end the attempt.
 

@@ -48,10 +48,10 @@ Install the optional browser interface with `python -m pip install -r requiremen
 
 ## Documentation and status
 
-[Documentation index](docs/README.md) · [Architecture](docs/architecture.md) · [Custom teams](docs/custom-teams.md) · [Providers](docs/llm-providers.md). The documentation reflects the current checkout.
+[English documentation](docs-en/README.md) · [中文文档](docs/README.md) · [Architecture](docs/architecture.md) · [Custom teams](docs/custom-teams.md) · [Providers](docs/llm-providers.md). The documentation reflects the current checkout.
 
 - [UI and CLI User Guide](docs/ui-cli-user-guide.md) covers setup, role import, group tasks, approvals, and access to deliverables.
-- [Midterm Test Results](docs/midterm-test-results.md) records the run IDs, timings, verified deliverables, and later failures.
+- [Archived Midterm Test Results](docs/archive/midterm-test-results.md) records the run IDs, timings, verified deliverables, and later failures from that evaluation round.
 
 ### Midterm results
 
@@ -65,7 +65,7 @@ You choose the team composition and each member’s identity, job title, instruc
 
 Upload a **Markdown (`.md`) role initialization file or a JSON (`.json`) roster** in Gradio. To create a custom JSON team from the CLI, run `python -m src.cli.app create-scenario --config tasks/my-team.json`. A roster supports 3–9 agents excluding the human: exactly one supervisor, one verifier and at least one coder. Each member has a unique ID, title, prompt and runtime role; multiple distinct members can use the same coder implementation. Tools stay within role limits and runtime approval policies. Course Markdown import uses existing supported roster mappings.
 
-Team size, task-node count and parallelism are distinct. There is no guarantee that every member receives a node; the model-planning prompt currently requests at most eight subtasks. See [custom teams](docs/custom-teams.md).
+Team size, task-node count and parallelism are distinct. A custom-team plan must assign every non-supervisor member to an initial execution node, so 3–9 members produce 2–8 initial nodes. Runtime delegation may add bounded child nodes, while only dependency-independent and workspace-isolated nodes run in parallel. See [custom teams](docs/custom-teams.md).
 
 ### Start a custom team
 

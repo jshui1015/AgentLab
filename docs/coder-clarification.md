@@ -1,6 +1,6 @@
 # Coder 执行中主动澄清
 
-> 文档核对：2026-11-17。request_clarification 是 Coder 执行工具循环的暂停动作。回复和审批都由同一应用层对接人工服务；恢复保持原节点、成员和 attempt。
+> 文档核对：2026-11-18。request_clarification 是 Coder 执行工具循环的暂停动作。回复和审批都由同一应用层对接人工服务；恢复保持原节点、成员和 attempt。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 Coder 可在无法从任务描述或输入文件判断、且会影响交付的问题上返回：
@@ -25,9 +25,9 @@ python -m src.cli.app resume --run-id <运行ID>
 
 验证：`python -m unittest tests.test_graph_clarification -v`。测试替换模型，使用真实CLI、Graph、SQLite和ToolExecutor跨进程验证销量并列排序：读文件后暂停、未回答恢复保持现场、CLI回答后新进程恢复、原轮次生成按名称排序的report.md；只读一次输入、只完成一次澄清，已完成运行恢复不重复投递。另外覆盖非法参数和请求身份/状态篡改拒绝。该自动化验收不使用真实HKGAI。
 
-本次验证：新增3项测试通过（包含多组参数及身份篡改子场景）。全量运行263项，6处Docker相关失败；独立Docker探测提示当前WSL未启用Docker Desktop集成。澄清跨进程验收不依赖Docker或真实HKGAI，已通过。
+历史验证中，澄清专项通过；当时全量运行的 Docker 失败来自未启用 WSL Docker Desktop 集成。该环境结论不代表当前机器状态。
 
-## Verifier修复及真实HKGAI验收
+## 历史 Verifier 修复及真实 HKGAI 验收
 
 Verifier按交付物分流：文档只允许读取和结论动作，由程序提供真实输入、交付物及已回答的澄清事件，模型独立核对；代码交付仍必须在副本上编写并实际运行独立Docker测试。HKGAI已实测支持JSON对象输出模式，Verifier调用complete_json；字段、权限和测试结果仍由Python严格校验。格式/动作错误最多修复两次，第三次失败停止；连接失败、空回复或截断由模型适配器报错后立即停止，不盲目重试。
 
@@ -35,4 +35,4 @@ Verifier按交付物分流：文档只允许读取和结论动作，由程序提
 
 真实运行 `052c302e7507443f980c401e5dd13b09` 全链路SUCCEEDED：提问暂停退出、未回答恢复保持同一现场、CLI回答、新进程原轮次继续、局部和最终Verifier通过。报告按图书7、文具7、食品6排序；原工具事件保持，澄清结果只投递一次，完成后再次恢复事件不增加。独立代码Verifier另用真实HKGAI编写边界测试并在Docker执行PASS，确认代码验收没有被跳过。
 
-成功证据：[real-hkgai-verifier-fixed.json](evidence/real-hkgai-verifier-fixed.json)。同一旧报告的直接真实复验见[文档验收](evidence/real-hkgai-verifier-document-fix.json)，真实模型编写并运行的代码测试见[代码验收](evidence/real-hkgai-verifier-code-fix.json)。最终确定性回归266项全部通过；与上述真实模型验收分别记录。
+成功证据：[real-hkgai-verifier-fixed.json](evidence/real-hkgai-verifier-fixed.json)。同一旧报告的直接真实复验见[文档验收](evidence/real-hkgai-verifier-document-fix.json)，真实模型编写并运行的代码测试见[代码验收](evidence/real-hkgai-verifier-code-fix.json)。该次确定性回归与真实模型验收分别记录；测试数量仅对应当时版本。

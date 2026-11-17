@@ -1,11 +1,11 @@
 # General Agent verification
 
-> English counterpart of [the source document](../docs/agent-verification.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](agent-verification.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Verifier is selected by the member's runtime role and reviews authorized inputs/deliverables. Group messages and model self-reports are not test evidence.
 
-src.cli.graph uses an independent Verifier tool loop instead of mandatory task-specific hard validators, superseding the historical role-1 handoff description.
+src.cli.graph uses an independent Verifier tool loop instead of mandatory task-specific hard validators, superseding the [archived role-1 handoff](archive/role1-handoff.md).
 
 Coder finish checks declared artifacts exist, are readable and nonempty; it is not final acceptance. Verifier reviews the original goal, files and dependency evidence, writes tests and executes a read-only Docker snapshot. It may write/execute Python tests under verification_tests/, not modify original deliverables. Copies contain declared inputs/outputs only, so required runtime files must be declared.
 

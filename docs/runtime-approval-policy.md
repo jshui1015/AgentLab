@@ -1,6 +1,6 @@
 # 运行时审批策略：已有文件变更与Git提交
 
-> 文档核对：2026-11-17。文件新建与覆盖分开判断；write_file 覆盖也审批，git_commit 与 git_push 分别审批。Python 与一次性 fetch_url 由各自策略补充。
+> 文档核对：2026-11-18。文件新建与覆盖分开判断；write_file 覆盖也审批，git_commit 与 git_push 分别审批。Python 与一次性 fetch_url 由各自策略补充。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 本轮落实首批范围：Coder生产工作区内的覆盖/修改/删除和Git commit。复用既有WAITING_APPROVAL、requests、approve/reject及resume，不新增CLI命令。Python执行审批现已覆盖Coder和两种Verifier，详见[Python执行快照审批](python-execution-approval.md)。首版单次额外权限申请已支持按任务限制 fetch_url，见[一次性权限](one-action-permissions.md)；其他额外权限尚未开放。
@@ -40,7 +40,7 @@
 
 ## 本次结果
 
-- 全量确定性回归279项通过。
+- 该版本的确定性回归通过；具体数量不作为当前提交的最新统计。
 - 真实HKGAI六条场景均SUCCEEDED：覆盖reject/approve/stale分别为ee1fd1d2dc534f349aa4c36b80400c0d、7ccfa56961764b4bb2be4aa26d0d2783、d7d00f69ee3b4de0832f86c5bcb68136；commit三条最终复测分别为337129fb5a4f4830bd3e4c73659dc21d、1effb093940c4eaaa72ecb8f61339e0f、512f27e4dde54e4994eb757645e991f2。
 - 审批库逐请求核对：reject敏感执行记录0条；approve记录1条；stale旧批准记录0条，新批准记录1条。记录含实际绑定内容及摘要。
 - 升级后的commit→push兼容性另用真实HKGAI复测：先批准commit，再approve或reject push，两条均SUCCEEDED，分别fd8bbe09b51749cf84350b43968c5193、75f90c722f2f44d29b51f4ba14d5f1cb。各有2条请求与2条解决事件；完成后恢复仍不改变终态指标。证据见[两阶段Git指标](evidence/real-git-approval-metrics-policy-v2.json)。此前岗位4接收的旧单push审批证据保留不覆盖。

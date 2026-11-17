@@ -1,6 +1,6 @@
 # 检查点事件与跨恢复指标
 
-> 文档核对：2026-11-17。计数来自 attempt_count/revisions，事件用于解释执行。历史无 timing 的跨恢复字段返回 None、界面显示 N/A；不是零耗时。
+> 文档核对：2026-11-18。计数来自 attempt_count/revisions，事件用于解释执行。历史无 timing 的跨恢复字段返回 None、界面显示 N/A；不是零耗时。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 `checkpoint.sqlite` 中同一JSON快照新增 `run_events` 与 `timing`，与节点、attempt_count、revisions、continuations使用同一次SQLite提交。保留原 `events` 字段及旧报告结构。
@@ -38,6 +38,6 @@ python -m src.cli.app metrics --run-id <运行ID>
 ## 本次验收结果
 
 - 可控时钟、强制中断、历史兼容、单轮多节点返工4项测试通过；另有应用层发布失败终态冻结回归通过。
-- 最终全量271项测试通过。
+- 该版本的全量回归通过；测试数量不作为当前提交的最新统计。
 - 真实HKGAI运行 `53d3fc608d314f998de467557aa93dcb` 主动澄清、两次未回答恢复、CLI回答后新进程继续、最终完成及完成后恢复均通过，Coder轮次保持1，请求及解决事件各1条，序号连续，task.finished和终态指标不变。
 - 实测摘要：[real-hkgai-run-events.json](evidence/real-hkgai-run-events.json)。

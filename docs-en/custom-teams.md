@@ -1,7 +1,7 @@
 # Custom group roles and execution
 
-> English counterpart of [the source document](../docs/custom-teams.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](custom-teams.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Implementation: application/scenarios.py, group_tasks.py, runs.py and ui/gradio_app.py. See [architecture](architecture.md).
 
@@ -45,7 +45,7 @@ python -m src.cli.app send --run-id GROUP_ID --conversation CONVERSATION_ID --st
 
 Replace GROUP_ID/CONVERSATION_ID with printed values. Ordinary directed messages use --to MEMBER_ID --text and do not start work. --start-task addresses the group, without --to. Reuse --message-id on launch retries to avoid duplicates. --continue-latest / --continue-from RUN_ID reuse same-group verified output, mutually exclusively.
 
-Course rosters: --roles-file PATH or --archive PATH --scenario software|newsroom|fund. Markdown only matches supported course rosters; arbitrary custom membership uses JSON.
+Course rosters: --roles-file PATH or --archive PATH --scenario software|newsroom|fund. Markdown is limited to 20 KiB and must exactly match a supported course member table with a text prompt block for every member. It does not parse arbitrary Markdown roles; use JSON for custom teams and tool grants.
 
 ## Gradio
 
@@ -59,4 +59,4 @@ Choose Custom roles, import JSON or a supported course Markdown, then submit nat
 4. Graph plans/validates/executes/approves/verifies/reworks and sends receipts back.
 5. Use child ID for resume, group ID for messages; execution checkpoints retain the roster.
 
-Member count, node count and worker limit differ. 3/5/6-member rosters are configurable, not proof all members receive nodes. Planning currently requests at most 8 subtasks. All-member participation, >9 members, multiple QA or no lead requires changing validators/planning/handler selection, not just prompts.
+Member count, node count and worker limit differ. The custom-team plan must assign each non-supervisor member to an initial node: 3–9 members therefore require 2–8 initial nodes. Bounded runtime delegation can add child nodes; only independent, isolated nodes may run concurrently. More than nine members, multiple QA or no lead require changing validation, planning and execution selection, not merely prompts.

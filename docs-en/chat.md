@@ -1,7 +1,7 @@
 # Free-form CLI chat
 
-> English counterpart of [the source document](../docs/chat.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](chat.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Configure HKGAI or DeepSeek with LLM_PROVIDER at the project root:
 
@@ -9,7 +9,7 @@ Configure HKGAI or DeepSeek with LLM_PROVIDER at the project root:
 python -m src.cli.app chat
 ```
 
-Messages call the real selected provider and consume quota (the original course configuration used AI_REVIEW_* for HKGAI). Ordinary Q&A needs no Docker; code execution does. Ask/follow up naturally or request new code/documents. Users see prose; Supervisor internally uses structured intent.
+Messages call the real provider selected by LLM_PROVIDER and consume its quota; AI_REVIEW_* remains for HKGAI. Ordinary Q&A needs no Docker; code execution does. Ask/follow up naturally or request new code/documents. Users see prose; Supervisor internally uses structured intent.
 
 ## Sessions and commands
 

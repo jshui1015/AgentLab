@@ -1,7 +1,7 @@
 # Python execution-snapshot approval
 
-> English counterpart of [the source document](../docs/python-execution-approval.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](python-execution-approval.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Coder, local Verifier and final Verifier use ToolExecutor. Default risk mode requests approval based on review findings; explicit all (or another non-risk value) approves every execution. Both use controlled snapshots. Approval is not proof that arbitrary Python is safe: it approves one identity/attempt/file snapshot/restricted environment.
 

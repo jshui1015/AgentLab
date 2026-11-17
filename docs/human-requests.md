@@ -1,6 +1,6 @@
 # 人工请求与审批 CLI
 
-> 文档核对：2026-11-17。人工决定存入审批数据库，Graph 恢复时读取和补记 human.resolved。CLI 保存决定不执行工具；网页可以串联恢复；两者不应各自维护一套运行事件。
+> 文档核对：2026-11-18。人工决定存入审批数据库，Graph 恢复时读取和补记 human.resolved。CLI 保存决定不执行工具；网页可以串联恢复；两者不应各自维护一套运行事件。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 统一入口现已提供 `requests`、`answer`、`approve`、`reject`，直接调用岗位 2 的 `HumanApprovalService`。这些命令只查询或保存决定，不执行工具，不自动恢复任务，也不调用 HKGAI。

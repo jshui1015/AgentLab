@@ -1,7 +1,9 @@
 # AgentLab 联调接口规范 v1
 
+> **归档说明（2026-11-18）：** 本文保留阶段交付时的原始范围和结果，不再随当前代码更新。现行说明见 [文档索引](../README.md)。
+
 > 文档核对：2026-11-17。历史记录/阶段基线：保留原范围、测试数字与结论，不代表当前系统能力上限或最新验收。当前入口、动态团队、模型选择、安全与恢复规则以架构总览及对应专题为准。
-> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+> 导航：[文档索引](../README.md) · [当前架构](../architecture.md) · [自定义团队](../custom-teams.md) · [模型切换](../llm-providers.md)。
 
 本文是岗位 1、2、3、4 的实现与联调基线。接口签名和新增字段为约定，现有实现以仓库代码为准。沿用 `HumanRequest`、`RunEvent`、`ToolResult` 和 `graph --resume`。
 

@@ -1,7 +1,7 @@
 # Shared data protocol v1.0
 
-> English counterpart of [the source document](../docs/public-protocol.md). Documentation review: 2026-11-17. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](public-protocol.md). Documentation review: 2026-11-18. This translation follows the current source document; implementation, regression results, real acceptance and merge status are separate claims.
+> Navigation: [Index](../docs/README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
 
 Initial four-contributor interface baseline, not current feature limits. Import shared standard-library dataclasses from src.orchestration.models. Routing/scheduling/approval/isolation now exist; code and current architecture determine actual fields.
 

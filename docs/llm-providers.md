@@ -1,6 +1,6 @@
 # HKGAI / DeepSeek 切换
 
-> 文档核对：2026-11-17。本页描述切换实现，不宣称真实 DeepSeek 验收完成。测试和环境限制仅对应上一轮记录，不是对当前本机环境的自动探测。
+> 文档核对：2026-11-18。DeepSeek 是当前推荐配置，HKGAI 继续兼容。两者共享客户端入口，但恢复运行必须使用检查点记录的原提供商。
 > 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
 CLI chat、Gradio 和 Graph 共享 `LLM_PROVIDER`。Graph 内的编排、Researcher、Coder、Verifier 使用同一提供商。
@@ -22,4 +22,4 @@ LLM_API_KEY=<本地填写新密钥>
 
 验证：`python -m unittest tests.test_provider_switch tests.test_hkgai tests.test_graph_performance tests.test_structured_planning tests.test_negotiation -q`
 
-上一轮已完成配置/客户端/Graph 相关回归，未完成真实 DeepSeek 端到端；当时本机仍为 HKGAI 配置，执行环境无法访问 Docker socket。本页不据此断言今天的本机配置或权限。不要将模拟响应测试记为真实 API 验收。
+当前仓库已保存多组真实 DeepSeek 群聊任务与 Docker 验收结果，历史样例见 `archive/midterm-test-results.md`；该报告也明确记录了余额不足等失败现场。它不等于当前提交已重新跑完全部场景。HKGAI 的历史证据位于 `evidence/` 和 `archive/`。模拟响应回归不能冒充真实 API 验收。

@@ -1,7 +1,7 @@
 # AgentLab multi-Agent project ownership agreement
 
-> English counterpart of [the source document](../docs/AgentLab_四人分工认领书.md). Documentation review: 2026-11-17. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
-> Navigation: [Index](README.md) · [Architecture](architecture.md) · [Custom teams](custom-teams.md) · [Providers](llm-providers.md).
+> English counterpart of [the source document](../../docs/archive/AgentLab_四人分工认领书.md). Documentation review: 2026-11-18. Archived phase record (2026-11-18): original scope, figures and conclusions retained. Historical record / phase baseline: original scope, test counts and conclusions are retained. They are not claims about the current feature limits or latest acceptance results.
+> Navigation: [Index](../README.md) · [Architecture](../architecture.md) · [Custom teams](../custom-teams.md) · [Providers](../llm-providers.md).
 
 NLP final project, four contributors and delivery responsibilities. Project period: **2026-11-06 to 2026-11-20**; dates below are proposed team milestones.
 
