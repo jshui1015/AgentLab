@@ -121,12 +121,14 @@ flowchart TD
 
 ## Task workflow
 
-1. **Submit a request.** Chat extracts the goal, deliverables, inputs, and collaboration constraints. The CLI can also load a task JSON directly. Uploaded or explicitly authorized inputs are copied before execution.
-2. **Plan the work.** Eligible self-contained Python tasks use a deterministic short plan with one Coder and one independent Verifier. Other tasks use the selected provider for model planning. The runtime validates roles, dependencies, and file ownership before running nodes. Eligible invalid model plans get one repair attempt.
-3. **Run ready nodes.** A node runs after its dependencies succeed. Independent nodes can run concurrently within the worker limit. Downstream nodes receive declared artifacts and relevant upstream findings. The model-planned flow supports task negotiation and delegation within runtime limits.
-4. **Handle human intervention.** A clarification or required approval pauses the affected execution. The runtime saves the request and continuation. On resume, it checks the saved action against the current target and execution record. Uncertain operations require manual review before retry.
-5. **Verify and revise.** The Verifier checks the requirements against the delivered files and runs independent Python tests for code tasks. A failed acceptance check can trigger bounded rework. The affected results are invalidated and verified again.
-6. **Publish and inspect.** Successful runs publish verified deliverables. The graph report and metrics expose node attempts, revisions, total elapsed time, active execution time, and time spent waiting for human input.
+1. **Start from chat or a saved task.** Use the default team or import roles in Gradio. Describe the goal and deliverables in plain language, or launch a task JSON from the CLI. Clarify missing requirements when needed. Authorized inputs are copied into the run.
+2. **Continue earlier work when requested.** In a Gradio team chat, a follow-up can reuse a verified delivery from the same conversation as read-only input. If several deliveries match, identify the project or file. The CLI supports explicit continuation with `--continue-from`.
+3. **Build and check the task graph.** Eligible self-contained Python tasks on the default team use one Coder and one independent Verifier. Other tasks use the configured model to plan. The runtime checks assignments, dependencies, and artifact ownership before starting. For tasks requiring online evidence, a web-enabled role must own the source log. If the user asks to approve a story idea before drafting, the first run delivers the evidence-backed proposal.
+4. **Run ready nodes.** Independent nodes can run concurrently within the worker limit. Downstream nodes receive their declared inputs and relevant findings. Tool permissions govern file, web, Git, and Docker operations. Model-planned tasks can negotiate assignments and delegate within runtime limits.
+5. **Pause and resume when needed.** The runtime checkpoints in-progress clarifications and approvals. Gradio saves the decision and attempts to resume automatically. The CLI saves the decision first and resumes with `resume`. The runtime checks the saved action and execution record before continuing.
+6. **Verify and deliver.** The Verifier checks the deliverables and runs independent tests for code tasks. Failed checks can trigger bounded rework and re-verification of affected results. Successful runs publish verified files. The run report and metrics show node outcomes, attempts, revisions, total time, active time, and human wait.
+
+See the [UI and CLI User Guide](docs/ui-cli-user-guide.md) for setup steps and command examples.
 
 ## Inspect, approve, and resume
 
