@@ -1,5 +1,8 @@
 # 检查点事件与跨恢复指标
 
+> 文档核对：2026-11-17。计数来自 attempt_count/revisions，事件用于解释执行。历史无 timing 的跨恢复字段返回 None、界面显示 N/A；不是零耗时。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 `checkpoint.sqlite` 中同一JSON快照新增 `run_events` 与 `timing`，与节点、attempt_count、revisions、continuations使用同一次SQLite提交。保留原 `events` 字段及旧报告结构。
 
 RunEvent新增seq，创建时固定ID与递增序号，恢复后从最大序号继续。事件包括task.started/finished、subtask.attempt.started/finished、human.requested/resolved、run.resumed和revision.started。暂停不结束任务或当前轮次；未回复多次恢复只增加run.resumed，不重复请求或尝试。返工事件在revisions递增的同一快照中保存，附revision_no及受影响节点ID。

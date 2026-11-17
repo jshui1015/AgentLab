@@ -4,8 +4,19 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
+from src.orchestration.activity import activity_step
+
+
 class ModelAPIError(ValueError):
     """A user-facing API error that contains no credential or raw response body."""
+
+
+class ModelResponseTruncated(ModelAPIError):
+    """Incomplete output must never execute an action."""
+
+
+class ModelEmptyResponse(ModelAPIError):
+    """Successful API response without usable content."""
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -35,21 +46,49 @@ class DeepSeekClient:
         self.timeout = timeout
         self._opener = build_opener(_NoRedirect())
 
-    def complete(self, messages: list[dict[str, str]]) -> str:
+    def complete(self, messages):
+        with activity_step("Requesting a response from DeepSeek", category="model"):
+            return self._complete(messages)
+
+    def complete_json(self, messages):
+        with activity_step("Requesting a structured response from DeepSeek", category="model"):
+            return self._complete(messages, json_mode=True)
+
+    def retry_truncated_json(self, messages):
+        with activity_step("Retrying DeepSeek with a larger output budget", category="model"):
+            return self._complete(messages, json_mode=True, max_tokens=16384)
+
+    def _read_response(self, request, timeout):
+        with self._opener.open(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    def _complete(self, messages, json_mode=False, max_tokens=8192):
         payload = {
             "model": self.model, "messages": messages,
-            "stream": False, "response_format": {"type": "json_object"},
-            "thinking": {"type": "disabled"}, "max_tokens": 2048,
+            "stream": False,
+            "thinking": {"type": "disabled"}, "max_tokens": max_tokens,
             "temperature": 0.2,
         }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
         request = Request(
             self.endpoint, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={"Authorization": "Bearer " + self._api_key,
                      "Content-Type": "application/json"}, method="POST",
         )
         try:
-            with self._opener.open(request, timeout=self.timeout) as response:
-                data = json.loads(response.read().decode("utf-8"))
+            # Structured actions can contain an entire browser artifact. Give
+            # that response more time and retry transport failure once before
+            # any action has been parsed or executed.
+            timeout = max(self.timeout, 90) if json_mode else self.timeout
+            try:
+                data = self._read_response(request, timeout)
+            except HTTPError:
+                raise
+            except (TimeoutError, URLError, OSError):
+                if not json_mode:
+                    raise
+                data = self._read_response(request, timeout)
         except HTTPError as exc:
             explanations = {
                 400: "请求参数或模型名称不被接受，请检查配置",
@@ -71,11 +110,20 @@ class DeepSeekClient:
             choice = data["choices"][0]
             if choice["finish_reason"] != "stop":
                 if choice["finish_reason"] == "length":
-                    raise ModelAPIError("模型响应被输出长度限制截断，本轮未执行工具")
+                    raise ModelResponseTruncated("模型响应被输出长度限制截断，本轮未执行工具")
                 raise ModelAPIError("模型未正常完成响应，本轮未执行工具")
             content = choice["message"]["content"]
             if not isinstance(content, str) or not content.strip():
-                raise ModelAPIError("模型返回了空内容，本轮未执行工具")
+                raise ModelEmptyResponse("模型返回了空内容，本轮未执行工具")
+            if json_mode and content.rstrip().endswith("}"):
+                candidate = content.lstrip()
+                try:
+                    value, end = json.JSONDecoder().raw_decode(candidate)
+                except (ValueError, RecursionError):
+                    return content
+                if isinstance(value, dict) and candidate[end:].strip() == "}":
+                    # Keep the original object bytes for the caller's strict schema and duplicate-key checks.
+                    return candidate[:end]
             return content
         except (KeyError, IndexError, TypeError):
             raise ModelAPIError("DeepSeek 响应结构不符合 Chat Completions 格式") from None

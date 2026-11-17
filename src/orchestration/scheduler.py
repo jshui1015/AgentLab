@@ -14,8 +14,9 @@ from src.orchestration.delegation_policy import DelegationPolicy
 
 def parse_plan(response, task_id, registry, max_tasks=8):
     raw = json.loads(response)
-    if not isinstance(raw, dict) or "subtasks" not in raw or set(raw) - {"subtasks", "python_dependencies", "user_deliverables"}:
-        raise ValueError("计划顶层需要 subtasks，可额外声明 python_dependencies 和 user_deliverables；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
+    if not isinstance(raw, dict) or "subtasks" not in raw or set(raw) - {
+            "subtasks", "python_dependencies", "user_deliverables", "requirement_ledger"}:
+        raise ValueError("计划顶层需要 subtasks，可额外声明 python_dependencies、user_deliverables 和 requirement_ledger；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
     rows = raw["subtasks"]
     if not isinstance(rows, list) or not 1 <= len(rows) <= max_tasks:
         raise ValueError("子任务数量超出预算")
@@ -36,6 +37,16 @@ def parse_plan(response, task_id, registry, max_tasks=8):
         required = {"id", "goal", "capability", "dependencies", "acceptance_criteria"}
         file_fields = {"inputs", "outputs"}
         if not isinstance(row, dict) or set(row) not in (required, required | file_fields):
+            if isinstance(row, dict):
+                allowed = required | file_fields
+                missing = sorted(required - set(row))
+                extra = sorted(set(row) - allowed)
+                detail = (
+                    f"子任务 {row.get('id', '<unknown>')} 字段错误：缺少={missing}；多余={extra}"
+                )
+                if file_fields & set(row) and not file_fields <= set(row):
+                    detail += "；inputs 和 outputs 必须同时提供"
+                raise ValueError(detail)
             raise ValueError("子任务字段错误")
         for key in ("id", "goal", "capability"):
             if not isinstance(row[key], str) or not row[key].strip():
@@ -241,8 +252,10 @@ class GraphScheduler:
                              if item["subtask_id"] == node.id and item["revision"] == revision_feedback[node.id]["revision"]),
                             None,
                         )
-                        if previous and previous.get("success") and previous.get("artifacts"):
-                            inputs["__revision_files__"] = previous["artifacts"]
+                        if previous and previous.get("web_evidence"):
+                            inputs["__previous_web_evidence__"] = previous["web_evidence"]
+                        if previous and (previous.get("artifacts") or previous.get("revision_drafts")):
+                            inputs["__revision_files__"] = previous.get("artifacts") or previous["revision_drafts"]
                             if not any(event.get("action") in {"git_commit", "git_push"}
                                        and event.get("status") == "SUCCEEDED"
                                        for event in previous.get("execution", {}).get("events", [])):
@@ -281,28 +294,53 @@ class GraphScheduler:
                     or review.get("success") is not False
                     or review.get("revision_required") is not True):
                 return
-            if revisions >= self.max_revisions:
+            # Find upstream Coder nodes; model-provided IDs cannot select arbitrary tasks.
+            defects = review.get("defects", [])
+            if role == "coder":
+                targets = {
+                    identity for identity in node.dependencies
+                    if self.registry.get(by_id[identity].assigned_agent_id).role == "coder"
+                    and any(path in node.input_files and path in by_id[identity].output_files
+                            for defect in defects for path in defect["files"])
+                }
+                # An upstream retry also invalidates this consumer, through its normal dependency edge.
+                targets = targets or {node.id}
+            else:
+                upstream = set()
+                pending = list(node.dependencies)
+                while pending:
+                    identity = pending.pop()
+                    if identity not in upstream:
+                        upstream.add(identity)
+                        pending.extend(by_id[identity].dependencies)
+                        pending.extend(children.get(identity, []))
+                targets = {identity for identity in upstream
+                           if self.registry.get(by_id[identity].assigned_agent_id).role == "coder"}
+                if defects and all(item["files"] for item in defects):
+                    failed_files = {path for item in defects for path in item["files"]}
+                    owners = {path: identity for identity in targets for path in by_id[identity].output_files}
+                    if failed_files <= owners.keys():
+                        targets = {owners[path] for path in failed_files}
+            if not targets:
+                return
+            # A bounded report-only correction can use verified evidence even
+            # if earlier evidence gathering used the default shared budget.
+            report_correction = (
+                revisions == self.max_revisions
+                and (metadata or {}).get("allow_report_correction") is True
+                and bool(defects)
+                and all(defect["files"] for defect in defects)
+                and all("sources.md" in by_id[identity].input_files
+                        and "sources.md" not in by_id[identity].output_files
+                        and all(PurePosixPath(path).suffix.lower() in {".html", ".md", ".txt"}
+                                for path in by_id[identity].output_files)
+                        for identity in targets)
+                and {path for defect in defects for path in defect["files"]}
+                    <= {path for identity in targets for path in by_id[identity].output_files}
+            )
+            if revisions >= self.max_revisions and not report_correction:
                 events.append({"subtask_id": node.id, "status": "FAILED",
                     "event_type": "revision.exhausted"})
-                return
-            # Find upstream Coder nodes; model-provided IDs cannot select arbitrary tasks.
-            upstream = {node.id} if role == "coder" else set()
-            pending = list(node.dependencies) if role == "verifier" else []
-            while pending:
-                identity = pending.pop()
-                if identity not in upstream:
-                    upstream.add(identity)
-                    pending.extend(by_id[identity].dependencies)
-                    pending.extend(children.get(identity, []))
-            targets = {identity for identity in upstream
-                       if self.registry.get(by_id[identity].assigned_agent_id).role == "coder"}
-            defects = review.get("defects", [])
-            if role == "verifier" and defects and all(item["files"] for item in defects):
-                failed_files = {path for item in defects for path in item["files"]}
-                owners = {path: identity for identity in targets for path in by_id[identity].output_files}
-                if failed_files <= owners.keys():
-                    targets = {owners[path] for path in failed_files}
-            if not targets:
                 return
             affected = set(targets)
             changed = True
@@ -315,12 +353,19 @@ class GraphScheduler:
                         if item.id not in affected:
                             affected.add(item.id)
                             changed = True
-            if any(by_id[i].attempt_count >= by_id[i].max_attempts for i in affected):
-                events.append({"subtask_id": node.id, "status": "FAILED",
-                    "event_type": "revision.exhausted"})
-                return
+            exhausted = [by_id[i] for i in affected if by_id[i].attempt_count >= by_id[i].max_attempts]
+            if exhausted:
+                if not report_correction or any(
+                        item.id not in targets and self.registry.get(item.assigned_agent_id).role != "verifier"
+                        for item in exhausted):
+                    events.append({"subtask_id": node.id, "status": "FAILED",
+                        "event_type": "revision.exhausted"})
+                    return
+                for item in exhausted:
+                    item.max_attempts = item.attempt_count + 1
             revisions += 1
-            clock.emit("revision.started", data={"revision_no": revisions, "affected_subtask_ids": sorted(affected)})
+            clock.emit("revision.started", data={"revision_no": revisions, "affected_subtask_ids": sorted(affected),
+                                                      **({"scope": "report_only"} if report_correction else {})})
             feedback = review.get("feedback") or review.get("error") or "验收失败，请修改后重新执行"
             for item in nodes:
                 if item.id not in affected:

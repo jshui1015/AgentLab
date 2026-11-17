@@ -1,9 +1,12 @@
 # 统一 CLI
 
+> 文档核对：2026-11-17。统一入口除 run/status/resume/metrics/chat/requests/answer/approve/reject 外，还注册 create-scenario/conversations/messages/send。发送参数使用 --text；群聊任务使用 --start-task。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 从项目根目录运行，无需新增 Python 依赖。统一入口调用 `src.application` 的运行、聊天和人工请求接口，参数解析和终端展示分别放在 `src/cli/runs.py`、`src/cli/formatting.py`。
 
 ```bash
-# 真实 HKGAI / Docker，消耗 API 额度；同步运行到完成或退出
+# 按 LLM_PROVIDER 调用真实模型 / Docker，消耗 API 额度；同步运行到完成或退出
 python -m src.cli.app run --task tasks/python_heap.json --max-revisions 1
 
 # 将占位符替换成返回的 32 位小写十六进制运行 ID
@@ -16,7 +19,7 @@ python -m src.cli.app resume --run-id <运行ID>
 
 ## 状态
 
-`status` 显示整体状态、检查点阶段、是否允许恢复，以及各子任务的 ID、角色身份、状态、累计执行次数、声明输入和输出。当前内置角色身份为 researcher、coder、verifier。
+`status` 显示整体状态、检查点阶段、是否允许恢复，以及各子任务的 ID、角色身份、状态、累计执行次数、声明输入和输出。默认执行角色包括 researcher、coder、verifier；自定义团队显示实际成员 ID。
 
 不安全现场显示阶段（例如 `handler:<子任务ID>`）和人工核查提示；恢复会拒绝自动重放。整体错误和当前失败节点的错误摘要会展示，不输出私聊正文或完整审计记录。
 
@@ -36,7 +39,7 @@ python -m src.cli.app resume --run-id <运行ID>
 
 等待节点按 `WAITING_*` 统计，包含等待人类、审批和依赖，不包含尚未就绪的 `PENDING` 节点。执行次数统计进入节点处理器的次数，不是工具调用次数。
 
-`status`、`metrics` 不读取模型配置、不调用 HKGAI、不修改运行目录。
+`status`、`metrics` 不读取模型配置、不调用任何模型、不修改运行目录。
 
 ## 退出码
 
@@ -57,10 +60,10 @@ python -m src.cli.app resume --run-id <运行ID>
 
 ## 自由对话
 
-`python -m src.cli.app chat` 启动连续 HKGAI 对话，可通过 `--session-id` 继续历史会话，并在聊天中显式使用 `/run` 调用现有任务。详细命令与边界见 [聊天说明](chat.md)。
+`python -m src.cli.app chat` 启动使用已配置提供商的连续对话，可通过 `--session-id` 继续历史会话，并在聊天中显式使用 `/run` 调用现有任务。详细命令与边界见 [聊天说明](chat.md)。
 
 ## Graph 运行消息
 
-`conversations / messages / send` 已支持运行级群聊和私聊，CLI 身份固定 `human:user`。新运行创建人类群聊及四个私聊；旧运行不自动迁移。发送只在安全检查点且运行锁可用时保存，不会自动唤醒 Agent。详见 [运行消息说明](run-messaging.md)。
+`conversations / messages / send` 已支持运行级群聊和私聊，CLI 身份固定 `human:user`。默认团队创建人类群聊及四个私聊，自定义团队按实际成员创建私聊；旧运行不自动迁移。发送只在安全检查点且运行锁可用时保存，不会自动唤醒 Agent。详见 [运行消息说明](run-messaging.md)。
 
 `run --workers 1..4` 控制独立节点并行上限，默认 2；恢复沿用检查点配置。明确的小型算法自动采用两节点短流程。详见[Graph性能](graph-performance.md)。

@@ -47,6 +47,10 @@ class Task:
     planning: dict | None = None
     behavior_check: str | None = None
     python_dependencies: dict | None = None
+    original_user_request: str = ""
+    clarifications: tuple[dict, ...] = ()
+    requirement_tracking: bool = False
+    requirement_ledger: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,7 @@ class ToolResult:
     output: str = ""
     error: str = ""
     elapsed: float = 0.0
+    discovered_links: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

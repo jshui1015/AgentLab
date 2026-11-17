@@ -1,6 +1,9 @@
 # 自由对话 CLI
 
-在项目根目录配置 HKGAI 后运行：
+> 文档核对：2026-11-17。统一聊天按 LLM_PROVIDER 选 HKGAI 或 DeepSeek，支持问答、查证、任务与澄清。群聊另有持久会话和关联子运行，不与普通聊天历史混为一体。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
+在项目根目录配置 HKGAI 或 DeepSeek（LLM_PROVIDER）后运行：
 
 ```bash
 python -m src.cli.app chat
@@ -37,9 +40,9 @@ python -m src.cli.app chat --session-id <会话ID>
 - 每轮在会话写锁下读取最新历史并原子保存，防止两个进程覆盖已完成的轮次。同会话正在请求模型时，其他写操作会报占用。
 - 稳定知识直接回答；需要外部信息的问答自动进入最多3次联网调用的 [查证循环](chat-research.md)；明确的全新代码/文档请求经结构化规划和校验后，自动交给现有任务系统执行。仍可显式使用 `/run`。详见 [自然语言任务](natural-language-tasks.md)。
 - `/run` 的任务日志和聊天历史分别保存，任务结果不会自动加入模型上下文；可通过任务的 status / metrics 命令查询。
-- 自动任务可读取 [用户明确授权的项目内TXT/MD文件](chat-inputs.md)，生成全新的隔离产物；当前不支持自然语言修改现有项目、任意读取本地文件、自动审批或后台并发聊天。Graph 已支持工具审批等待和恢复，但审批决定仍由人类 CLI 命令提交。
+- 自动任务可读取 [用户明确授权的项目内TXT/MD文件](chat-inputs.md)，生成全新的隔离产物；当前不支持自然语言修改现有项目、任意读取本地文件、自动审批或后台并发聊天。Graph 已支持工具审批等待和恢复，但审批决定由用户通过 CLI 或 Gradio 提交，不能由模型自动批准。
 
-自然语言任务入口位于 `src/application/assistant.py`；基础会话接口位于 `src/application/chat.py`（`create_chat`、`resume_chat`、`ChatSession.reply/history/clear`），终端循环位于 `src/cli/chat.py`，后期 Gradio 可复用应用接口。
+自然语言任务入口位于 `src/application/assistant.py`；基础会话接口位于 `src/application/chat.py`（`create_chat`、`resume_chat`、`ChatSession.reply/history/clear`），终端循环位于 `src/cli/chat.py`，Gradio 已复用这些应用接口。
 
 ## 测试
 

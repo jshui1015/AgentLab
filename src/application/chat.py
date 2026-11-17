@@ -25,10 +25,10 @@ SYSTEM_PROMPT = """你是 AgentLab 的对话助手，以自然语言回答用户
 
 def _client():
     settings = load_settings(PROJECT_ROOT)
-    if settings.provider != "hkgai":
-        raise ValueError("聊天需要本地 HKGAI 配置，请填写 .env 中的 AI_REVIEW_* 字段")
-    return HKGAIClient(settings.api_key, model=settings.model or "t2_hkgai-v3_fp8_1m_e7",
-                       base_url=settings.base_url or "https://api1.hkgai.net/v1")
+    from src.orchestration.runtime import create_agent
+    if settings.provider not in {"hkgai", "deepseek"}:
+        raise ValueError("聊天需要 LLM_PROVIDER=hkgai 或 deepseek 及对应密钥配置")
+    return create_agent(settings.provider, settings).client
 
 
 def _session_path(session_id):

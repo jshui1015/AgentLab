@@ -1,5 +1,8 @@
 # 聊天自动联网查证
 
+> 文档核对：2026-11-17。联网问答由选中的模型发出 web_search/fetch_url/final；单轮预算与来源校验保持受控。Researcher 岗位名称并不自动获得该联网循环。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 ```bash
 python -m src.cli.app chat
 ```

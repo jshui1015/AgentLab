@@ -1,5 +1,8 @@
 # 通用 Agent 验收
 
+> 文档核对：2026-11-17。验收按成员的 verifier 角色选择独立处理器，使用授权输入与交付物；不能以群聊发言或模型自述替代实际测试结果。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 动态入口 `python -m src.cli.graph` 现在使用独立 Verifier 工具循环，不再强制调用任务专用硬规则。此说明更新 role1-handoff.md 中关于动态入口验收的历史描述。
 
 Coder 的 finish 只检查声明产物存在、可读且非空，不代表最终验收通过。Verifier 独立审查原目标、交付物和依赖证据，编写测试并在 Docker 的只读执行快照上执行；只可写入/执行 verification_tests/ 下的 Python 测试，不可通过文件工具修改原始交付物。副本仅包含声明输入与输出，因此所有运行依赖必须声明为交付物。

@@ -1,5 +1,8 @@
 # Coder 执行中主动澄清
 
+> 文档核对：2026-11-17。request_clarification 是 Coder 执行工具循环的暂停动作。回复和审批都由同一应用层对接人工服务；恢复保持原节点、成员和 attempt。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 Coder 可在无法从任务描述或输入文件判断、且会影响交付的问题上返回：
 
 ```json

@@ -1,49 +1,29 @@
-# 历史入口：DeepSeek API
+# DeepSeek 模型入口
 
-课程运行使用 [HKGAI](hkgai.md)。本文记录旧的单 Agent 接入。
+> 文档核对：2026-11-17。当前专题说明；整体入口、动态团队、模型选择与安全边界见架构总览。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
 
-## 配置
-
-Python 代码只使用标准库，通过 HTTPS 调用 DeepSeek，不需要安装 OpenAI SDK。配置读取自项目根目录 .env，环境变量优先。
+DeepSeek 已接入共享应用层，可供 Gradio、CLI 聊天及多 Agent Graph 使用，不再仅限旧单 Agent 演示。配置优先级见 [模型切换](llm-providers.md)。
 
 ```dotenv
-AGENTLAB_AGENT=mock
 LLM_PROVIDER=deepseek
 LLM_BASE_URL=https://api.deepseek.com
-LLM_MODEL=deepseek-flash
-LLM_API_KEY=在本地填写有效密钥
+LLM_MODEL=<账户可用模型ID>
+LLM_API_KEY=<本地填写>
 ```
 
-.env 已被 Git 忽略，.env.example 只保存空密钥模板。AGENTLAB_AGENT=mock 可避免不加参数时意外调用 API。不要将真实密钥放入 .env.example。
+保留原有 AI_REVIEW_*；切回 hkgai 后重启应用。切换不能使旧任务静默改用另一提供商：恢复必须匹配检查点记录的 provider；旧检查点按 HKGAI 处理。
 
-## 运行
-
-启动 Docker Desktop，然后在项目目录执行：
-
-```powershell
-conda activate agentlab
-python src/cli/main.py --agent deepseek
+```bash
+python -m src.cli.app chat
+python -m src.cli.app run --task tasks/fibonacci.json
+python -m src.ui.gradio_app
 ```
 
-该命令会向 DeepSeek 发送固定词频任务、动作历史及工具结果，使用账户额度。模型需要生成脚本、请求 Docker 执行，再申请 finish；主程序检查本次执行记录与 result.md 的完整内容。结果和耗时保存在 runs/<任务ID>/run.json。
+`DeepSeekClient.complete` 不强制 JSON；`complete_json` 用于意图、规划、动作、协商和验收。截断异常与 HKGAI 共用重试条件，完整响应通过后端校验后才可执行工具。重试由调用方按预算控制，不是任意网络错误无限重试。
 
-主循环最多六个动作，每个动作默认允许一次 JSON 格式修正，因此一次运行最多十二次模型请求。HTTP 请求设置 45 秒超时，不自动重试网络或 HTTP 错误。空响应、被截断的响应、无效 JSON 或非法动作不会直接执行工具。HTTP 错误日志只显示状态码和说明，不记录密钥或原始错误响应。
+旧 `python -m src.cli.main --agent deepseek` 保留单 Agent 演示，不能代表完整 Graph 的安全和验收路径。不要将该入口的固定任务限制归纳为当前系统限制。
 
-当前仍是单 Agent 固定任务；工具失败会终止任务，尚未实现模型自动修复与重试，也没有多 Agent 协作。
+HTTP 错误仅显示经过清理的状态和说明。配置密钥不进入文档、检查点或日志；不要粘贴到聊天、命令行参数或证据中。
 
-## 验证
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-默认测试不读取密钥发起真实请求：HTTP 层使用模拟响应，Docker 仍真实执行。测试通过表示代码路径和故障处理通过检查，不表示个人密钥、账户余额或真实模型任务已验证。真实调用需运行上面的 --agent deepseek 命令。
-
-常见错误：401 表示认证失败；402 表示余额不足；429 表示限流；连接超时请检查网络。若提示模块名不存在，确认导入统一使用 src.orchestration.models。
-
-## 官方接口依据
-
-- https://api-docs.deepseek.com/
-- https://api-docs.deepseek.com/api/create-chat-completion/
-
-客户端使用 /chat/completions、JSON 输出、非流式响应和关闭思考模式。模型名由 LLM_MODEL 指定；如果服务更新，以官方文档和教师要求为准。HKGAI 使用独立客户端和配置。
+**验证边界：** 提供商切换有可控响应回归，上一轮尚未完成真实 DeepSeek 普通聊天及“规划 → 开发 → Docker → 独立 QA”验收。配置模型 ID 必须使用账户实际可用值，不保证客户端默认名称适用于所有账户。

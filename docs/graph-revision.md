@@ -1,5 +1,8 @@
 # 动态入口有限返工
 
+> 文档核对：2026-11-17。revisions 是整图返工轮数，不等于重跑节点数。审批/澄清恢复不是返工；完成后重复恢复不得改写终态指标。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 `python -m src.cli.graph --task tasks/word_count.json --max-revisions 1`
 
 默认最多一次返工（首次执行+一次重跑）。--max-revisions允许0至3，是整张图的共享预算，不是每个Verifier各自的预算。每节点max_attempts随该预算设定；协商被拒绝不会增加执行次数，但重开协商仍受总返工次数限制。

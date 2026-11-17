@@ -1,10 +1,13 @@
 # Graph 运行会话与人类消息
 
+> 文档核对：2026-11-17。群组 ID 查询群聊，关联子运行 ID 查询任务、审批及恢复。群组成员和执行角色分离，详见自定义团队配置。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 `conversations / messages / send` 操作某个 Graph 运行中的会话，与独立的 `chat` 自由对话分开。CLI 直接调用 `src/application/messaging.py`，不在终端层解析或修改检查点。
 
 ## 新运行中的会话
 
-新 Graph 注册 `human:user` 并建立 5 个会话：一个人类与 supervisor/researcher/coder/verifier 的群聊，以及人类与每个 Agent 的独立私聊。`MessageRouter.conversations(actor_id)` 只返回该身份所属会话。
+默认 Graph 注册 `human:user` 并建立 5 个会话：一个人类与 supervisor/researcher/coder/verifier 的群聊，以及人类与每个 Agent 的独立私聊。自定义团队则按实际成员创建群聊与私聊，不固定为 5 个会话。`MessageRouter.conversations(actor_id)` 只返回该身份所属会话。
 
 旧运行保持原检查点的成员和会话，不自动添加人类或迁移历史。旧运行没有人类会话时，命令会明确提示启动新任务。
 

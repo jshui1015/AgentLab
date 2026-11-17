@@ -8,12 +8,9 @@ from src.llm.deepseek import ModelAPIError, _NoRedirect
 from src.orchestration.activity import activity_step
 
 
-class HKGAIResponseTruncated(ModelAPIError):
-    """The gateway stopped generating at its output limit."""
-
-
-class HKGAIEmptyResponse(ModelAPIError):
-    """The gateway reported success but supplied no usable text."""
+# Backward-compatible names for provider-independent retry conditions.
+from src.llm.deepseek import ModelResponseTruncated as HKGAIResponseTruncated
+from src.llm.deepseek import ModelEmptyResponse as HKGAIEmptyResponse
 
 
 class HKGAIClient:
@@ -35,16 +32,16 @@ class HKGAIClient:
         self._opener = build_opener(_NoRedirect())
 
     def complete(self, messages):
-        with activity_step("请求 HKGAI"):
+        with activity_step("Requesting a response from HKGAI", category="model"):
             return self._complete(messages)
 
     def complete_json(self, messages):
-        with activity_step("请求 HKGAI · 结构化响应"):
+        with activity_step("Requesting a structured response from HKGAI", category="model"):
             return self._complete(messages, json_mode=True)
 
     def retry_truncated_json(self, messages):
         budget = max(self.max_tokens, 16384)
-        with activity_step(f"重试 HKGAI · 输出预算 {budget} tokens"):
+        with activity_step(f"Retrying HKGAI · Output budget {budget} tokens", category="model"):
             return self._complete(messages, json_mode=True, max_tokens=budget)
 
     def _complete(self, messages, json_mode=False, *, max_tokens=None):

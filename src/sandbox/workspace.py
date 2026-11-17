@@ -11,11 +11,11 @@ from pathlib import Path
 from uuid import uuid4
 
 from src.orchestration.models import utc_now
-from src.tools.files import FileTools
+from src.tools.files import DEFAULT_ALLOWED_EXTENSIONS, FileTools
 
 
 _SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
-_ALLOWED_SUFFIXES = frozenset({".md", ".txt", ".py"})
+_ALLOWED_SUFFIXES = DEFAULT_ALLOWED_EXTENSIONS
 
 
 def _safe_component(value: str, label: str) -> str:
@@ -112,7 +112,7 @@ class WorkspaceManager:
         if path.is_absolute() or path.drive or ".." in path.parts:
             raise ValueError("目标路径必须是安全相对路径")
         if path.suffix.lower() not in _ALLOWED_SUFFIXES:
-            raise ValueError("只允许 .md、.txt 和 .py 文件")
+            raise ValueError("不支持的产物文件类型")
         target = (base / path).resolve()
         if not target.is_relative_to(base.resolve()) or target == base.resolve():
             raise ValueError("目标路径越出工作区")
@@ -147,7 +147,7 @@ class WorkspaceManager:
             if not source_path.is_file():
                 raise ValueError(f"输入文件不存在：{source_path}")
             if source_path.suffix.lower() not in _ALLOWED_SUFFIXES:
-                raise ValueError("输入文件只允许 .md、.txt 和 .py")
+                raise ValueError("不支持的工作区输入文件类型")
             destination = self._input_destination(str(destination))
             target = self._destination(workspace.inputs, destination)
             target.parent.mkdir(parents=True, exist_ok=True)

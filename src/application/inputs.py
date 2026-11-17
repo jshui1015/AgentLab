@@ -151,13 +151,14 @@ def _check_path(root, value, allowed_roots, allowed_suffixes=ALLOWED_SUFFIXES):
         raise InputAuthorizationError(f"找不到或无法访问输入 {value}；请提供准确的项目内相对路径，不会自动选择其他目录的同名文件") from exc
 
 
-def authorize_inputs(project_root, paths, *, allowed_roots=None, allowed_suffixes=ALLOWED_SUFFIXES):
+def authorize_inputs(project_root, paths, *, allowed_roots=None, allowed_suffixes=ALLOWED_SUFFIXES,
+                     max_files=MAX_INPUT_FILES):
     root = Path(project_root).resolve()
     folders = tuple(Path(p).resolve() for p in allowed_roots) if allowed_roots is not None else (root,)
     if not folders or any(not p.is_relative_to(root) for p in folders):
         raise InputAuthorizationError("允许的输入目录必须位于项目内")
-    if len(paths) > MAX_INPUT_FILES:
-        raise InputAuthorizationError("每个任务最多8个输入文件")
+    if len(paths) > max_files:
+        raise InputAuthorizationError(f"当前输入最多允许{max_files}个文件")
     result, sources, destinations = [], set(), set()
     for value in paths:
         if not isinstance(value, str) or PureWindowsPath(value).drive or PureWindowsPath(value).root:

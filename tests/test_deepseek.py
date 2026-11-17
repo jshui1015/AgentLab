@@ -35,11 +35,22 @@ def response_for(content, finish_reason="stop"):
 
 
 class DeepSeekTests(unittest.TestCase):
+    def test_json_mode_recovers_only_a_single_unmatched_trailing_brace(self):
+        client = DeepSeekClient("unit-test-key")
+        messages = [{"role": "user", "content": "Return JSON."}]
+        for reply, expected in (
+            ('{"name":"finish"} }', '{"name":"finish"}'),
+            ('{"name":"finish"} {"name":"write_file"}', '{"name":"finish"} {"name":"write_file"}'),
+            ('{"name":"finish","name":"write_file"}}', '{"name":"finish","name":"write_file"}'),
+        ):
+            with self.subTest(reply=reply), patch.object(client._opener, "open", return_value=response_for(reply)):
+                self.assertEqual(client.complete_json(messages), expected)
+
     def test_request_uses_official_endpoint_auth_and_json_mode(self):
         client = DeepSeekClient("unit-test-key")
         messages = [{"role": "user", "content": "返回 JSON 动作"}]
         with patch.object(client._opener, "open", return_value=response_for('{"name":"finish"}')) as call:
-            self.assertEqual(client.complete(messages), '{"name":"finish"}')
+            self.assertEqual(client.complete_json(messages), '{"name":"finish"}')
         request = call.call_args.args[0]
         self.assertEqual(request.full_url, "https://api.deepseek.com/chat/completions")
         self.assertEqual(request.get_header("Authorization"), "Bearer unit-test-key")
@@ -48,7 +59,7 @@ class DeepSeekTests(unittest.TestCase):
         self.assertEqual(payload["response_format"], {"type": "json_object"})
         self.assertEqual(payload["thinking"], {"type": "disabled"})
         self.assertFalse(payload["stream"])
-        self.assertEqual(call.call_args.kwargs["timeout"], 45)
+        self.assertEqual(call.call_args.kwargs["timeout"], 90)
 
     def test_configuration_fails_before_any_request(self):
         for kwargs in (
@@ -85,6 +96,13 @@ class DeepSeekTests(unittest.TestCase):
                 with self.assertRaisesRegex(ModelAPIError, "连接失败或超时"):
                     client.complete([])
             self.assertEqual(call.call_count, 1)
+
+    def test_json_transport_timeout_retries_once_before_returning_an_action(self):
+        client = DeepSeekClient("test")
+        with patch.object(client._opener, "open", side_effect=[TimeoutError(), response_for('{"name":"finish"}')]) as call:
+            self.assertEqual(client.complete_json([]), '{"name":"finish"}')
+        self.assertEqual(call.call_count, 2)
+        self.assertEqual(call.call_args.kwargs["timeout"], 90)
 
     def test_rejects_empty_truncated_or_malformed_responses(self):
         for response in (response_for(""), response_for(None), response_for("partial", "length")):

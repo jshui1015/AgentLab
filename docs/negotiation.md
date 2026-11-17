@@ -1,5 +1,8 @@
 # Agent协商动作
 
+> 文档核对：2026-11-17。协商支持结构化动作和一次截断精简重试，通过完整动作校验后才执行。短计划可以记录 negotiation.skipped；其他角色按成员职责协商。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 动态入口 `python -m src.cli.graph --task tasks/word_count.json` 默认开启协商。子任务就绪后，负责Agent先协商，accept_task后才调用执行处理器。每项默认最多4轮（可通过Negotiator构造参数配置1至8）。
 
 JSON协议：

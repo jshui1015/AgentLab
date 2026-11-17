@@ -1,6 +1,8 @@
 # AgentLab
 
-AgentLab is a multi-agent collaboration system built for the NLP course. It uses HKGAI for model decisions, Python for orchestration, Docker for isolated execution, and a CLI and Gradio for interaction.
+AgentLab is a multi-agent collaboration system built for the NLP course. The current model provider is **DeepSeek**. Python handles orchestration, Docker provides isolated execution, and CLI and Gradio share the same application layer.
+
+**Team roles are user-configurable, not fixed to a four-agent roster.** Customize member IDs, job titles, role prompts and permitted tools, then run the team through the existing Graph workflow. HKGAI remains available as an alternative provider through `LLM_PROVIDER`.
 
 ## Quick start
 
@@ -15,15 +17,16 @@ python -m unittest discover -s tests -v
 
 For a scripted model smoke test, run `python -m src.cli.main --agent json-mock`. The model is simulated and Python execution uses Docker.
 
-For course runs, copy `.env.example` to `.env` and fill in the assigned HKGAI credentials:
+For the current DeepSeek setup, copy `.env.example` to `.env`, set `LLM_PROVIDER=deepseek`, and fill in your account configuration:
 
 ```dotenv
-AI_REVIEW_BASE_URL=https://api1.hkgai.net/v1
-AI_REVIEW_API_KEY=<your-assigned-key>
-AI_REVIEW_MODEL=t2_hkgai-v3_fp8_1m_e7
+LLM_PROVIDER=deepseek
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=<model-ID-available-to-your-account>
+LLM_API_KEY=<your-local-DeepSeek-key>
 ```
 
-Keep the key in the local environment or ignored `.env` file. Real runs consume API quota. The older adapters remain available for historical tests.
+Keep the key in the local environment or ignored `.env` file; never commit it. Real runs consume API quota. Keep the original `AI_REVIEW_*` settings alongside `LLM_*` if you need HKGAI: change `LLM_PROVIDER` to `hkgai` and restart Gradio. Chat, planning, development and independent QA use the selected provider. Resume unfinished runs with their original provider. See [provider configuration](docs/llm-providers.md).
 
 ## Run AgentLab
 
@@ -43,6 +46,50 @@ Install the optional browser interface with `python -m pip install -r requiremen
 - Compare Dijkstra and Bellman–Ford for graphs with negative edges. Use the analysis to implement a shortest-path module and test reachable negative cycles, unreachable negative cycles, and unreachable vertices.
 - Upload a UTF-8 sales text file, then ask AgentLab to summarize sales by category and save `report.md`.
 
+## Documentation and status
+
+[Documentation index](docs/README.md) · [Architecture](docs/architecture.md) · [Custom teams](docs/custom-teams.md) · [Providers](docs/llm-providers.md). The documentation reflects the current checkout.
+
+- [UI and CLI User Guide](docs/ui-cli-user-guide.md) covers setup, role import, group tasks, approvals, and access to deliverables.
+- [Midterm Test Results](docs/midterm-test-results.md) records the run IDs, timings, verified deliverables, and later failures.
+
+### Midterm results
+
+**All 6 course tasks and 22 subtasks passed** across three reference pairs of real DeepSeek runs. Each team completed both tasks in the same group chat. The software team extended its verified booking system with a dashboard, the newsroom delivered a campus AI story and an independent fact-check, and the fund team delivered a simulated investment proposal and an offline HTML slide deck.
+
+These figures cover the six reference runs documented above. A full rerun on the current checkout is still pending.
+
+## User-configurable group roles
+
+You choose the team composition and each member’s identity, job title, instructions and allowed tools. Business roles such as technical lead, analyst, developer, reporter or editor map to the existing runtime roles; they do not require a new execution engine. Multiple distinct members may share the same runtime role without sharing their execution identity.
+
+Upload a **Markdown (`.md`) role initialization file or a JSON (`.json`) roster** in Gradio. To create a custom JSON team from the CLI, run `python -m src.cli.app create-scenario --config tasks/my-team.json`. A roster supports 3–9 agents excluding the human: exactly one supervisor, one verifier and at least one coder. Each member has a unique ID, title, prompt and runtime role; multiple distinct members can use the same coder implementation. Tools stay within role limits and runtime approval policies. Course Markdown import uses existing supported roster mappings.
+
+Team size, task-node count and parallelism are distinct. There is no guarantee that every member receives a node; the model-planning prompt currently requests at most eight subtasks. See [custom teams](docs/custom-teams.md).
+
+### Start a custom team
+
+1. In Gradio, choose **Custom roles**, upload a role `.md` or team `.json` file, and select **Import roles and start chat**.
+2. Submit the task in natural language. The configured team plans and executes it through Graph.
+3. Handle clarifications and approvals in the task panel; inspect the verified deliverables in Workspace.
+
+Alternatively, use the CLI:
+
+```bash
+python -m src.cli.app create-scenario --config docs/examples/custom-team.json
+python -m src.cli.app send --run-id GROUP_ID --conversation CONVERSATION_ID --start-task --text "Analyze the requirements, implement the solution, and independently test it"
+```
+
+For a supported course Markdown roster, use:
+
+```bash
+python -m src.cli.app create-scenario --roles-file "path/to/01_role_initialization.md"
+```
+
+Replace the file path with your role file. **Markdown currently uses the supported course roster and role-prompt format; arbitrary Markdown prose or an arbitrary custom roster is not automatically parsed.** Use JSON for freely configured member IDs, runtime roles and tool grants. Role files belong in **Role Initialization**, not the ordinary task attachment area.
+
+Replace `GROUP_ID` and `CONVERSATION_ID` with the values printed by the creation command. Names and instructions are configurable; runtime permissions, approvals, workspace isolation and independent verification still apply.
+
 ## Current architecture
 
 ```mermaid
@@ -50,7 +97,7 @@ flowchart TD
     UI["Gradio or Python CLI"] --> App["Shared application layer"]
     App --> Plan["Task specification and planning"]
     Plan --> Graph["Graph scheduler"]
-    Plan --> Model["HKGAI"]
+    Plan --> Model["HKGAI / DeepSeek"]
     Graph --> Agents["Researcher, Coder, Verifier"]
     Agents --> Model
     Agents --> Tools["ToolExecutor and runtime policy"]
@@ -75,7 +122,7 @@ flowchart TD
 ## Task workflow
 
 1. **Submit a request.** Chat extracts the goal, deliverables, inputs, and collaboration constraints. The CLI can also load a task JSON directly. Uploaded or explicitly authorized inputs are copied before execution.
-2. **Plan the work.** Eligible self-contained Python tasks use a deterministic short plan with one Coder and one independent Verifier. Other tasks use HKGAI model planning. The runtime validates roles, dependencies, and file ownership before running nodes. Eligible invalid model plans get one repair attempt.
+2. **Plan the work.** Eligible self-contained Python tasks use a deterministic short plan with one Coder and one independent Verifier. Other tasks use the selected provider for model planning. The runtime validates roles, dependencies, and file ownership before running nodes. Eligible invalid model plans get one repair attempt.
 3. **Run ready nodes.** A node runs after its dependencies succeed. Independent nodes can run concurrently within the worker limit. Downstream nodes receive declared artifacts and relevant upstream findings. The model-planned flow supports task negotiation and delegation within runtime limits.
 4. **Handle human intervention.** A clarification or required approval pauses the affected execution. The runtime saves the request and continuation. On resume, it checks the saved action against the current target and execution record. Uncertain operations require manual review before retry.
 5. **Verify and revise.** The Verifier checks the requirements against the delivered files and runs independent Python tests for code tasks. A failed acceptance check can trigger bounded rework. The affected results are invalidated and verified again.
@@ -130,4 +177,4 @@ and `AGENTLAB_SEARCH_API_KEY` to its Bearer token. The endpoint must accept
 `{"results":[{"title":"Example","url":"https://example.org","snippet":"Summary"}]}`.
 Services with a different API contract need an adapter or a compatible gateway.
 Restart the UI after changing configuration. The search credential is separate
-from the HKGAI key and is sent only to the configured search endpoint.
+from the model API key and is sent only to the configured search endpoint.

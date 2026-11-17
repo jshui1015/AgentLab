@@ -14,6 +14,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TaskDefinitionTests(unittest.TestCase):
+    def test_definition_preserves_original_request_clarifications_and_tracking_policy(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "tasks") as folder:
+            path = Path(folder) / "traceable.json"
+            path.write_text(json.dumps({
+                "name": "traceable",
+                "goal": "Build the implementation.",
+                "original_user_request": "Build a team-shared booking system.",
+                "clarifications": [{"question": "Offline?", "answer": "No, shared across devices."}],
+                "requirement_tracking": True,
+                "inputs": {},
+                "outputs": ["booking.py"],
+                "validator": "agent",
+            }), encoding="utf-8")
+
+            definition = load_task_definition(path, ROOT)
+
+            self.assertEqual(definition.original_user_request, "Build a team-shared booking system.")
+            self.assertEqual(definition.clarifications[0]["answer"], "No, shared across devices.")
+            self.assertTrue(definition.requirement_tracking)
+
     def test_three_registered_tasks_load_and_prepare_inputs(self):
         for name in ("word_count", "line_count", "normalize_spaces", "beijing_time"):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:

@@ -1,15 +1,18 @@
 """Resumable Coder tool loop. Only explicit approval waits are safe boundaries."""
 import json
+import os
+import re
 from datetime import datetime, timezone
 from dataclasses import asdict, replace
-from pathlib import PurePosixPath
 
 from src.agents.json_agent import JsonAgent
 from src.orchestration.models import Action, ToolResult
 from src.evaluation.validators import validate_task
+from src.sandbox.execution_snapshot import is_test_entry
 from src.llm.actions import validate_action
 from src.sandbox.runner import dependency_feedback, missing_dependency, unresolved_dependency
 from src.tools.executor import ExecutionOutcome
+from src.tools.files import FILE_NOT_FOUND_PREFIX
 from src.tools.web import encode_web_url
 
 CODER_TOOLS = ("read_file", "write_file", "update_file", "delete_file", "run_python",
@@ -18,12 +21,37 @@ CODER_TOOLS = ("read_file", "write_file", "update_file", "delete_file", "run_pyt
 
 _WEB_LIMITS = {"web_search": 4, "fetch_url": 5}
 _WEB_SKIPPED = {"WEB_DUPLICATE", "WEB_BUDGET_EXHAUSTED"}
+_COMPACTED_WRITE_BODY = re.compile(
+    r"\[已写入文件，正文已省略；sha256=[0-9a-f]{64}；需要时读取当前文件\]"
+)
+_READ_RETRY_LIMIT = 3
+
+
+def _read_key(path):
+    return os.path.normcase(os.path.normpath(path.replace("\\", "/")))
+
+
+def _unavailable_read_attempts(events, path):
+    key = _read_key(path)
+    attempts = 0
+    for event in reversed(events):
+        if event["status"] == "SUCCEEDED" and event["action"] in {
+            "write_file", "update_file", "delete_file", "run_python",
+        }:
+            break
+        if event.get("unavailable_read") == key:
+            attempts += 1
+    return attempts
 
 
 def _web_key(name, arguments):
     if name == "web_search":
         return " ".join(arguments["query"].split()).casefold()
     return encode_web_url(arguments["url"])
+
+
+def _is_compacted_write_body(content):
+    return isinstance(content, str) and _COMPACTED_WRITE_BODY.fullmatch(content) is not None
 
 
 def _web_budget(events, remaining, outputs, limits):
@@ -37,6 +65,18 @@ def _web_budget(events, remaining, outputs, limits):
     }, attempts
 
 
+def _has_readable_evidence(text):
+    # A single title, or a set of short menu/breadcrumb labels, is not
+    # evidence of the claims on the page.
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    return any(
+        (len(line) >= 55 and len(line.split()) >= 8)
+        or len(re.findall(r"[\u3400-\u9fff]", line)) >= 28
+        or (len(line) >= 32 and re.search(r"\d", line) and len(line.split()) >= 5)
+        for line in lines
+    )
+
+
 def web_evidence(events):
     """Expose actual successful network outputs to downstream verification."""
     evidence = []
@@ -48,7 +88,7 @@ def web_evidence(events):
         if name == "fetch_url":
             if output.strip():
                 evidence.append({"kind": "fetched_page", "url": event["arguments"]["url"],
-                                 "retrieved_at": event.get("completed_at"), "excerpt": output[:5000]})
+                                 "retrieved_at": event.get("completed_at"), "excerpt": output[:12000]})
         else:
             try:
                 rows = json.loads(output)
@@ -96,7 +136,7 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
     task.status = "RUNNING"
     test_outputs = {
         path for path in task.output_files if path not in task.input_files
-        and PurePosixPath(path).suffix == ".py" and PurePosixPath(path).name.startswith("test_")
+        and is_test_entry(path)
     }
     drafts = state.setdefault("draft_digests", state.get("draft_test_digests", {}))
     draft_outputs = set(task.output_files) - set(task.input_files)
@@ -117,13 +157,19 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 "application entry point as a standalone smoke check, or deleting scratch files. "
                 "For persistence tests, explicitly pass the application's data option pointing to a "
                 "private TemporaryDirectory. The mounted workspace is read-only during tests. "
+                "Read the actual configuration contract. If import initializes storage, set its temporary "
+                "path before importing, and initialize each fresh database before querying it. "
                 "After a successful suite run, repeat it only if the code or inputs changed."
             )
             if not any(message["content"] == guidance for message in agent.history):
                 agent.history.append({"role": "user", "content": guidance})
         elif can_run and continuation is None:
             agent.history.append({"role": "user", "content":
-                "Consolidate applicable checks into one script and rerun after code or inputs change."})
+                "This node has no declared test entry point. Do not create an extra test/smoke runner or write "
+                "test code outside its declared outputs. If execution is required to produce a declared "
+                "data/document output, run only its declared Python entry point. For application/code "
+                "implementation, inspect the declared files and finish; independent tests belong to the "
+                "test/verifier node. Do not start a service as a smoke check."})
 
     def pause(outcome, action):
         state["history"] = agent.history
@@ -134,6 +180,9 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
 
     while state["step"] < max_steps:
         try:
+            rejected_compacted_write = False
+            unavailable_read = None
+            stop_for_read_loop = False
             pending = state["pending"]
             if bounded_research and not pending:
                 budget, attempts = _web_budget(state["events"], max_steps - state["step"], task.output_files, web_limits or _WEB_LIMITS)
@@ -143,8 +192,19 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                     "research_workflow": (
                         "For HKUST campus news, use web_search with site:hkust.edu.hk and topic terms "
                         "to discover current article URLs from its official index. Then fetch a relevant result. "
-                        "For other sources use a targeted search or a relevant authoritative deep link. "
-                        "Do not repeat earlier calls. Once evidence is usable, write sources.md before further searches. "
+                        "For other tasks, list the distinct claims the node must support and allocate at least "
+                        "one discovery attempt to each before spending another attempt on the same claim. "
+                        "Search one claim at a time using organization names and site:domain. "
+                        "If general search is poor, open a known official investor-relations, newsroom, or "
+                        "publications index for a publisher that covers the missing theme. Follow the tool's "
+                        "discovered_links to the exact dated releases. The links are discovery candidates only, "
+                        "not retrieved evidence until you fetch the target. Avoid guessing detailed URLs. "
+                        "When a fetched page is mostly links or a generic index, use it only for discovery. "
+                        "If a topic lacks evidence after two attempts, switch publisher or use a different "
+                        "first-party release type before making another attempt. Record the usable sources by theme. "
+                        "For title-only content, 403 or 404, switch to a different credible publisher or a "
+                        "different document such as an official factsheet, filing or data table. "
+                        "Do not repeat earlier calls. Save useful evidence and explicitly identify uncovered claims. "
                         "Cite only URLs actually returned by tools, label search snippets versus fetched evidence, "
                         "and state specific unresolved claims. For news, focus on one specific event; "
                         "unrelated stories are discovery candidates, not corroboration. "
@@ -190,6 +250,8 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 status, execution_id, request_id = ("SUCCEEDED" if result.success else "FAILED"), None, None
             else:
                 path = action.arguments.get("path")
+                read_attempts = (_unavailable_read_attempts(state["events"], path)
+                                 if action.name == "read_file" and isinstance(path, str) else 0)
                 authored_tests = frozenset(
                     event["arguments"]["path"] for event in state["events"]
                     if event["action"] == "write_file" and event["status"] == "SUCCEEDED"
@@ -200,30 +262,59 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 draft_args = {}
                 if action.name in {"write_file", "update_file"} and isinstance(path, str) and path in drafts:
                     draft_args["draft_digest"] = drafts[path]
-                outcome = executor.execute_action(context, action,
-                    approval_id=pending["request_id"] if pending else None,
-                    **draft_args,
-                    **({"authored_test_paths": authored_tests} if authored_tests else {}))
-                if outcome.status == "MISMATCH":
-                    request = executor.request_approval(context, action)
-                    # Persist a new binding; never substitute parameters into old approval.
-                    outcome = ExecutionOutcome(None, "WAITING_APPROVAL", outcome.result, request["id"])
-                if outcome.status in {"WAITING_APPROVAL", "UNKNOWN"}:
-                    return pause(outcome, action)
-                result, status = outcome.result, outcome.status
-                execution_id, request_id = outcome.execution_id, outcome.request_id
-                if status == "SUCCEEDED" and action.name in {"git_commit", "git_push"}:
-                    drafts.clear()
-                elif status == "SUCCEEDED" and action.name == "delete_file":
-                    drafts.pop(path, None)
-                elif (status == "SUCCEEDED" and isinstance(path, str) and path in draft_outputs
-                      and action.name in {"write_file", "update_file"} and outcome.runtime_binding):
-                    binding = json.loads(outcome.runtime_binding)
-                    if request_id is None and (binding["old_sha256"] is None
-                                               or binding["old_sha256"] == drafts.get(path)):
-                        drafts[path] = binding["new_sha256"]
-                    else:
+                rejected_compacted_write = (
+                    action.name in {"write_file", "update_file"}
+                    and _is_compacted_write_body(action.arguments.get("content"))
+                )
+                if rejected_compacted_write:
+                    result = ToolResult(False, error=(
+                        "拒绝把历史上下文压缩占位符写入文件；文件未修改。请读取文件的实际内容后再编辑。"
+                    ))
+                    status, execution_id, request_id = "FAILED", None, None
+                elif read_attempts:
+                    result = ToolResult(False, error=FILE_NOT_FOUND_PREFIX + path)
+                    status, execution_id, request_id = "READ_UNAVAILABLE", None, None
+                else:
+                    outcome = executor.execute_action(context, action,
+                        approval_id=pending["request_id"] if pending else None,
+                        **draft_args,
+                        **({"authored_test_paths": authored_tests} if authored_tests else {}))
+                    if outcome.status == "MISMATCH":
+                        request = executor.request_approval(context, action)
+                        # Persist a new binding; never substitute parameters into old approval.
+                        outcome = ExecutionOutcome(None, "WAITING_APPROVAL", outcome.result, request["id"])
+                    if outcome.status in {"WAITING_APPROVAL", "UNKNOWN"}:
+                        return pause(outcome, action)
+                    result, status = outcome.result, outcome.status
+                    execution_id, request_id = outcome.execution_id, outcome.request_id
+                    if status == "SUCCEEDED" and action.name in {"git_commit", "git_push"}:
+                        drafts.clear()
+                    elif status == "SUCCEEDED" and action.name == "delete_file":
                         drafts.pop(path, None)
+                    elif (status == "SUCCEEDED" and isinstance(path, str) and path in draft_outputs
+                          and action.name in {"write_file", "update_file"} and outcome.runtime_binding):
+                        binding = json.loads(outcome.runtime_binding)
+                        if request_id is None and (binding["old_sha256"] is None
+                                                   or binding["old_sha256"] == drafts.get(path)):
+                            drafts[path] = binding["new_sha256"]
+                        else:
+                            drafts.pop(path, None)
+                if (action.name == "read_file" and isinstance(path, str)
+                        and result.error.startswith(FILE_NOT_FOUND_PREFIX)):
+                    unavailable_read = _read_key(path)
+                    allowed = ", ".join(task.input_files) or "(none)"
+                    outputs = ", ".join(task.output_files) or "(none)"
+                    stop_for_read_loop = read_attempts + 1 >= _READ_RETRY_LIMIT
+                    result = replace(result, error=(
+                        f"{result.error}. Do not retry this path. Use a declared input or write a declared "
+                        f"output. Inputs: {allowed}. Outputs: {outputs}."
+                    ))
+            if (bounded_research and action.name == "fetch_url" and result.success
+                    and not _has_readable_evidence(result.output)):
+                status = "WEB_INSUFFICIENT_CONTENT"
+                result = replace(result, success=False, output="", error=(
+                    "No substantive article text. Follow an appropriately titled discovered link or try another source."
+                ))
             failure = missing_dependency(result, path, getattr(executor, "runner", None)) if action.name == "run_python" else None
             repeated = failure and any(
                 (event.get("missing_dependency") or {}).get("module") == failure["module"]
@@ -237,10 +328,17 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 "request_id": request_id, "result": asdict(result)})
             if failure:
                 state["events"][-1]["missing_dependency"] = failure
+            if unavailable_read is not None:
+                state["events"][-1]["unavailable_read"] = unavailable_read
+            if stop_for_read_loop:
+                return {"status": "FAILED", "error": "Repeated unavailable file read. " + result.error,
+                        "events": state["events"]}
             if status == "DEPENDENCY_BLOCKED":
                 return {"status": "FAILED", "error": result.error, "events": state["events"]}
             if repeated:
                 return {"status": "FAILED", "error": dependency_feedback(failure), "events": state["events"]}
+            if rejected_compacted_write:
+                return {"status": "FAILED", "error": result.error, "events": state["events"]}
             if bounded_research and action.name in _WEB_LIMITS and not skipped:
                 state["events"][-1]["completed_at"] = datetime.now(timezone.utc).isoformat()
             last = result

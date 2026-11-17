@@ -1,5 +1,6 @@
 """Short-path call counts and concurrent-handler checkpoint safety."""
 import contextlib
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -11,7 +12,7 @@ from src.application import runs
 from src.orchestration.artifacts import validate_contracts
 from src.orchestration.checkpoints import CheckpointStore, RecoveryRequired
 from src.orchestration.context import dependency_summary, model_history, parallel_node, relevant_messages
-from src.orchestration.models import AgentProfile, Task
+from src.orchestration.models import Action, AgentProfile, Task
 from src.orchestration.planning import short_plan
 from src.orchestration.registry import AgentRegistry
 from src.orchestration.scheduler import GraphScheduler, parse_plan
@@ -78,16 +79,27 @@ class ShortPlanTests(unittest.TestCase):
 
     def test_compact_context_retains_human_facts_and_latest_content(self):
         body={'success':True,'feedback':'x'*2000,'artifacts':{'large.py':'x'*20000},
-              'execution':{'events':['private']},'human_clarifications':[{'answer':'按名称排序'}]}
+              'execution':{'events':[{
+                  'action':'run_python','arguments':{'path':'tests.py'},'status':'SUCCEEDED',
+                  'result':{'output':'Ran 16 tests in 0.1s\n', 'error':'OK'},
+              }]},'human_clarifications':[{'answer':'按名称排序'}]}
         summary=dependency_summary(body)
         self.assertNotIn('execution',summary);self.assertNotIn('artifacts',summary)
         self.assertEqual(summary['human_clarifications'],body['human_clarifications'])
+        self.assertEqual(summary['test_results'],[{
+            'path':'tests.py','status':'SUCCEEDED','summary':'Ran 16 tests in 0.1s\nOK',
+        }])
         history=[{'role':'system','content':'system'}, {'role':'assistant','content':json.dumps({
             'name':'write_file','arguments':{'path':'large.py','content':'code'*2000}})}]
         history += [{'role':'user','content':'keep'}]*10
         compact=model_history(history)
         self.assertLess(len(json.dumps(compact)),len(json.dumps(history)))
         self.assertEqual(compact[-8:],history[-8:]);self.assertIn('codecode',history[1]['content'])
+        compact_action=json.loads(compact[1]['content'])
+        self.assertTrue(compact_action['arguments']['content_omitted'])
+        self.assertEqual(compact_action['arguments']['content_sha256'],
+                         hashlib.sha256(('code'*2000).encode()).hexdigest())
+        self.assertNotIn('正文已省略',compact[1]['content'])
         messages=[{'id':'a','subtask_id':'other','content':'other'}, {'id':'b','subtask_id':None,'content':'human'},
                   {'id':'c','subtask_id':'mine','content':'mine'}]
         self.assertEqual([m['id'] for m in relevant_messages(messages,'mine')],['b','c'])
@@ -199,6 +211,32 @@ class ParallelSchedulerTests(unittest.TestCase):
 
 
 class ParallelApplicationTests(unittest.TestCase):
+    def test_research_without_a_web_enabled_role_fails_before_planning(self):
+        from types import SimpleNamespace
+
+        roles = {
+            "coordinator": {"title": "Coordinator", "role": "supervisor", "prompt": "Coordinate.", "tools": []},
+            "writer": {"title": "Writer", "role": "coder", "prompt": "Write.", "tools": ["write_file"]},
+            "reviewer": {"title": "Reviewer", "role": "verifier", "prompt": "Review.", "tools": []},
+        }
+        model = Mock()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tasks").mkdir()
+            configuration = root / "tasks" / "report.json"
+            configuration.write_text(json.dumps({
+                "name": "report", "goal": "Research a recent event using public sources.",
+                "inputs": {}, "outputs": ["report.md", "sources.md"], "validator": "agent",
+                "planning": {"needs_research": True},
+            }), encoding="utf-8")
+            with (patch.object(runs, "PROJECT_ROOT", root),
+                  patch.object(runs, "load_settings", return_value=object()),
+                  patch.object(runs, "create_agent", return_value=SimpleNamespace(client=model))):
+                result = runs.start_run(configuration, scenario_roles=roles)
+        self.assertEqual(result["status"], "FAILED")
+        self.assertIn("web_search or fetch_url", result["error"])
+        self.assertEqual(model.mock_calls, [])
+
     def test_real_graph_handlers_use_disjoint_workspaces_and_bounded_context(self):
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as folder:
@@ -212,24 +250,33 @@ class ParallelApplicationTests(unittest.TestCase):
                     if 'subtasks' in messages[0]['content']:return plan
                     return '{"name":"accept_task","arguments":{}}'
             barrier=threading.Barrier(2);workspaces=[];prompts=[];lock=threading.Lock()
-            def execute(local,agent,*args,**kwargs):
+            initialize_approvals = runs.ApprovalStore._initialize
+            def execute(local, agent, executor, execution_context, **kwargs):
+                self.assertEqual(approval_initialization.call_count, 1)
                 with lock:
                     workspaces.append(local.workspace);prompts.append(json.loads(agent.history[0]['content']))
                 barrier.wait(timeout=5)
                 output=local.output_files[0];other='b.py' if output=='a.py' else 'a.py'
                 self.assertFalse((local.workspace/other).exists())
-                (local.workspace/output).write_text(output)
+                outcome = executor.execute_action(
+                    execution_context, Action("write_file", {"path": output, "content": output}),
+                )
+                self.assertEqual(outcome.status, "SUCCEEDED", outcome)
                 return {'status':'SUCCEEDED','events':[]}
             def review(local,*args,**kwargs):
                 for output in local.output_files:self.assertTrue((local.workspace/output).is_file())
                 return {'success':True}
             with patch.object(runs,'PROJECT_ROOT',root),patch.object(runs,'load_settings',return_value=object()), \
                  patch.object(runs,'create_agent',side_effect=lambda *a:SimpleNamespace(client=Model(),history=[])), \
-                 patch.object(runs,'run_tool_loop',side_effect=execute),patch.object(runs,'verify_with_agent',side_effect=review):
+                 patch.object(runs,'run_tool_loop',side_effect=execute),patch.object(runs,'verify_with_agent',side_effect=review), \
+                 patch.object(runs.ApprovalStore, '_initialize', autospec=True,
+                              side_effect=initialize_approvals) as approval_initialization:
                 result=runs.start_run(task,max_workers=2)
             self.assertEqual(result['status'],'SUCCEEDED',result.get('error'))
+            self.assertEqual(approval_initialization.call_count, 1)
             self.assertEqual(len(set(workspaces)),2)
-            self.assertTrue(all('original_goal' not in p for p in prompts))
+            self.assertCountEqual([p["output_files"] for p in prompts], [["a.py"], ["b.py"]])
+            self.assertTrue(all(not p["input_files"] for p in prompts))
             self.assertEqual((Path(result['workspace'])/'a.py').read_text(),'a.py')
             self.assertEqual((Path(result['workspace'])/'b.py').read_text(),'b.py')
 

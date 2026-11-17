@@ -3,13 +3,18 @@ import json
 import re
 from dataclasses import replace
 from hashlib import sha256
+from pathlib import PurePosixPath
 from uuid import uuid4
 
 from src.application import assistant, chat, inputs, messaging, research, runs
+from src.orchestration.artifacts import ARTIFACT_SUFFIXES, EXECUTION_STACK_RULE, MAX_ARTIFACT_FILES
 from src.orchestration.models import Message, to_record
 from src.orchestration.planning import preserve_analysis_dependency
+from src.sandbox.dependencies import validate_dependencies
 
 _REPORTABLE = {"WAITING_HUMAN", "WAITING_APPROVAL", "UNKNOWN", "SUCCEEDED", "FAILED", "CANCELLED"}
+_DELIVERY_QUESTION = "Which earlier delivery should I extend? Resend the task with its project or filename."
+_DELIVERY_QUESTION_ZH = "请在消息中写明你要续作的项目名或文件名，例如「给会议室预约系统加仪表盘」。"
 
 
 def _group(router, actor, conversation_id):
@@ -31,6 +36,32 @@ def _publication_outputs(goal, roles):
     return ("news_report.md", "channel_pack.txt", "sources.md") if article and channels else ()
 
 
+def _selects_proposal_only(answer, question=""):
+    if not isinstance(answer, str):
+        return False
+    answer = answer.strip()
+    if re.fullmatch(r"(?:option\s*)?a[.)]?", answer, re.I):
+        if not isinstance(question, str):
+            return False
+        option = re.search(r"\(a\)(.*?)(?=,\s*or\s*\(b\)|\s+or\s+\(b\)|$)",
+                           question, re.I | re.S)
+        if not option:
+            return False
+        answer = option.group(1)
+    return bool(
+        re.search(r"\b(?:proposal|propose|candidate)\b", answer, re.I)
+        and (re.search(r"\bonly\b", answer, re.I)
+             or re.search(r"\bbefore\s+(?:any\s+)?draft", answer, re.I))
+    )
+
+
+def _clarification_selects_proposal_only(clarifications):
+    return any(
+        _selects_proposal_only(item.get("answer"), item.get("question", ""))
+        for item in clarifications if isinstance(item, dict)
+    )
+
+
 def _previous_delivery(origin):
     previous_id = origin["previous_run_id"]
     previous = runs.read_run_checkpoint(previous_id)
@@ -45,7 +76,7 @@ def _previous_delivery(origin):
     grants = inputs.authorize_inputs(
         runs.PROJECT_ROOT,
         [(workspace / name).relative_to(runs.PROJECT_ROOT).as_posix() for name in task["output_files"]],
-        allowed_roots=(workspace,), allowed_suffixes={".md", ".txt", ".py"},
+        allowed_roots=(workspace,), allowed_suffixes=ARTIFACT_SUFFIXES, max_files=MAX_ARTIFACT_FILES,
     )
     verified = next((result["verified_artifacts"] for result in previous["results"].values()
                      if result.get("success") and set(task["output_files"]) <= set(result.get("verified_artifacts", {}))), None)
@@ -57,14 +88,50 @@ def _previous_delivery(origin):
             raise ValueError("Previous delivery must point to its original workspace file")
         isolated.append(replace(grant, destination="previous/" + name,
                                 expected_sha256=sha256(verified[name].encode("utf-8")).hexdigest()))
-    return tuple(isolated)
+    return tuple(isolated), previous["metadata"].get("python_dependencies") or task.get("python_dependencies")
 
 
-def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=()):
+def _preserve_previous_runtime(task, previous, previous_dependencies):
+    """Keep verified template trees when the continuation replaces a Python app."""
+    inherited = {PurePosixPath(item.destination).relative_to("previous") for item in previous}
+    replaced_modules = {PurePosixPath(path) for path in task["outputs"]} & inherited
+    replaced_modules = {path for path in replaced_modules if path.suffix == ".py"}
+    if not replaced_modules:
+        return
+    template_roots = {path.parent / "templates" for path in replaced_modules}
+    static_roots = {path.parent / "static" for path in replaced_modules}
+    missing_templates = sorted(
+        path.as_posix() for path in inherited
+        if path.as_posix() not in task["outputs"] and (
+            (path.suffix.lower() == ".html" and any(root in path.parents for root in template_roots))
+            or (path.suffix.lower() in {".css", ".js"} and any(root in path.parents for root in static_roots))
+        )
+    )
+    if missing_templates:
+        task["outputs"].extend(missing_templates)
+        task["goal"] += (
+            "\nPreserve the existing application routes. Include these verified templates and static assets "
+            "at their listed output paths: " + ", ".join(missing_templates) + ". "
+            "The template producer must declare the corresponding previous/ files as inputs and "
+            "copy them unless the requested change requires updating them. Test the preserved routes "
+            "using only the new application files."
+        )
+    if previous_dependencies:
+        current = task.get("python_dependencies") or {"runtime": [], "test": []}
+        prior = validate_dependencies(previous_dependencies)["runtime"]
+        declared = {spec.split("==", 1)[0]: spec for spec in prior}
+        declared.update({spec.split("==", 1)[0]: spec for spec in current["runtime"]})
+        task["python_dependencies"] = validate_dependencies({
+            "runtime": list(declared.values()), "test": current["test"],
+        })
+
+
+def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
+                   original_user_request=None, clarifications=(), previous_dependencies=None):
     authorized = inputs.authorize_inputs(runs.PROJECT_ROOT, inputs.extract_input_paths(goal))
+    if len(authorized) + len(attachments) > inputs.MAX_INPUT_FILES:
+        raise ValueError(f"显式输入和上传合计最多 {inputs.MAX_INPUT_FILES} 个文件")
     authorized = (*authorized, *previous, *attachments)
-    if len(authorized) > inputs.MAX_INPUT_FILES:
-        raise ValueError("续作和显式输入合计最多 8 个文件")
     prompts = [
         {"role": "system", "content": assistant.PLANNER_PROMPT + (
             "\nThis group message explicitly starts a new task. Return task when actionable or clarify if essential "
@@ -79,57 +146,152 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=())
             '{"kind":"task","needs_research":false,"task":{"name":"safe_ascii_name","goal":"full goal and acceptance criteria",'
             '"inputs":{},"outputs":["relative_filename.py"],"validator":"agent"}} or '
             '{"kind":"clarify","content":"one essential question"}. '
-            'Set needs_research to true only if external sources are required. Use only .py, .md, and .txt outputs. '
-            'Describe generated HTML, JSON, CSV, and similar runtime files in the goal and acceptance criteria '
-            'while preserving their requested names and behavior. Keep generated pages offline by default. '
+            'Set needs_research to true only if external sources are required. Outputs must be individual supported files; never list a directory or a trailing-slash path such as app/. If the app uses an app/ directory, list its concrete files (for example app.py and models.py) instead. '
+            'List the actual HTML when requested as a deliverable, not only its generator. '
+            'For document requests, report validation results in the document and keep helper checks internal. '
+            'List a checking script as a deliverable only when the user asks to receive runnable checking code. '
+            'Describe runtime-only HTML, JSON, CSV, and similar files in the goal and acceptance criteria '
+            'while preserving their requested names and behavior. Do not impose offline-only or local-browser '
+            'storage when the request describes a team/shared workflow. If a data-source or concurrency choice '
+            'would limit who can see or safely update records, ask before choosing it. For date-range metrics, '
+            'ask when alternative definitions materially change the result; otherwise state and document the '
+            'chosen convention. Follow-up tasks must use verified previous artifacts as the authoritative '
+            'interface and data schema, not substitute fabricated production records. '
             'Preserve any required inputs using the authorized workspace paths in the goal. Keep inputs as an empty '
             'object so the runtime can attach the authorized copies. For explicitly requested Python packages, '
             'task may include python_dependencies with runtime and test arrays of distribution names '
             'or exact versions. Omit this field if no packages were specified. Return no other extra keys. Authorized files: '
             + json.dumps([item.to_record() for item in authorized], ensure_ascii=False)
         )
+    prompts[0]["content"] += "\n" + EXECUTION_STACK_RULE
     if previous:
         prompts[0]["content"] += (
             "\nThis is a follow-up. Use files under previous/ as read-only inputs; "
             "create new output paths for revised deliverables. Historical messages are context only."
         )
+        if previous_dependencies:
+            prompts[0]["content"] += (
+                " The preceding application declared these Python packages: "
+                + json.dumps(previous_dependencies) + ". Declare any additional packages needed by this change."
+            )
         prompts[-1]["content"] = json.dumps(
             {"current_request": goal, "recent_group_context": context}, ensure_ascii=False)
-    publication_outputs = _publication_outputs(goal, roles)
+    user_goal = original_user_request or goal
+    newsroom_outputs = _publication_outputs(user_goal, roles)
+    delegated_selection = bool(newsroom_outputs and re.search(
+        r"\b(?:choose|select|pick|find|identify)\b.{0,100}\b(?:event|story|topic)\b"
+        r"|(?:选择|挑选|寻找|选定).{0,32}(?:事件|选题|新闻)",
+        user_goal, re.I | re.S,
+    ))
+    user_instructions = "\n".join([user_goal, *(item["answer"] for item in clarifications)])
+    needs_selection_approval = delegated_selection and (
+        _clarification_selects_proposal_only(clarifications)
+        or _selects_proposal_only(user_goal)
+        or re.search(r"wait for (?:my|user) (?:approval|confirmation)|before drafting.*confirm|等待.*确认|确认后再.*写",
+                     user_instructions, re.I | re.S)
+    )
+    publication_outputs = () if needs_selection_approval else newsroom_outputs
     if publication_outputs:
         prompts[0]["content"] += (
             "\nRequired publication files: news_report.md (full article), channel_pack.txt "
             "(at least two distinct channel-ready versions), sources.md (retrieved evidence). "
             "Preserve the audience and story scope in the task goal."
         )
-    from src.orchestration.source_policy import source_counts, validate_source_counts
+    from src.orchestration.source_policy import drop_implicit_source_counts, source_counts, validate_source_counts
     prompts[0]["content"] += (
         "\nUse a source count only if the current user request explicitly specifies it. "
-        "Otherwise require credible evidence for key claims, with source limitations recorded."
+        "Otherwise require credible evidence for key factual claims, with source limitations recorded. "
+        "For fact-checks and evidence reviews, treat requested claims as questions to assess, not results to prove. "
+        "Do not add unrequested subtopics or a predetermined conclusion. A specific, clearly documented evidence gap "
+        "can satisfy an investigate/examine requirement when relevant evidence addresses the core question; "
+        "do not treat that gap as proof either way. "
+        "For simulations, preserve the distinction between assumptions, computed scenarios and empirical claims. "
+        "Do not invent mandatory historical figures, years, named benchmarks or source types. "
+        "For a request to illustrate potential losses, an explicitly hypothetical stress calculation is valid; "
+        "historical figures are optional unless the user asks for them. Cite empirical claims you choose to include."
+        "\nIf the user delegates story selection, research a candidate without asking them to supply one. "
+        "If they ask to approve the candidate before drafting, this run must deliver only an evidence-backed "
+        "proposal (event, date, link, and audience relevance). Wait for a later request before drafting "
+        "or preparing publication copy."
     )
+    if re.search(r"\b(?:investment proposal|invest(?:ment)? in (?:us )?stocks|portfolio allocation)\b",
+                 goal, re.I):
+        prompts[0]["content"] += (
+            "\nFor a simulated personal-investment proposal, keep the document educational and illustrative, "
+            "not a personalized trade instruction. Keep research proportional to the proposal: use a small "
+            "allocation (no more than four securities unless the user asks otherwise) and research only "
+            "securities selected for that allocation, not a long catalog of alternatives. For selected ETFs, "
+            "verify allocation-relevant facts such as expense ratio and representative holdings from accessible "
+            "official issuer pages or their linked holdings data, and cite the exact URLs and retrieval dates. "
+            "Prefer products whose primary evidence is retrievable; if a product source is inaccessible, try an "
+            "official linked data file or choose an accessible equivalent. Never fill gaps with guessed values. "
+            "Do not allocate any amount to a security unless supporting evidence was actually fetched during this "
+            "run. Every selected ETF must have fetched official issuer evidence for both its expense ratio and "
+            "representative holdings; a title-only page or search snippet is not sufficient. Every selected "
+            "individual stock must have a fetched official issuer or regulator source supporting the stated "
+            "business rationale. If evidence is unavailable after bounded attempts, exclude the security and use "
+            "fewer holdings—even a single fully evidenced fund—rather than allocating to it with a caveat. Make "
+            "these evidence requirements explicit in the plan's acceptance criteria and independent review. "
+            "Keep allocations in HKD unless a current FX rate is retrieved from an official source and its exact "
+            "URL and retrieval date are cited; otherwise omit USD conversions rather than inventing a rate. "
+            "Do not make historical valuation, return, or drawdown-likelihood claims without a dated source in "
+            "the evidence log; describe unsupported percentages only as hypothetical scenarios. A validation "
+            "section may report only checks actually run or reviews recorded in the task results; never claim "
+            "tests, calculations, or a live re-fetch that did not occur. "
+            "Do not include tax, estate, or regulatory-rate claims unless verified from an official authority; "
+            "otherwise omit them or label them as unresolved questions, not facts. Acceptance criteria must cover "
+            "only selected securities and facts used in the proposal, not rejected alternatives."
+        )
     client = chat._client()
-    for attempt in range(2):
-        raw = client.complete_json(prompts)
+    correction = []
+    for attempt in range(3):
+        raw = client.complete_json([*prompts, *correction])
         try:
             intent = assistant.parse_intent(raw, [item.destination for item in authorized])
             if intent["kind"] not in {"task", "clarify"}:
                 raise ValueError("Return task or clarify for an explicit group task")
             if intent["kind"] == "task":
+                intent["task"]["goal"] = drop_implicit_source_counts(intent["task"]["goal"], goal)
                 validate_source_counts(intent["task"]["goal"], goal)
             break
         except ValueError as exc:
-            if attempt:
+            if attempt == 2:
                 raise
-            prompts.extend([{"role": "assistant", "content": raw},
-                            {"role": "user", "content": f"Correct the task specification: {exc}"}])
-    if intent["kind"] == "clarify":
+            correction = [{"role": "system", "content": (
+                f"Your previous response was rejected: {exc}. Generate a fresh, short JSON object using "
+                "one of the two specified shapes. End at the closing brace. Preserve the original goal "
+                "and clarification answers. Keep task.goal concise and use supported output paths. "
+                + EXECUTION_STACK_RULE
+            )}]
+    if intent["kind"] == "clarify" and not delegated_selection:
         return None, intent["content"].strip()
+    if intent["kind"] == "clarify":
+        intent = assistant.parse_intent(json.dumps({
+            "kind": "task", "needs_research": True,
+            "task": {
+                "name": "newsroom_coverage", "inputs": {}, "validator": "agent",
+                "goal": "Find a specific recent event, verify its date and details from public sources, "
+                        "and explain why it matters to the requested audience.",
+                "outputs": ["story_proposal.md", "sources.md"] if needs_selection_approval else list(publication_outputs),
+            },
+        }))
     task = intent["task"]
+    if needs_selection_approval:
+        task["outputs"] = ["story_proposal.md", "sources.md"]
+        task["goal"] = (
+            "Use web search and page retrieval to find and verify a specific recent event within the user's scope. "
+            "Deliver only a candidate proposal with the event, date, evidence links and audience relevance. "
+            "Wait for the user's confirmation in a later request before writing any article or publication copy."
+        )
     task["goal"] += "\nOriginal group message: " + goal
+    task["original_user_request"] = original_user_request or goal
+    task["clarifications"] = list(clarifications)
+    task["requirement_tracking"] = True
     if previous:
         task["goal"] += "\nRead-only verified inputs from the previous run: " + ", ".join(
             item.destination for item in previous)
         task["goal"] += "\nRecent group context (background only): " + json.dumps(context, ensure_ascii=False)
+        _preserve_previous_runtime(task, previous, previous_dependencies)
     if publication_outputs:
         task["outputs"] = list(publication_outputs)
         task["goal"] += (
@@ -146,7 +308,7 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=())
             "venue only when the evidence confirms it. Label missing detail instead of guessing."
         )
     task["planning"] = preserve_analysis_dependency(task["planning"], goal)
-    task["planning"]["needs_research"] = bool(publication_outputs) or intent.get("needs_research", False)
+    task["planning"]["needs_research"] = bool(newsroom_outputs) or intent.get("needs_research", False)
     if task["planning"]["needs_research"]:
         if "sources.md" not in task["outputs"]:
             task["outputs"].append("sources.md")
@@ -196,6 +358,28 @@ def _match_delivery(choice, candidates):
     return winners[0] if best and len(winners) == 1 else None
 
 
+def _answers_pending_question(goal, pending):
+    decision = json.loads(chat._client().complete_json([
+        {"role": "system", "content": (
+            'Route a chat reply to an open clarification. Give one JSON object with key "route". '
+            'Use "answer" when the latest message provides requested details, narrows the same task, '
+            'or authorizes proceeding. Use "new" only for a clearly unrelated request or explicit reset. '
+            'Example: question "Which room should it support?", reply "Room A only, please proceed" '
+            '=> {"route":"answer"}. Reply "Write a separate article about merge sort" => {"route":"new"}.'
+        )},
+        {"role": "user", "content": json.dumps({
+            "previous_request": pending["message"]["content"],
+            "question": pending["clarification"],
+            "latest_message": goal,
+        }, ensure_ascii=False)},
+    ]))
+    if decision == {"route": "answer"}:
+        return True
+    if decision == {"route": "new"}:
+        return False
+    raise ValueError("Could not classify the reply to the pending question. Please retry.")
+
+
 def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     """Select a verified delivery without sending historical messages for routing."""
     messaging._require_cli_actor(actor)
@@ -203,29 +387,59 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     router = messaging._restore_router(saved)
     _group(router, actor, conversation_id)
     entries = saved["metadata"].get("group_launches", {})
+    if message_id in entries:
+        previous = entries[message_id]["origin"].get("previous_run_id")
+        return launch(run_id, actor, conversation_id, goal, message_id,
+                      continue_from=previous, include_prior_context=False, **options)
+    history = tuple(router.history(actor, conversation_id))
+    latest = next((entries[message.id] for message in reversed(history)
+                   if message.id in entries and message.sender_id == actor), None)
+    if (latest and not latest.get("clarification")
+            and latest["message"]["content"] == goal.strip()
+            and not (runs.PROJECT_ROOT / "runs" / latest["origin"]["child_run_id"]).exists()):
+        # A rejected task specification leaves the recorded request reusable.
+        origin = latest["origin"]
+        return launch(run_id, actor, conversation_id, goal, origin["message_id"],
+                      continue_from=origin.get("previous_run_id"), include_prior_context=False, **options)
+    pending = next((entries[message.id] for message in reversed(history)
+                    if message.id in entries and message.sender_id == actor
+                    and entries[message.id].get("clarification")
+                    and not entries[message.id].get("answered_by")), None)
     prior = {entry["origin"]["child_run_id"]: entry for entry in entries.values()
              if entry["origin"]["conversation_id"] == conversation_id}
     candidates = {}
-    for receipt in reversed(router.history(actor, conversation_id)):
+    for receipt in reversed(history):
         entry = prior.get(receipt.task_id)
         if (entry and receipt.kind == "task_receipt" and receipt.content.startswith("SUCCEEDED ·")
                 and receipt.sender_id == entry["origin"].get("coordinator", "supervisor")):
-            candidates.setdefault(receipt.task_id, entry["message"]["content"][:1600] + "\n" + receipt.content[:600])
+            original = entry.get("original_goal", entry["message"]["content"])
+            answers = "\n".join(item["answer"] for item in entry.get("clarification_answers", ()))
+            description = "\n".join((original[:1600], answers[:600], receipt.content[:600]))
+            candidates.setdefault(receipt.task_id, description)
+    if pending and _answers_pending_question(goal, pending):
+        question = pending["clarification"]
+        choosing_delivery = question in (_DELIVERY_QUESTION, _DELIVERY_QUESTION_ZH)
+        selected = pending["origin"].get("previous_run_id")
+        if choosing_delivery:
+            selected = _match_delivery({"reference": goal, "latest": False}, list(candidates.items()))
+        return launch(run_id, actor, conversation_id, goal, message_id,
+                      clarification_parent=pending["origin"]["message_id"],
+                      continue_from=selected, include_prior_context=False,
+                      routing_question=question if choosing_delivery and not selected else None,
+                      **options)
     choice = _followup_intent(goal) if candidates else None
     if choice is None:
         return launch(run_id, actor, conversation_id, goal, message_id, **options)
     selected = _match_delivery(choice, list(candidates.items()))
     if not selected:
-        chinese = bool(re.search(r"[\u3400-\u9fff]", goal))
-        question = ("请在消息中写明你要续作的项目名或文件名，例如「给会议室预约系统加仪表盘」。" if chinese
-                    else "Which earlier delivery should I extend? Resend the task with its project or filename.")
+        question = _DELIVERY_QUESTION_ZH if re.search(r"[\u3400-\u9fff]", goal) else _DELIVERY_QUESTION
         return launch(run_id, actor, conversation_id, goal, message_id, routing_question=question, **options)
     return launch(run_id, actor, conversation_id, goal, message_id,
                   continue_from=selected, include_prior_context=False, **options)
 
 
 def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=False, continue_from=None, on_started=None, attachments=(),
-           routing_question=None, include_prior_context=True):
+           routing_question=None, include_prior_context=True, clarification_parent=None):
     messaging._require_cli_actor(actor)
     if not isinstance(message_id, str) or not re.fullmatch(r"[0-9a-f]{32}", message_id):
         raise ValueError("Message ID must be 32 lowercase hexadecimal characters")
@@ -263,6 +477,17 @@ def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=
                 recipient_ids=tuple(member for member in group.member_ids if member != actor),
                 content=goal, kind="task_request", task_id=run_id, id=message_id))
             entry = entries[message_id] = {"origin": origin, "message": to_record(message)}
+            if clarification_parent:
+                parent = entries.get(clarification_parent)
+                if (not parent or not parent.get("clarification") or parent.get("answered_by")
+                        or parent["origin"]["conversation_id"] != conversation_id
+                        or parent["message"]["sender_id"] != actor):
+                    raise ValueError("The pending question changed. Please resend your reply.")
+                original = parent.get("original_goal", parent["message"]["content"])
+                answers = [*parent.get("clarification_answers", ()),
+                           {"question": parent["clarification"], "answer": goal}]
+                entry.update(original_goal=original, clarification_answers=answers)
+                parent["answered_by"] = message_id
             if continuing:
                 # Only the group-wide transcript is eligible; targeted and private messages stay private.
                 public = [item for item in router.history(actor, conversation_id)
@@ -281,15 +506,32 @@ def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=
         return {"run_id": None, "status": "NEEDS_CLARIFICATION", "clarification": entry["clarification"]}
     if (runs.PROJECT_ROOT / "runs" / child_id).exists():
         return sync_receipt(origin)
+    if entry.get("clarification_answers"):
+        goal = entry["original_goal"] + "\n\nUser clarification replies (latest takes precedence):\n" + "\n".join(
+            f"Question: {item['question']}\nUser reply: {item['answer']}"
+            for item in entry["clarification_answers"]
+        )
     if routing_question:
         path, clarification = None, routing_question
     elif origin.get("previous_run_id"):
-        path, clarification = _task_for_goal(goal, roles, previous=_previous_delivery(origin),
-                                             context=entry["prior_context"], attachments=attachments)
+        previous, previous_dependencies = _previous_delivery(origin)
+        path, clarification = _task_for_goal(
+            goal, roles, previous=previous, context=entry["prior_context"],
+            attachments=attachments,
+            original_user_request=entry.get("original_goal", entry["message"]["content"]),
+            clarifications=entry.get("clarification_answers", ()),
+            previous_dependencies=previous_dependencies)
     elif attachments:
-        path, clarification = _task_for_goal(goal, roles, attachments=attachments)
+        path, clarification = _task_for_goal(
+            goal, roles, attachments=attachments,
+            original_user_request=entry.get("original_goal", entry["message"]["content"]),
+            clarifications=entry.get("clarification_answers", ()))
     else:
-        path, clarification = _task_for_goal(goal, roles) if roles else _task_for_goal(goal)
+        path, clarification = _task_for_goal(
+            goal, roles, original_user_request=entry.get("original_goal", entry["message"]["content"]),
+            clarifications=entry.get("clarification_answers", ())) if roles else _task_for_goal(
+                goal, original_user_request=entry.get("original_goal", entry["message"]["content"]),
+                clarifications=entry.get("clarification_answers", ()))
     if clarification:
         with messaging.edit_router(run_id) as (saved, router):
             current = saved["metadata"]["group_launches"][message_id]

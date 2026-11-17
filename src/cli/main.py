@@ -44,6 +44,9 @@ def main() -> int:
         workspace=args.run_root.resolve() / run_id,
         input_files=tuple(definition.inputs), output_files=definition.outputs,
         validator=definition.validator, id=run_id,
+        original_user_request=definition.original_user_request,
+        clarifications=definition.clarifications,
+        requirement_tracking=definition.requirement_tracking,
     )
     prepare_workspace(definition, task.workspace)
     result = run_demo(task, agent=agent)

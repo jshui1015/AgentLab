@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.application.workspace import workspace_view
+from src.application.workspace import pending_code, workspace_view
+from src.ui.gradio_app import _display_history, _group_history, _is_server_template, _present_run
 
 
 class WorkspaceViewTests(unittest.TestCase):
@@ -60,3 +61,65 @@ class WorkspaceViewTests(unittest.TestCase):
         self.saved = None
         self.assertEqual(workspace_view(self.run_id), ([], None, "", "Preparing the task."))
         self.assertEqual(workspace_view(""), ([], None, "", ""))
+
+    def test_snapshot_content_is_only_read_on_demand(self):
+        code = "assert True"
+        request = {"action_name": "run_python", "action": {"runtime_binding": json.dumps({
+            "workspace": str(self.work), "entry": "main.py",
+            "manifest": [{"path": "main.py", "sha256": hashlib.sha256(code.encode()).hexdigest()}],
+            "code_previews": {"main.py": {"content": code}},
+        })}}
+        with patch("src.application.workspace._read", side_effect=AssertionError):
+            self.assertEqual(pending_code(self.run_id, request, load_content=False), (["main.py"], "main.py", ""))
+        self.assertEqual(pending_code(self.run_id, request), (["main.py"], "main.py", code))
+
+
+class GradioPresentationTests(unittest.TestCase):
+    def test_template_is_not_treated_as_standalone_html(self):
+        self.assertTrue(_is_server_template("templates/index.html", "<p>Booking</p>"))
+        self.assertTrue(_is_server_template("index.html", "{% extends 'base.html' %}"))
+        self.assertFalse(_is_server_template("slides.html", "<html><h1>Slides</h1></html>"))
+
+    def test_new_group_task_does_not_reuse_the_previous_panel_or_emit_internal_receipts(self):
+        run = "a" * 32
+        group = {"id": "group", "conversation_id": "conversation"}
+        records = [
+            {"id": "first", "kind": "task_request", "sender_id": "human:user", "task_id": "group", "content": "First task"},
+            {"id": "first:QUEUED", "kind": "task_receipt", "sender_id": "lead", "task_id": run,
+             "content": "QUEUED · Task request saved."},
+            {"id": "first:SUCCEEDED", "kind": "task_receipt", "sender_id": "lead", "task_id": run,
+             "content": f"SUCCEEDED · Run {run}. Deliverables: app.py"},
+            {"id": "second", "kind": "task_request", "sender_id": "human:user", "task_id": "group", "content": "Second task"},
+            {"id": "second:NEEDS_CLARIFICATION", "kind": "task_receipt", "sender_id": "lead", "task_id": "new",
+             "content": "NEEDS_CLARIFICATION · What date range?"},
+        ]
+        with patch("src.ui.gradio_app.messaging.list_visible_messages", return_value=records):
+            history, active = _group_history(group)
+        self.assertEqual(active, "")
+        display = _display_history(history)
+        self.assertEqual([item["content"] for item in display],
+                         ["First task", "**Completed**\n\n- app.py", "Second task", "What date range?"])
+        self.assertNotIn("_run_id", display[1])
+        self.assertEqual(_present_run(history, run, "**Verified**")[1]["content"], "**Verified**")
+
+
+    def test_group_history_uses_each_run_status_when_receipts_are_stale(self):
+        first, second = "a" * 32, "b" * 32
+        group = {"id": "group", "conversation_id": "conversation"}
+        records = [
+            {"id": request, "kind": "task_request", "sender_id": "human:user",
+             "task_id": "group", "content": request}
+            if is_request else
+            {"id": request + ":WAITING_APPROVAL", "kind": "task_receipt", "sender_id": "lead",
+             "task_id": run, "content": "WAITING_APPROVAL · Review requested"}
+            for request, run in [("first", first), ("second", second)]
+            for is_request in (True, False)
+        ]
+        states = {first: {"status": "SUCCEEDED"}, second: {"status": "WAITING_APPROVAL"}}
+        with (patch("src.ui.gradio_app.messaging.list_visible_messages", return_value=records),
+              patch("src.ui.gradio_app.runs.get_run_status", side_effect=states.__getitem__),
+              patch("src.ui.gradio_app.delivered_files", return_value={"app.py": None})):
+            history, active = _group_history(group)
+        self.assertEqual(active, second)
+        self.assertEqual([item["content"] for item in _display_history(history)],
+                         ["first", "**Completed**\n\n- app.py", "second", "**Awaiting approval**"])

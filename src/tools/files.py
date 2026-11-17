@@ -8,7 +8,8 @@ from time import monotonic
 from src.orchestration.models import ToolResult
 
 
-DEFAULT_ALLOWED_EXTENSIONS = frozenset({".md", ".txt", ".py"})
+DEFAULT_ALLOWED_EXTENSIONS = frozenset({".md", ".txt", ".py", ".html", ".css", ".js"})
+FILE_NOT_FOUND_PREFIX = "File is not available in this workspace: "
 
 
 class FileTools:
@@ -73,6 +74,8 @@ class FileTools:
             self._check_extension(target)
             content = target.read_text(encoding="utf-8")
             return ToolResult(True, output=content, elapsed=monotonic() - started)
+        except FileNotFoundError:
+            return ToolResult(False, error=FILE_NOT_FOUND_PREFIX + path, elapsed=monotonic() - started)
         except (OSError, UnicodeError, ValueError) as exc:
             return ToolResult(False, error=str(exc), elapsed=monotonic() - started)
 

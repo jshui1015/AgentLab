@@ -1,5 +1,8 @@
 # SQLite检查点与恢复（安全边界版）
 
+> 文档核对：2026-11-17。推荐统一 run/resume 命令；旧 src.cli.graph 仍兼容。检查点还保存规划模式、团队、提供商、continuations、run_events 和 timing。禁止跨提供商静默恢复。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 新任务：`python -m src.cli.graph --task tasks/word_count.json`
 
 恢复：`python -m src.cli.graph --resume <输出的32位运行ID>`

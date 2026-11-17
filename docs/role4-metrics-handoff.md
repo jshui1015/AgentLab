@@ -1,6 +1,9 @@
 # 岗位4交接：跨恢复指标与真实Git审批复测
 
-本次2条路径均使用真实HKGAI、真实Graph/CLI/ToolExecutor及本地bare Git远端，未模拟模型回复，未写入外部GitHub。脚本：`python scripts/real_git_metrics_acceptance.py`。为避免覆盖历史测试仓库，脚本拒绝复用已存在的`runs/git-metrics-acceptance/{approve,reject}.git`；复跑前应审阅保留旧证据，再另选独立远端目录。任务配置：`tasks/git_metrics_approval.json`。模型使用本地AI_REVIEW_*配置，额度/token用量未采集。
+> 文档核对：2026-11-17。历史记录/阶段基线：保留原范围、测试数字与结论，不代表当前系统能力上限或最新验收。当前入口、动态团队、模型选择、安全与恢复规则以架构总览及对应专题为准。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
+本次2条路径均使用真实HKGAI、真实Graph/CLI/ToolExecutor及本地bare Git远端，未模拟模型回复，未写入外部GitHub。脚本：`python scripts/real_git_metrics_acceptance.py`。为避免覆盖历史测试仓库，脚本拒绝复用已存在的`runs/git-metrics-acceptance/{approve,reject}.git`；复跑前应审阅保留旧证据，再另选独立远端目录。任务配置：`tasks/git_metrics_approval.json`。该历史复测模型使用本地AI_REVIEW_*配置；当前新运行由 LLM_PROVIDER 选择提供商，额度/token用量未采集。
 
 ## 字段口径（application.runs.get_run_metrics）
 

@@ -1,5 +1,8 @@
 # 一次性、限范围权限申请
 
+> 文档核对：2026-11-17。权限申请只授权原身份、轮次、阶段和具体 URL 的一次操作，不修改长期 allowed_tools；禁止目标不能通过批准绕过。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 首版将任务中的 `fetch_url` 分成默认允许、可申请和禁止三类。复用现有 `WAITING_APPROVAL → approve/reject → resume`，无需新 CLI 命令或模型动作。一次批准只允许原 Agent 在原任务、子任务、执行轮次和阶段执行当前动作，不修改 AgentProfile 或 allowed_tools。
 
 ## 任务配置

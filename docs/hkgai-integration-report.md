@@ -1,5 +1,8 @@
 # HKGAI真实集成验证报告
 
+> 文档核对：2026-11-17。历史记录/阶段基线：保留原范围、测试数字与结论，不代表当前系统能力上限或最新验收。当前入口、动态团队、模型选择、安全与恢复规则以架构总览及对应专题为准。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 验证配置：教师网关 `https://api1.hkgai.net/v1/chat/completions`，模型 `t2_hkgai-v3_fp8_1m_e7`，使用本地.env。共37次真实HTTP请求，两批运行约32.88秒。API费用和token用量未统计。
 
 ## 结果

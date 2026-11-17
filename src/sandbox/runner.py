@@ -121,13 +121,16 @@ class DockerRunner:
             *output_mounts, *python_path, *guard_mount,
             "--workdir", "/workspace", self.image, *interpreter_args,
         ]
+        label = f"Running in Docker · {target.relative_to(files.workspace).as_posix()}"
+        activity_key = ("docker", name)
         try:
-            activity(f"Docker execution · python -B -X utf8 {target.relative_to(files.workspace).as_posix()!r}")
+            activity(label, key=activity_key, state="running", priority=40)
             result = subprocess.run(
                 command, capture_output=True, text=True, encoding="utf-8",
                 errors="replace", timeout=self.timeout, check=False,
             )
-            activity(f"Docker finished · Exit code {result.returncode} · {monotonic() - started:.2f} s")
+            activity(f"{label} · Exit code {result.returncode}", key=activity_key,
+                     state="succeeded" if result.returncode == 0 else "failed", elapsed=monotonic() - started)
             return ToolResult(
                 result.returncode == 0, output=result.stdout,
                 error=result.stderr if result.returncode == 0 else (
@@ -136,7 +139,7 @@ class DockerRunner:
                 elapsed=monotonic() - started,
             )
         except subprocess.TimeoutExpired:
-            activity(f"Docker timeout · {self.timeout} s")
+            activity(f"{label} · Timed out", key=activity_key, state="failed", elapsed=monotonic() - started)
             # Killing the Docker client alone does not stop its container.
             error = f"执行超过 {self.timeout} 秒"
             try:
@@ -151,4 +154,5 @@ class DockerRunner:
                 error += f"；容器清理失败（{name}）：{exc}"
             return ToolResult(False, error=error, elapsed=monotonic() - started)
         except OSError as exc:
+            activity(label, key=activity_key, state="failed", elapsed=monotonic() - started)
             return ToolResult(False, error=str(exc), elapsed=monotonic() - started)

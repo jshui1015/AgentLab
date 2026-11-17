@@ -35,14 +35,19 @@ class RunClock:
                          subtask_id=node.id if node else None, data=data or {}, seq=self.seq,
                          created_at=created_at or utc_now())
         self.events.append(to_record(event))
+        key = ("subtask", event.subtask_id)
+        label = f"{event.actor_id} · {event.subtask_id}"
         if event_type == "subtask.attempt.started":
-            activity(f"{event.actor_id} 开始子任务 {event.subtask_id}")
+            activity(label, key=key, state="running", priority=10)
         elif event_type == "subtask.attempt.finished":
-            activity(f"{event.actor_id} 完成子任务 {event.subtask_id} · {event.data['status']}")
+            states = {"SUCCEEDED": "succeeded", "FAILED": "failed", "CANCELLED": "cancelled"}
+            activity(label, key=key, state=states.get(event.data["status"], "notice"))
         elif event_type == "human.requested":
-            activity(f"子任务 {event.subtask_id} 等待人工处理")
+            request_type = event.data.get("request_type")
+            prompt = "Approval required" if request_type == "approval" else "Answer required"
+            activity(f"{prompt} · {label}", key=key, state="waiting")
         elif event_type == "revision.started":
-            activity(f"开始第 {event.data['revision_no']} 轮返工")
+            activity(f"Starting revision {event.data['revision_no']}")
 
     def requested(self, node, result):
         request_id = result.get("request_id")

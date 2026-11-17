@@ -29,7 +29,10 @@ def main():
         parser.error(str(exc))
     task = Task(definition.goal, PROJECT_ROOT / "runs" / uuid4().hex,
                 name=definition.name, input_files=tuple(definition.inputs),
-                output_files=definition.outputs, validator=definition.validator)
+                output_files=definition.outputs, validator=definition.validator,
+                original_user_request=definition.original_user_request,
+                clarifications=definition.clarifications,
+                requirement_tracking=definition.requirement_tracking)
     prepare_workspace(definition, task.workspace)
     result = Collaboration(*clients).run(task)
     print(f"协作模式：{args.agent}；任务状态：{result['status']}；耗时：{result['elapsed']:.2f}秒")

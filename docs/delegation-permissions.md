@@ -1,5 +1,8 @@
 # 委派授权策略
 
+> 文档核对：2026-11-17。身份可以自定义，但执行角色和委派能力受运行时配置限制；岗位 prompt 不能添加工具或扩大可委派范围。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 GraphScheduler在创建子任务前执行DelegationPolicy：发送Agent必须在allowed_tools中显式获得delegate_task；请求能力必须属于接收Agent；发送角色、请求能力、接收角色必须匹配授权三元组。模型不能修改授权。未声明的组合默认拒绝；同时要求接收Agent存在执行处理器且不是自己。
 
 默认规则：Coder → Researcher（researcher能力），Verifier → Researcher；Supervisor → Researcher/Coder/Verifier。Researcher不获委派权限，禁止通过向Coder委派扩大执行能力。可由可信运行时代码传入DelegationPolicy规则集；空集合表示全部拒绝。

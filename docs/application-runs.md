@@ -1,6 +1,9 @@
 # 公共运行应用接口
 
-`src.application.runs` 为 CLI 和后期 Gradio 提供同步、可直接调用的 Python 接口，不启动其他 Python 进程，不依赖 CLI 模块，也不输出终端文本。真实执行仍由 Docker 子进程完成。
+> 文档核对：2026-11-17。当前 start_run 接受 max_revisions=None 及关键字 on_started/max_workers/group_origin/scenario_roles；默认预算按任务配置处理。团队调用与普通调用共用运行和恢复接口。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
+`src.application.runs` 为 CLI 和 Gradio 提供同步、可直接调用的 Python 接口，不启动其他 Python 进程，不依赖 CLI 模块，也不输出终端文本。真实执行仍由 Docker 子进程完成。
 
 ```python
 from src.application.runs import (
@@ -17,7 +20,7 @@ metrics = get_run_metrics(run_id)
 
 ## 启动和恢复
 
-- `start_run(task_path, max_revisions=1)`：相对路径按项目根目录解析；复用原动态图规划、协商、执行、验收、返工和发布逻辑。预算只接受整数 0–3。调用真实 HKGAI，执行代码时使用 Docker。
+- `start_run(task_path, max_revisions=None, *, on_started=None, max_workers=None, group_origin=None, scenario_roles=None)`：相对路径按项目根目录解析；复用原动态图规划、协商、执行、验收、返工和发布逻辑。预算只接受整数 0–3。按 LLM_PROVIDER 调用真实模型，执行代码时使用 Docker。
 - `resume_run(run_id)`：读取原检查点的任务、计划和预算，不重新规划，跳过已完成节点。执行前检查 `phase=safe`；不安全现场抛出 `RecoveryRequired`，不覆盖旧报告、不自动重复执行。
 - 返回原图结果字典，并增加 `run_id`、`workspace`。结果可 JSON 序列化。
 - 配置、路径、预算、锁冲突等准备错误抛出 `ValueError` / `OSError`；执行中的常规错误沿用原入口的 `status="FAILED"` 和错误记录。中断向调用方传播，保留最后检查点。

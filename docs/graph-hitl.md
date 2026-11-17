@@ -1,5 +1,8 @@
 # Graph 工具与人工审批主链路
 
+> 文档核对：2026-11-17。Coder、局部验收与最终 Verifier 共用受控 Python 执行；默认 risk 审查触发审批，显式 all 要求每次执行审批。人工等待不结束当前 attempt。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 动态 Graph 的 Coder 已通过岗位 2 `ToolExecutor` 执行工具。扩展动作包括 `update_file`、`delete_file`、`web_search`、`fetch_url`、`git_commit`、`git_push`。所有参数仍为字符串，动作解析器拒绝额外字段，模型不能自行提供审批 ID、身份或执行轮次。
 
 ## 运行与审批

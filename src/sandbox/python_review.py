@@ -17,10 +17,18 @@ _ATTRIBUTES = {
     "loadTestsFromNames", "methodcaller", "mock", "patch", "sys",
 }
 _RESTRICTED_MEMBERS = {
+    "decimal": {"Decimal", "InvalidOperation", "ROUND_CEILING", "ROUND_DOWN", "ROUND_FLOOR",
+                "ROUND_HALF_DOWN", "ROUND_HALF_EVEN", "ROUND_HALF_UP", "ROUND_UP", "ROUND_05UP"},
+    "html": {"escape", "unescape"},
+    "re": {"compile", "escape", "findall", "finditer", "fullmatch", "match", "search", "split", "sub", "subn",
+           "ASCII", "DOTALL", "IGNORECASE", "MULTILINE", "VERBOSE", "I", "M", "S", "X", "error"},
     "argparse": {"ArgumentParser", "ArgumentTypeError", "Namespace"},
     "datetime": {"date", "datetime", "time", "timedelta", "timezone"},
     "json": {"dump", "dumps", "load", "loads", "JSONDecodeError"},
+    "csv": {"reader", "writer", "DictReader", "DictWriter", "Error"},
     "inspect": {"signature"},
+    "io": {"StringIO", "BytesIO"},
+    "contextlib": {"redirect_stdout", "redirect_stderr"},
     "time": {"monotonic", "perf_counter", "process_time", "time"},
     "typing": {"Any", "Callable", "Dict", "Iterable", "Iterator", "List", "Literal",
                "Optional", "Sequence", "Set", "Tuple", "TypeAlias", "TypeVar", "Union"},
@@ -141,6 +149,34 @@ def _scoped_cli_uses(tree, parents, scripts):
         uses.add(member)
         uses.add(member.value)
 
+    if no_rebinding("sys", None):
+        for statement in tree.body:
+            if not isinstance(statement, ast.If):
+                continue
+            guard = statement.test
+            if not (isinstance(guard, ast.Compare) and isinstance(guard.left, ast.Name)
+                    and guard.left.id == "__name__" and len(guard.ops) == 1
+                    and isinstance(guard.ops[0], ast.Eq) and literal(guard.comparators[0], {str})
+                    and guard.comparators[0].value == "__main__"):
+                continue
+            for entry in statement.body:
+                if not isinstance(entry, ast.Expr) or not isinstance(entry.value, ast.Call):
+                    continue
+                exit_call = entry.value
+                if (not module_member(exit_call.func, "sys", "exit")
+                        or len(exit_call.args) != 1 or exit_call.keywords):
+                    continue
+                main_call = exit_call.args[0]
+                if (not isinstance(main_call, ast.Call) or not isinstance(main_call.func, ast.Name)
+                        or main_call.func.id != "main" or len(main_call.args) != 1 or main_call.keywords):
+                    continue
+                argv = main_call.args[0]
+                if (isinstance(argv, ast.Subscript) and module_member(argv.value, "sys", "argv")
+                        and isinstance(argv.slice, ast.Slice) and literal(argv.slice.lower, {int})
+                        and argv.slice.lower.value == 1 and argv.slice.upper is None and argv.slice.step is None):
+                    mark(argv.value)
+                    mark(exit_call.func)
+
     bindings = {}
     for scope in (node for node in nodes if isinstance(node, ast.With)):
         for item in scope.items:
@@ -224,12 +260,15 @@ def _scoped_cli_uses(tree, parents, scripts):
 
 
 _CLI_MEMBERS = {
-    "os": {"path", "replace", "rename", "remove", "unlink", "mkdir", "makedirs", "rmdir", "fspath"},
+    "os": {"path", "replace", "rename", "remove", "unlink", "mkdir", "makedirs", "rmdir", "fspath", "fdopen", "fsync", "close"},
     "sys": {"executable", "argv", "exit", "stdout", "stderr"},
     "subprocess": {"run", "CalledProcessError", "TimeoutExpired"},
-    "tempfile": {"TemporaryDirectory", "NamedTemporaryFile"},
+    "tempfile": {"TemporaryDirectory", "NamedTemporaryFile", "mkstemp"},
     "pathlib": {"Path", "PurePath"},
     "uuid": {"uuid4", "UUID"},
+    "threading": {"Lock", "RLock"},
+    "http.server": {"BaseHTTPRequestHandler", "HTTPServer", "ThreadingHTTPServer"},
+    "urllib.parse": {"parse_qs", "parse_qsl", "urlparse", "urlsplit"},
 }
 
 
@@ -271,6 +310,11 @@ def review_reasons(snapshot, *, proposed_source=None, guarded_cli=False):
         parents = {child: parent for parent in ast.walk(tree)
                    for child in ast.iter_child_nodes(parent)}
         safe_modules = dict(_scoped_cli_uses(tree, parents, scripts))
+        # Ignore only a bare, unused standard-library import. A reference to
+        # the imported module, including dynamic loading, is reviewed normally.
+        if (not any(isinstance(node, ast.Name) and node.id == "importlib" for node in parents)
+                and not any(script == "importlib.py" or script.startswith("importlib/") for script in scripts)):
+            safe_modules["importlib.util"] = set()
         scoped_uses = set().union(*safe_modules.values())
         subprocess_call = next((
             node for node in ast.walk(tree)
