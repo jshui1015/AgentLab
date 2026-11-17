@@ -1,10 +1,10 @@
 # Midterm Test Results
 
-> **归档说明（2026-11-18）：** 本文保留阶段交付时的原始范围和结果，不再随当前代码更新。现行说明见 [文档索引](../README.md)。
+> **Result scope (reviewed 2026-11-18):** This report preserves reference midterm runs and failures; it does not claim that all tasks were rerun on the current checkout. See the [documentation index](README.md).
 
 ## Scope
 
-The [course midterm package](../../Mid_Test/README.md) defines three teams and two tasks per team. This report selects one successful same-group pair per scenario from the saved AgentLab runs. Each pair used the original course role setup and entered tasks as natural-language group messages. The results reflect saved execution records from real DeepSeek runs. The selected software Task 1 message starts partway through the original prompt but retains the core booking request. Other runs were checked separately when diagnosing later failures.
+The [course midterm package](../Mid_Test/README.md) defines three teams and two tasks per team. This report selects one successful same-group pair per scenario from the saved AgentLab runs. Each pair used the original course role setup and entered tasks as natural-language group messages. The results reflect saved execution records from real DeepSeek runs. The selected software Task 1 message starts partway through the original prompt but retains the core booking request. Other runs were checked separately when diagnosing later failures.
 
 ## Results by task
 
@@ -45,3 +45,11 @@ The reference runs and the targeted regression checks demonstrate specific paths
 | Fund | `ef26d624fa8e473ca4dd7739ece546f9` | `50576913d3d34594a1037c2698aa54cb` | `3324f9b15682423289754c0c75b658c7` |
 
 From the repository root, run `python -m src.cli.app status --run-id RUN_ID` for node results and `python -m src.cli.app metrics --run-id RUN_ID` for timings. Each local run directory contains the machine-readable `graph.json` and its deliverables. These local records need to be present to reproduce the report's lookups.
+
+## Shareable evidence / 可分享证据
+
+The six reference runs are summarized in [redacted JSON evidence](../docs/evidence/midterm-reference-runs.json): statuses, timing, nodes, Python test summaries and SHA-256 digests of deliverables. It contains no user messages, model replies, approval parameters, raw Graph report or file content. Ignored `runs/` remains local; the digest summary is not a resumable checkpoint or a fresh six-task rerun.
+
+## Archived published deliverables
+
+All 20 published files from the six reference runs are saved under their run IDs in the [deliverable archive](../docs/evidence/midterm-deliverables/README.md). Paths and SHA-256 checksums are in the [redacted manifest](../docs/evidence/midterm-reference-runs.json). These selected outputs are not raw conversations, resumable checkpoints or fresh verification of generated code and factual claims.

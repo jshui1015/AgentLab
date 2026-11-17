@@ -19,6 +19,5 @@
 - [Mock Agent 第一条执行链](mock-agent.md)
 - [统一 CLI 的 HKGAI 验证记录](hkgai-cli-validation.md)
 - [HKGAI 集成验证报告](hkgai-integration-report.md)
-- [课程期中测试结果](midterm-test-results.md)
 
 归档文件中的命令、测试数量、提供商选择、运行 ID 和限制均保留当时语境。若归档与当前专题冲突，以当前代码和 `docs/` 根目录专题为准。

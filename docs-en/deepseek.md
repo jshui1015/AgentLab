@@ -26,4 +26,4 @@ python -m src.ui.gradio_app
 
 HTTP errors expose only sanitized statuses and explanations. Keys must not enter documentation, checkpoints or logs. Do not paste them into chat, command arguments or evidence.
 
-**Validation boundary:** provider switching has controlled-response regression coverage. Archived real DeepSeek group-task, Docker and independent-verification runs are documented in the [midterm report](archive/midterm-test-results.md); they are not a new complete rerun on this checkout. Use a model ID available to your account; client defaults are not guaranteed for every account.
+**Validation boundary:** provider switching has controlled-response regression coverage. Real DeepSeek group-task, Docker and independent-verification runs are documented in the [midterm report](midterm-test-results.md); they are not a new complete rerun on this checkout. Use a model ID available to your account; client defaults are not guaranteed for every account.

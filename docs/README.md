@@ -40,7 +40,10 @@
 - [SQLite 检查点与恢复](checkpoints.md)
 - [运行事件与跨恢复指标](run-events-metrics.md)
 
-## 证据与历史材料
+## 中期评测、证据与历史材料
+
+- [中期测试结果](midterm-test-results.md)：六条真实 DeepSeek 参考运行的结果、[已发布成果文件](evidence/midterm-deliverables/README.md)、限制与失败现场；不是当前版本的完整复测。
+
 
 - `evidence/`：不可改写的运行证据和可控测试记录；每份证据只证明其记录的提供商、提交状态和场景。
 - `examples/`：配置示例，不是运行证据。

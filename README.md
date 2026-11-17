@@ -51,7 +51,7 @@ Install the optional browser interface with `python -m pip install -r requiremen
 [English documentation](docs-en/README.md) · [中文文档](docs/README.md) · [Architecture](docs/architecture.md) · [Custom teams](docs/custom-teams.md) · [Providers](docs/llm-providers.md). The documentation reflects the current checkout.
 
 - [UI and CLI User Guide](docs/ui-cli-user-guide.md) covers setup, role import, group tasks, approvals, and access to deliverables.
-- [Archived Midterm Test Results](docs/archive/midterm-test-results.md) records the run IDs, timings, verified deliverables, and later failures from that evaluation round.
+- [Midterm Test Results](docs/midterm-test-results.md) records the run IDs, timings, verified deliverables, and later failures from that evaluation round.
 
 ### Midterm results
 

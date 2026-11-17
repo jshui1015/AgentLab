@@ -1,10 +1,10 @@
 # Midterm Test Results
 
-> **归档说明（2026-11-18）：** 本文保留阶段交付时的原始范围和结果，不再随当前代码更新。现行说明见 [文档索引](../README.md)。
+> **结果说明（2026-11-18）：** 本报告保留中期参考运行的原始结果与失败记录，不代表当前工作区已完成全套复测。入口见 [文档索引](README.md)。
 
 ## Scope
 
-The [course midterm package](../../Mid_Test/README.md) defines three teams and two tasks per team. This report selects one successful same-group pair per scenario from the saved AgentLab runs. Each pair used the original course role setup and entered tasks as natural-language group messages. The results reflect saved execution records from real DeepSeek runs. The selected software Task 1 message starts partway through the original prompt but retains the core booking request. Other runs were checked separately when diagnosing later failures.
+The [course midterm package](../Mid_Test/README.md) defines three teams and two tasks per team. This report selects one successful same-group pair per scenario from the saved AgentLab runs. Each pair used the original course role setup and entered tasks as natural-language group messages. The results reflect saved execution records from real DeepSeek runs. The selected software Task 1 message starts partway through the original prompt but retains the core booking request. Other runs were checked separately when diagnosing later failures.
 
 ## Results by task
 
@@ -45,3 +45,11 @@ The reference runs and the targeted regression checks demonstrate specific paths
 | Fund | `ef26d624fa8e473ca4dd7739ece546f9` | `50576913d3d34594a1037c2698aa54cb` | `3324f9b15682423289754c0c75b658c7` |
 
 From the repository root, run `python -m src.cli.app status --run-id RUN_ID` for node results and `python -m src.cli.app metrics --run-id RUN_ID` for timings. Each local run directory contains the machine-readable `graph.json` and its deliverables. These local records need to be present to reproduce the report's lookups.
+
+## Shareable evidence / 可分享证据
+
+六条参考运行的状态、计时、节点结果、独立 Python 测试摘要与交付文件 SHA-256 已整理为 [脱敏 JSON 证据](evidence/midterm-reference-runs.json)。该文件不含用户消息、模型回复、审批参数、原始 Graph 报告或交付文件内容。原始 `runs/` 目录被 Git 忽略；摘要可供对照，不能代替原始检查点做恢复，也不构成当前版本全量复测。
+
+## 已发布成果文件备案
+
+六条参考运行的 20 个已发布成果文件已按运行 ID 保存于 [成果文件目录](evidence/midterm-deliverables/README.md)，路径和 SHA-256 见[脱敏证据清单](evidence/midterm-reference-runs.json)。这是选定成功运行的交付物副本，不含原始对话、工具日志或可恢复检查点；生成代码和事实结论仍需独立审查。

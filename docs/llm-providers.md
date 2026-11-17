@@ -22,4 +22,4 @@ LLM_API_KEY=<本地填写新密钥>
 
 验证：`python -m unittest tests.test_provider_switch tests.test_hkgai tests.test_graph_performance tests.test_structured_planning tests.test_negotiation -q`
 
-当前仓库已保存多组真实 DeepSeek 群聊任务与 Docker 验收结果，历史样例见 `archive/midterm-test-results.md`；该报告也明确记录了余额不足等失败现场。它不等于当前提交已重新跑完全部场景。HKGAI 的历史证据位于 `evidence/` 和 `archive/`。模拟响应回归不能冒充真实 API 验收。
+当前仓库已保存多组真实 DeepSeek 群聊任务与 Docker 验收结果，历史样例见 `midterm-test-results.md`；该报告也明确记录了余额不足等失败现场。它不等于当前提交已重新跑完全部场景。HKGAI 的历史证据位于 `evidence/` 和 `archive/`。模拟响应回归不能冒充真实 API 验收。

@@ -1,0 +1,479 @@
+{
+  "schema": "agentlab.midterm.reference-evidence.v1",
+  "scope": "Six selected successful DeepSeek reference runs, not all attempts and not a fresh rerun on the current checkout. Data derived from local graph.json and published output files.",
+  "provenance": {
+    "source": "ignored local runs/<run_id>/graph.json and published deliverables",
+    "source_commit": "not recorded in these graph reports; do not infer from current HEAD",
+    "raw_checkpoints_committed": false,
+    "raw_model_messages_committed": false,
+    "published_file_contents_committed": false,
+    "redaction": "No task prompts, conversations, tool arguments, model responses, approval payloads, source excerpts or file contents are included. Only operational metadata and SHA-256 digests."
+  },
+  "runs": [
+    {
+      "scenario": "software",
+      "task_number": 1,
+      "group_id": "cc785282d40640788b2fc583d1fec711",
+      "run_id": "27027b43197042a4992c800ca979f553",
+      "status": "SUCCEEDED",
+      "planning_mode": "model",
+      "revision_count": 0,
+      "timing": {
+        "started_at": "2026-11-17T13:28:52.775381+00:00",
+        "finished_at": "2026-11-17T13:30:18.810962+00:00",
+        "total_elapsed_seconds": 86.035581,
+        "active_elapsed_seconds": 69.75274369999534,
+        "human_wait_elapsed_seconds": 16.212332
+      },
+      "nodes": [
+        {
+          "id": "dev-app",
+          "assigned_agent_id": "dev",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": []
+        },
+        {
+          "id": "dev-ui",
+          "assigned_agent_id": "dev",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "dev-app"
+          ]
+        },
+        {
+          "id": "release-docs",
+          "assigned_agent_id": "release",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "dev-app",
+            "dev-ui"
+          ]
+        },
+        {
+          "id": "qa-verify",
+          "assigned_agent_id": "qa",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "dev-app",
+            "dev-ui",
+            "release-docs"
+          ]
+        }
+      ],
+      "python_verification": [
+        {
+          "node_id": "qa-verify",
+          "action": "run_python",
+          "success": true,
+          "reported_unittest_count": 11,
+          "reports_ok": true
+        }
+      ],
+      "deliverables": [
+        {
+          "path": "app.py",
+          "bytes": 8947,
+          "sha256": "6fd934c1b600d6de8d7259db4dc3f1fb756366bdde5a615c6227165a508d153f"
+        },
+        {
+          "path": "templates/index.html",
+          "bytes": 11613,
+          "sha256": "ef170d180540850a2386cf566b9bce5243db3c1d7f93bc3f1cd2b474036743b1"
+        },
+        {
+          "path": "requirements.txt",
+          "bytes": 11,
+          "sha256": "d2eaa345eec408e0cc882f7f0973af5d04cf3b6da531e3e50d6579e82e0d2c6a"
+        },
+        {
+          "path": "README.md",
+          "bytes": 4112,
+          "sha256": "c8408d0fcf1d42c3735f5b018f8e5215e74d5a0f3f3d0a0bb6483f08248c4b73"
+        }
+      ],
+      "original_graph_json": {
+        "bytes": 159255,
+        "sha256": "8234201b48f63742f719ba0fb52272a77d0221c0a23e1cf7c8b6ac3ba451fc8a"
+      }
+    },
+    {
+      "scenario": "software",
+      "task_number": 2,
+      "group_id": "cc785282d40640788b2fc583d1fec711",
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "status": "SUCCEEDED",
+      "planning_mode": "model",
+      "revision_count": 0,
+      "timing": {
+        "started_at": "2026-11-17T13:31:13.823468+00:00",
+        "finished_at": "2026-11-17T13:32:58.926161+00:00",
+        "total_elapsed_seconds": 105.102693,
+        "active_elapsed_seconds": 100.53370490000816,
+        "human_wait_elapsed_seconds": 4.533529
+      },
+      "nodes": [
+        {
+          "id": "dev-implement",
+          "assigned_agent_id": "dev",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": []
+        },
+        {
+          "id": "release-docs",
+          "assigned_agent_id": "release",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "dev-implement"
+          ]
+        },
+        {
+          "id": "qa-verify",
+          "assigned_agent_id": "qa",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "dev-implement",
+            "release-docs"
+          ]
+        }
+      ],
+      "python_verification": [
+        {
+          "node_id": "qa-verify",
+          "action": "run_python",
+          "success": true,
+          "reported_unittest_count": 11,
+          "reports_ok": true
+        }
+      ],
+      "deliverables": [
+        {
+          "path": "app.py",
+          "bytes": 16684,
+          "sha256": "9cabb7888ece5b655580aa7320e1af0712a5cc5fa4a3e157d719d2b127686727"
+        },
+        {
+          "path": "templates/index.html",
+          "bytes": 11698,
+          "sha256": "29b68b954ebbb15b1956b4d42560a7a419abed6f9ff31c7f25ad9a4505c9ed8d"
+        },
+        {
+          "path": "templates/dashboard.html",
+          "bytes": 5239,
+          "sha256": "96fd775536cdac52577dbe7d9bb14a50a34258291d0bf275315fea0667dceb95"
+        },
+        {
+          "path": "static/dashboard.css",
+          "bytes": 2709,
+          "sha256": "c7faca52a14f5defcdfa419aff08c16abc2a31b4ab1ba0fe0adfdbb347ea4a67"
+        },
+        {
+          "path": "static/dashboard.js",
+          "bytes": 2607,
+          "sha256": "4ba1c6ca00fedc29eac30d53e5f57a071825ce79573c4e587d28d8e6e5e2af57"
+        },
+        {
+          "path": "requirements.txt",
+          "bytes": 11,
+          "sha256": "d2eaa345eec408e0cc882f7f0973af5d04cf3b6da531e3e50d6579e82e0d2c6a"
+        },
+        {
+          "path": "README.md",
+          "bytes": 6248,
+          "sha256": "2820b0fd90e40fe88b4ea91e39fac48fb2b66297d64ddcb62d858a63927511d8"
+        }
+      ],
+      "original_graph_json": {
+        "bytes": 318858,
+        "sha256": "50fc9ae46d70c3e5a7e05db679691efc6a17e24838a1ea0777a6a141d46652d0"
+      }
+    },
+    {
+      "scenario": "newsroom",
+      "task_number": 1,
+      "group_id": "de964a9a83db482b925b1bf9cb102808",
+      "run_id": "959589bb41c54a34a250dfbd90da0f66",
+      "status": "SUCCEEDED",
+      "planning_mode": "model",
+      "revision_count": 0,
+      "timing": {
+        "started_at": "2026-11-17T13:57:27.498660+00:00",
+        "finished_at": "2026-11-17T13:58:43.492532+00:00",
+        "total_elapsed_seconds": 75.993872,
+        "active_elapsed_seconds": 75.9938703999942,
+        "human_wait_elapsed_seconds": 0
+      },
+      "nodes": [
+        {
+          "id": "research",
+          "assigned_agent_id": "reporter",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": []
+        },
+        {
+          "id": "write",
+          "assigned_agent_id": "editor",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research"
+          ]
+        },
+        {
+          "id": "channels",
+          "assigned_agent_id": "editor",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "write"
+          ]
+        },
+        {
+          "id": "sources",
+          "assigned_agent_id": "reporter",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research",
+            "write"
+          ]
+        },
+        {
+          "id": "factcheck",
+          "assigned_agent_id": "fact_checker",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research",
+            "write",
+            "channels",
+            "sources"
+          ]
+        }
+      ],
+      "python_verification": [],
+      "deliverables": [
+        {
+          "path": "news_report.md",
+          "bytes": 6096,
+          "sha256": "2bc662b1bfab506bdf1cb40443402e58d49e57e00572d0dd5e65d13063f5e1d5"
+        },
+        {
+          "path": "channel_pack.txt",
+          "bytes": 6859,
+          "sha256": "ae66860e374a050c90a4029bbe20cb2a1787f46e458e404aeedc6b9950cfd246"
+        },
+        {
+          "path": "sources.md",
+          "bytes": 7931,
+          "sha256": "bdaa4c53f7a008966eb81dc7d0100c3566778a5f3cf608c8dc998d3556635f6d"
+        }
+      ],
+      "original_graph_json": {
+        "bytes": 161524,
+        "sha256": "64bbe0a69c0b8d10df99c84eb3feabb5122559a319b71d115afc6041a8bc1c17"
+      }
+    },
+    {
+      "scenario": "newsroom",
+      "task_number": 2,
+      "group_id": "de964a9a83db482b925b1bf9cb102808",
+      "run_id": "7d81fc0e56ad49edb24f3d132bf2143c",
+      "status": "SUCCEEDED",
+      "planning_mode": "model",
+      "revision_count": 0,
+      "timing": {
+        "started_at": "2026-11-17T14:02:06.184206+00:00",
+        "finished_at": "2026-11-17T14:03:13.448421+00:00",
+        "total_elapsed_seconds": 67.264215,
+        "active_elapsed_seconds": 67.26421150000533,
+        "human_wait_elapsed_seconds": 0
+      },
+      "nodes": [
+        {
+          "id": "research_evidence",
+          "assigned_agent_id": "reporter",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": []
+        },
+        {
+          "id": "write_article",
+          "assigned_agent_id": "editor",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research_evidence"
+          ]
+        },
+        {
+          "id": "fact_check",
+          "assigned_agent_id": "fact_checker",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research_evidence",
+            "write_article"
+          ]
+        }
+      ],
+      "python_verification": [],
+      "deliverables": [
+        {
+          "path": "ai_detector_fact_check.md",
+          "bytes": 11316,
+          "sha256": "ea03fb37039b4c38b58648d1e214480561e26607d05a6b489604f9379b05de80"
+        },
+        {
+          "path": "sources.md",
+          "bytes": 8124,
+          "sha256": "bd86e6ccc3bf789a0b8b2691d43485ccfffddc0cc889fbe546f7c281b884b300"
+        }
+      ],
+      "original_graph_json": {
+        "bytes": 135812,
+        "sha256": "c24a0b3791f1e864089085242dc2950835700b542bb906fdf16aa4e164d9f66a"
+      }
+    },
+    {
+      "scenario": "fund",
+      "task_number": 1,
+      "group_id": "ef26d624fa8e473ca4dd7739ece546f9",
+      "run_id": "50576913d3d34594a1037c2698aa54cb",
+      "status": "SUCCEEDED",
+      "planning_mode": "model",
+      "revision_count": 1,
+      "timing": {
+        "started_at": "2026-11-17T14:06:34.198827+00:00",
+        "finished_at": "2026-11-17T14:07:42.812882+00:00",
+        "total_elapsed_seconds": 68.614055,
+        "active_elapsed_seconds": 68.6140546999959,
+        "human_wait_elapsed_seconds": 0
+      },
+      "nodes": [
+        {
+          "id": "research_evidence",
+          "assigned_agent_id": "research",
+          "status": "SUCCEEDED",
+          "attempt_count": 2,
+          "dependencies": []
+        },
+        {
+          "id": "write_proposal",
+          "assigned_agent_id": "marketing",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research_evidence"
+          ]
+        },
+        {
+          "id": "risk_review",
+          "assigned_agent_id": "risk",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research_evidence",
+            "write_proposal"
+          ]
+        }
+      ],
+      "python_verification": [],
+      "deliverables": [
+        {
+          "path": "proposal.md",
+          "bytes": 8451,
+          "sha256": "f1610b41b008cfe218a64db98372f0f465bad549577522ce4ce56f9fb3d7b3c3"
+        }
+      ],
+      "original_graph_json": {
+        "bytes": 123659,
+        "sha256": "0fbbf996e928711d79c32e63ba9f4bd720a1f8e272c86faf1e504dc8980e97cf"
+      }
+    },
+    {
+      "scenario": "fund",
+      "task_number": 2,
+      "group_id": "ef26d624fa8e473ca4dd7739ece546f9",
+      "run_id": "3324f9b15682423289754c0c75b658c7",
+      "status": "SUCCEEDED",
+      "planning_mode": "model",
+      "revision_count": 0,
+      "timing": {
+        "started_at": "2026-11-17T14:11:11.688056+00:00",
+        "finished_at": "2026-11-17T14:14:50.523815+00:00",
+        "total_elapsed_seconds": 218.835759,
+        "active_elapsed_seconds": 218.83575899999414,
+        "human_wait_elapsed_seconds": 0
+      },
+      "nodes": [
+        {
+          "id": "research_evidence",
+          "assigned_agent_id": "research",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": []
+        },
+        {
+          "id": "build_deck",
+          "assigned_agent_id": "research",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research_evidence"
+          ]
+        },
+        {
+          "id": "client_materials",
+          "assigned_agent_id": "marketing",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "build_deck",
+            "research_evidence"
+          ]
+        },
+        {
+          "id": "risk_review",
+          "assigned_agent_id": "risk",
+          "status": "SUCCEEDED",
+          "attempt_count": 1,
+          "dependencies": [
+            "research_evidence",
+            "build_deck",
+            "client_materials"
+          ]
+        }
+      ],
+      "python_verification": [],
+      "deliverables": [
+        {
+          "path": "semiconductor_deck.html",
+          "bytes": 33236,
+          "sha256": "9d58f262e52cb0e6c24eca252dd95a1550b1d92d05e516cf00fd7cd1542dfb27"
+        },
+        {
+          "path": "sources.md",
+          "bytes": 10582,
+          "sha256": "659de2a785c8a2f2dc6a88864ef0a0f878165b49e10e4873b6e4cd659a2c85e7"
+        },
+        {
+          "path": "deck_summary.md",
+          "bytes": 10294,
+          "sha256": "2ed221f0981541de7b39e3e2034cac4dd4ecc453c5701549bc24f8e04e062982"
+        }
+      ],
+      "original_graph_json": {
+        "bytes": 352549,
+        "sha256": "862f4918cbf86e069136f7ec3dbed85c1c6a37af3d5f7adb26867d34646b7d8d"
+      }
+    }
+  ]
+}

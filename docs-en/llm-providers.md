@@ -22,4 +22,4 @@ New checkpoints record the provider. Resume rejects a mismatch and asks you to s
 
 Validation: `python -m unittest tests.test_provider_switch tests.test_hkgai tests.test_graph_performance tests.test_structured_planning tests.test_negotiation -q`.
 
-The repository contains real DeepSeek group-task and Docker verification records in the [archived midterm report](archive/midterm-test-results.md), including successes and HTTP 402 balance failures. They do not demonstrate a complete rerun on the present checkout. HKGAI has separate historical evidence. Never label scripted-response regressions as real API acceptance.
+The repository contains real DeepSeek group-task and Docker verification records in the [midterm report](midterm-test-results.md), including successes and HTTP 402 balance failures. They do not demonstrate a complete rerun on the present checkout. HKGAI has separate historical evidence. Never label scripted-response regressions as real API acceptance.

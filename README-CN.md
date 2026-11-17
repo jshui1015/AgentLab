@@ -39,7 +39,7 @@ python -m src.cli.app run --task tasks/fibonacci.json
 [文档索引](docs/README.md) · [English docs](docs-en/README.md) · [完整架构](docs/architecture.md) · [自定义群聊角色](docs/custom-teams.md) · [模型切换](docs/llm-providers.md)。文档反映当前工作区的实现。
 
 - [UI 与 CLI 使用指南](docs/ui-cli-user-guide.md)介绍环境启动、导入角色、群聊任务、审批和查看交付物。
-- [归档的中期测试结果](docs/archive/midterm-test-results.md)记录该轮评测的运行 ID、耗时、已验收交付物及后续复测失败。
+- [中期测试结果](docs/midterm-test-results.md)记录该轮评测的运行 ID、耗时、已验收交付物及后续复测失败。
 
 ### 中期测试成果
 

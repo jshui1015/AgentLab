@@ -38,7 +38,10 @@ Reviewed 2026-11-18. English counterparts of the current Chinese documentation a
 - [SQLite checkpoint recovery](checkpoints.md)
 - [Events and cross-resume metrics](run-events-metrics.md)
 
-## Historical material and evidence
+## Midterm results, historical material and evidence
+
+- [Midterm test results](midterm-test-results.md): six real DeepSeek reference runs, [published deliverables](../docs/evidence/midterm-deliverables/README.md), limitations and failures; not a full rerun on the current checkout.
+
 
 - [Archived handoffs, early implementation notes and midterm report](archive/README.md).
 - The original `docs/evidence/` JSON files are shared by both language editions and are not translated or rewritten. See [structured planning](../docs/evidence/structured-planning-real.json) and [short-plan performance](../docs/evidence/real-short-algorithm-performance.json).

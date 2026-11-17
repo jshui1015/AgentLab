@@ -17,6 +17,5 @@ Archived 2026-11-18. These English counterparts preserve original phase scope, t
 - [First Mock Agent execution chain](mock-agent.md)
 - [HKGAI CLI validation](hkgai-cli-validation.md)
 - [HKGAI integration report](hkgai-integration-report.md)
-- [Midterm results from real DeepSeek reference runs](midterm-test-results.md)
 
 Original evidence files remain in [`docs/evidence/`](../../docs/evidence/). Archived examples and environment assumptions belong to their historical version.
