@@ -92,32 +92,29 @@ Replace `GROUP_ID` and `CONVERSATION_ID` with the values printed by the creation
 
 ## Current architecture
 
+This is a condensed view of the [authoritative architecture description](docs-en/architecture.md); the [Chinese version](docs/architecture.md) documents the same layers and limits.
+
 ```mermaid
 flowchart TD
-    UI["Gradio or Python CLI"] --> App["Shared application layer"]
-    App --> Plan["Task specification and planning"]
-    Plan --> Graph["Graph scheduler"]
-    Plan --> Model["HKGAI / DeepSeek"]
-    Graph --> Agents["Researcher, Coder, Verifier"]
-    Agents --> Model
-    Agents --> Tools["ToolExecutor and runtime policy"]
-    Tools --> Sandbox["Scoped workspace and Docker"]
-    Tools --> Services["Web and Git tools"]
-    Tools --> HITL["Human requests and approvals"]
-    HITL --> App
-    Graph --> State["SQLite checkpoints, graph reports, and run events"]
-    HITL --> State
-    Graph --> Output["Verified deliverables"]
-    Output --> App
+    CLI[Unified CLI] --> APP[Shared application APIs]
+    UI[Gradio] --> APP
+    APP --> INTENT[Intent routing and input authorization]
+    APP --> GROUP[Team configuration and group-task bridge]
+    INTENT --> GRAPH[Task definition / plan validation / Graph scheduling]
+    GROUP --> GRAPH
+    GRAPH --> AGENT[Member-bound Supervisor / Researcher / Coder / Verifier]
+    AGENT --> MODEL[LLM_PROVIDER: DeepSeek or HKGAI]
+    AGENT --> EXEC[ToolExecutor / permissions / approval policy]
+    EXEC --> FILES[Files / Web / Git]
+    EXEC --> DOCKER[Isolated workspace / execution snapshot / Docker]
+    EXEC --> HITL[HumanApprovalService / approval.sqlite]
+    GRAPH --> CHECKPOINT[checkpoint.sqlite: state / continuations / events / timing]
+    GRAPH --> DELIVERY[Independent verification / rework / publishing / graph.json]
+    DELIVERY --> APP
+    GRAPH -. Retrieve before execution / record after review .-> MEMORY[Configurable memory backend]
 ```
 
-| Layer | Current responsibilities |
-| --- | --- |
-| Interaction and application | Gradio and CLI reuse task lifecycle, chat, human requests, metrics, and workspace services. Chat routes ordinary questions, live research, and executable tasks. |
-| Planning and orchestration | The Supervisor plans model-routed tasks. The scheduler manages dependencies, permissioned delegation, private and group messages, and bounded parallelism. |
-| Task roles | Researcher supplies analysis to dependent nodes when assigned. Coders implement and test declared artifacts. An independent Verifier checks the final result. |
-| Tool execution | ToolExecutor validates tool permissions and arguments. Python runs in Docker against a scoped snapshot. File, web, and Git actions use their own tool adapters. |
-| Persistence | Run checkpoints track graph state and events. Human request and execution records support approval and safe resume. Verified outputs are published to the run directory. |
+Personal chat, saved JSON tasks and custom-team group messages share the application/Graph path; ordinary answers and controlled research do not require a task Graph. A group chat can launch multiple linked child runs. Member identity is separate from execution role, and only independent, workspace-isolated nodes run in parallel. The memory adapter exists, but a completed memory backend and comparison study are not implied.
 
 ## Task workflow
 

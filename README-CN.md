@@ -49,34 +49,29 @@ python -m src.cli.app run --task tasks/fibonacci.json
 
 ## 当前架构
 
+以下是 [完整架构说明](docs/architecture.md) 的简图；[英文版](docs-en/architecture.md) 说明相同的分层和边界。
+
 ```mermaid
 flowchart TD
-    UI["Gradio / CLI"] --> APP["共享应用层"]
-    APP --> PLAN["任务定义与规划"]
-    PLAN --> HKGAI["HKGAI / DeepSeek"]
-    PLAN --> SCHED["任务图调度器"]
-    SCHED --> AGENTS["Researcher / Coder / Verifier"]
-    AGENTS --> HKGAI
-    AGENTS --> TOOLS["ToolExecutor 与运行时策略"]
-    TOOLS --> DOCKER["独立工作区与 Docker"]
-    TOOLS --> ADAPTERS["文件、Web 和 Git 工具"]
-    TOOLS --> HUMAN["人工澄清与审批"]
-    HUMAN --> APP
-    SCHED --> STATE["SQLite 检查点、事件与图报告"]
-    HUMAN --> STATE
-    SCHED --> OUT["已验收产物"]
-    OUT --> APP
+    CLI[统一 CLI] --> APP[application 公共业务接口]
+    UI[Gradio] --> APP
+    APP --> INTENT[意图解析与输入授权]
+    APP --> GROUP[团队配置与群聊任务桥接]
+    INTENT --> GRAPH[任务定义 / 规划校验 / Graph 调度]
+    GROUP --> GRAPH
+    GRAPH --> AGENT[按成员身份执行 Supervisor / Researcher / Coder / Verifier]
+    AGENT --> MODEL[LLM_PROVIDER: DeepSeek 或 HKGAI]
+    AGENT --> EXEC[ToolExecutor / 权限 / 审批策略]
+    EXEC --> FILES[文件 / Web / Git]
+    EXEC --> DOCKER[隔离工作区 / 执行快照 / Docker]
+    EXEC --> HITL[HumanApprovalService / approval.sqlite]
+    GRAPH --> CHECKPOINT[checkpoint.sqlite: 状态 / continuations / 事件 / 计时]
+    GRAPH --> DELIVERY[独立验收 / 返工 / 发布 / graph.json]
+    DELIVERY --> APP
+    GRAPH -. 执行前检索与验收后记录 .-> MEMORY[可配置的记忆后端]
 ```
 
-| 模块 | 职责 |
-| --- | --- |
-| `src/application/` | 聊天、任务生命周期、上传、审批和文件预览，供网页与 CLI 共用 |
-| `src/orchestration/` | 计划解析、依赖调度、消息路由、协商委派、检查点和事件 |
-| `src/tools/`、`src/sandbox/`、`src/hitl/` | 工具权限、隔离工作区、Docker 执行和人工请求持久化 |
-| `src/evaluation/` | 独立验收和产物检查 |
-| `src/ui/`、`src/cli/` | 网页与命令行入口 |
-
-Supervisor 负责模型规划。Researcher 按需比较方案或定义接口，Coder 实现并自测，Verifier 独立检查交付物。文件、Web、Git 和 Python 执行由工具层按权限处理。私聊和群聊的消息可见性由会话成员规则控制。
+普通聊天、已有 JSON 任务、自定义团队群聊共用应用层；群聊消息可启动多个关联的 Graph 子运行，普通问答或受控查证不必启动 Graph。成员身份与执行角色分离；仅互不依赖且工作区隔离的节点能并行。记忆适配层存在，不代表记忆后端或对照实验已完成。
 
 ## 任务执行流程
 
