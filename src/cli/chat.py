@@ -11,14 +11,14 @@ HELP = """Commands:
   /help                     Show help
   /history                  Show chat history
   /clear                    Clear chat history
-  /run tasks/example.json   Run a saved task with HKGAI and tools
+  /run tasks/example.json   Run a saved task with the configured model and tools
   /exit or /quit            Exit (or press Ctrl+D)
 Ask questions, search for current information, or request code and documents. You can reference project .txt and .md inputs.
 Use /run to run a saved task explicitly."""
 
 
 def add_chat_commands(subparsers):
-    chat = subparsers.add_parser("chat", help="Chat with HKGAI")
+    chat = subparsers.add_parser("chat", help="Chat with the configured model")
     chat.add_argument("--session-id", help="Resume a chat session")
     chat.set_defaults(handler=handle_chat)
 
@@ -45,7 +45,7 @@ def handle_chat(args):
     session.on_research_event = print_research_event
     print(f"Chat session ID: {session.session_id}")
     print(f"Resume chat: python -m src.cli.app chat --session-id {session.session_id}")
-    print("HKGAI is configured. Messages use the model API quota.")
+    print("Messages use the configured model API quota.")
     print(HELP)
     try:
         while True:

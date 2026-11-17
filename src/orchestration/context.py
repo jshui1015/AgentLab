@@ -14,8 +14,32 @@ def clipped(text, limit):
 
 
 def dependency_summary(body):
-    return {key: deepcopy(body[key]) if key not in {'feedback', 'error'} else clipped(body[key], 1000)
-            for key in ('success', 'status', 'feedback', 'error', 'verification', 'human_approvals', 'human_clarifications', 'web_evidence') if key in body}
+    summary = {
+        key: deepcopy(body[key]) if key not in {'feedback', 'error'} else clipped(body[key], 1000)
+        for key in ('success', 'status', 'feedback', 'error', 'verification',
+                    'human_approvals', 'human_clarifications', 'web_evidence')
+        if key in body
+    }
+    execution = body.get('execution')
+    events = execution.get('events', ()) if isinstance(execution, dict) else ()
+    test_results = []
+    for event in events:
+        if not isinstance(event, dict) or event.get('action') != 'run_python':
+            continue
+        result = event.get('result', {})
+        if not isinstance(result, dict):
+            continue
+        output = '\n'.join(text for text in (result.get('output'), result.get('error'))
+                           if isinstance(text, str) and text)
+        if output:
+            test_results.append({
+                'path': event.get('arguments', {}).get('path'),
+                'status': event.get('status'),
+                'summary': clipped('\n'.join(line for line in output.splitlines()[-12:] if line.strip()), 1600),
+            })
+    if test_results:
+        summary['test_results'] = test_results
+    return summary
 
 
 def relevant_messages(messages, node_id):
@@ -42,8 +66,11 @@ def model_history(history, last_turns=8):
         content = args['content']
         if len(content) < 1000:
             continue
-        action['arguments'] = {**args, 'content': '[已写入文件，正文已省略；sha256=' +
-                               hashlib.sha256(content.encode()).hexdigest() + '；需要时读取当前文件]'}
+        action['arguments'] = {
+            'path': args.get('path'),
+            'content_omitted': True,
+            'content_sha256': hashlib.sha256(content.encode()).hexdigest(),
+        }
         message['content'] = json.dumps(action, ensure_ascii=False)
     # Older large observations are compacted only if the raw result was a tool
     # output. Human answers and decision reasons remain verbatim.

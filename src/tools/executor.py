@@ -86,6 +86,13 @@ class ToolExecutor:
             _ACTION_ARGUMENTS if allowed_tools is None else allowed_tools
         )
 
+    def python_writable_outputs(self, entry):
+        from src.sandbox.execution_snapshot import is_python_read_only_output, is_test_entry
+
+        if is_test_entry(entry):
+            return ()
+        return tuple(path for path in self.writable_outputs if not is_python_read_only_output(path))
+
     def request_approval(
         self,
         context: ExecutionContext,
@@ -202,7 +209,7 @@ class ToolExecutor:
             return self._failed(str(exc))
         if requires_approval:
             if approval_id is None:
-                if action.name == "run_python" and permission is None and not self.writable_outputs:
+                if action.name == "run_python" and permission is None and not self.python_writable_outputs(normalized["path"]):
                     prior = self.human.store.find_successful_approved_execution(
                         context.task_id, context.subtask_id, context.agent_id, context.attempt,
                         action_digest(approval_action),
@@ -279,6 +286,8 @@ class ToolExecutor:
                 approval_action.arguments.get("runtime_binding"),
             )
 
+        activity_key = ("tool", execution["id"])
+        label = None
         try:
             if requires_approval or draft_update:
                 permission = self._check_permission(context, action, normalized)
@@ -290,14 +299,23 @@ class ToolExecutor:
             if action.name == "run_python":
                 self._approved_python_binding=approval_action.arguments["runtime_binding"]
             self._approved_permission = permission
-            label = f"{context.agent_id} · {action.name}"
+            description = {
+                "read_file": "Reading file", "write_file": "Writing file",
+                "update_file": "Updating file", "delete_file": "Deleting file",
+                "run_python": "Running Python", "web_search": "Searching the web",
+                "fetch_url": "Retrieving a source", "git_commit": "Creating a Git commit",
+                "git_push": "Pushing Git changes",
+            }.get(action.name, action.name)
+            label = f"{context.agent_id} · {description}"
             if action.name in {"read_file", "write_file", "update_file", "delete_file", "run_python"}:
-                label += f" · {normalized['path']!r}"
-            activity(f"Started · {label}")
+                label += f" · {normalized['path']}"
+            activity(label, key=activity_key, state="running", priority=30)
             result = self._dispatch(action, normalized)
-            activity(f"{'Succeeded' if result.success else 'Failed'} · {label} · {result.elapsed:.2f} s")
         except (OSError, TypeError, ValueError) as exc:
             result = ToolResult(False, error=str(exc))
+        if label is not None:
+            activity(label, key=activity_key, state="succeeded" if result.success else "failed",
+                     elapsed=result.elapsed)
 
         if result.error == "执行快照在登记后变化，需要重新审批":
             self.human.finish_execution(execution["id"], "FAILED", result)
@@ -373,7 +391,10 @@ class ToolExecutor:
             return self.files.delete_file(arguments["path"])
         if action.name == "run_python":
             from src.sandbox.execution_snapshot import ExecutionSnapshot
-            snapshot=ExecutionSnapshot(self.workspace, arguments["path"], self.runner, self.writable_outputs, context=self._execution_context, phase=self.execution_phase)
+            snapshot = ExecutionSnapshot(
+                self.workspace, arguments["path"], self.runner, self.python_writable_outputs(arguments["path"]),
+                context=self._execution_context, phase=self.execution_phase,
+            )
             try:
                 expected=json.loads(self._approved_python_binding)
                 if snapshot.binding!=expected:
@@ -385,11 +406,15 @@ class ToolExecutor:
             query = arguments["query"]
             if re.search(r"\bsite:hkust\.edu\.hk\b", query, re.I):
                 return self.web.search_hkust_news(query, arguments["limit"])
+            if isinstance(self.web, WebTools):
+                return self.web.search_relevant(query, arguments["limit"])
             return self.web.search(query, arguments["limit"])
         if action.name == "fetch_url":
             if self._approved_permission is not None:
                 return self.web.fetch_url(self._approved_permission["target"], arguments["max_chars"],
                                           approved_url=self._approved_permission["target"])
+            if isinstance(self.web, WebTools):
+                return self.web.fetch_for_research(arguments["url"], arguments["max_chars"])
             return self.web.fetch_url(arguments["url"], arguments["max_chars"])
         if action.name == "git_commit":
             return self.git.commit(arguments["message"], arguments["paths"])
@@ -483,4 +508,5 @@ class ToolExecutor:
             output=record.get("output", ""),
             error=record.get("error", ""),
             elapsed=float(record.get("elapsed", 0.0)),
+            discovered_links=tuple(record.get("discovered_links", ())),
         )

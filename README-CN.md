@@ -1,7 +1,8 @@
 # AgentLab 中文说明
 
-AgentLab 是 NLP 课程的多智能体协作系统。HKGAI 负责生成计划和工具动作，Python 运行时负责调度和校验，Docker 隔离执行生成的代码。
-可以通过 Gradio 网页或 CLI 使用同一套任务流程。
+AgentLab 是 NLP 课程的多智能体协作系统，**当前模型提供商为 DeepSeek**。Python 运行时负责调度和校验，Docker 隔离执行生成的代码；Gradio 网页和 CLI 共用同一套应用接口。
+
+**群聊角色由用户自定义，不固定为四个 Agent。** 用户可配置成员身份、岗位名称、职责提示词和允许的工具，再复用现有 Graph 完成规划、执行与独立验收。HKGAI 仍作为可切换提供商保留。
 
 ## 环境与启动
 
@@ -14,7 +15,16 @@ docker pull python:3.13-slim
 python -m pip install -r requirements.txt
 ```
 
-仅使用 CLI 时，核心功能使用 Python 标准库，可以省略 pip 安装。运行生成的 Python 代码需要 Docker。复制 `.env.example` 为 `.env`，填写课程分配的 `AI_REVIEW_API_KEY`，并核对 `AI_REVIEW_BASE_URL` 和 `AI_REVIEW_MODEL`。密钥保存在本地环境中。
+仅使用 CLI 时，核心功能使用 Python 标准库，可以省略 pip 安装。运行生成的 Python 代码需要 Docker。复制 `.env.example` 为 `.env`，按当前 DeepSeek 配置填写：
+
+```dotenv
+LLM_PROVIDER=deepseek
+LLM_BASE_URL=https://api.deepseek.com
+LLM_MODEL=<账户可用的模型ID>
+LLM_API_KEY=<本地填写DeepSeek密钥>
+```
+
+原有 `AI_REVIEW_*` 可以同时保留。切回 HKGAI 时，将 `LLM_PROVIDER` 改为 `hkgai` 并重启 Gradio；聊天、规划、开发和独立 QA 统一使用选中的提供商。尚未完成的任务应使用原提供商恢复。密钥仅保存在本地，禁止提交到仓库。详见 [模型切换](docs/llm-providers.md)。
 
 ```powershell
 python -m src.ui.gradio_app
@@ -22,7 +32,20 @@ python -m src.cli.app chat
 python -m src.cli.app run --task tasks/fibonacci.json
 ```
 
-第一条启动网页，浏览器打开终端打印的地址，默认端口为 7860。第二条进入终端聊天，第三条直接运行已有任务配置。真实 HKGAI 调用消耗 API 额度。可用 `python -m src.cli.main --agent json-mock` 进行不调用模型 API 的演示。
+第一条启动网页，浏览器打开终端打印的地址，默认端口为 7860。第二条进入终端聊天，第三条直接运行已有任务配置。真实模型调用消耗 API 额度。可用 `python -m src.cli.main --agent json-mock` 进行不调用模型 API 的演示。
+
+## 文档与版本边界
+
+[文档索引](docs/README.md) · [完整架构](docs/architecture.md) · [自定义群聊角色](docs/custom-teams.md) · [模型切换](docs/llm-providers.md)。文档反映当前工作区的实现。
+
+- [UI 与 CLI 使用指南](docs/ui-cli-user-guide.md)介绍环境启动、导入角色、群聊任务、审批和查看交付物。
+- [中期测试结果](docs/midterm-test-results.md)记录运行 ID、耗时、已验收的交付物及后续复测失败。
+
+### 中期测试成果
+
+**三个课程场景的 6 项任务、22 个子任务均通过**，依据为六条真实 DeepSeek 运行记录。每个团队的两项任务都在同一群聊完成。软件组在已验收的会议室预约系统上续作了仪表盘，新闻组交付了校园 AI 报道和事实核查文章，基金组交付了模拟投资方案和离线 HTML 幻灯片。
+
+以上数字对应报告中的六条参考运行。当前版本仍待完整重跑六项任务。
 
 ## 当前架构
 
@@ -30,7 +53,7 @@ python -m src.cli.app run --task tasks/fibonacci.json
 flowchart TD
     UI["Gradio / CLI"] --> APP["共享应用层"]
     APP --> PLAN["任务定义与规划"]
-    PLAN --> HKGAI["HKGAI"]
+    PLAN --> HKGAI["HKGAI / DeepSeek"]
     PLAN --> SCHED["任务图调度器"]
     SCHED --> AGENTS["Researcher / Coder / Verifier"]
     AGENTS --> HKGAI
@@ -58,11 +81,42 @@ Supervisor 负责模型规划。Researcher 按需比较方案或定义接口，C
 ## 任务执行流程
 
 1. **提交需求。** 用户描述目标、交付物和验收条件。聊天解析任务约束，CLI 也可以直接读取任务 JSON。上传或明确授权的文件会保存为任务输入副本。
-2. **生成并校验计划。** 符合条件的单模块 Python 任务走短流程，由一个 Coder 实现、一个 Verifier 验收。需要前置分析、独立模块或多阶段交接时，由 HKGAI 生成任务图。调度前校验角色、依赖和产物归属，符合修正条件的无效计划可重试一次。
+2. **生成并校验计划。** 符合条件的单模块 Python 任务走短流程，由一个 Coder 实现、一个 Verifier 验收。需要前置分析、独立模块或多阶段交接时，由选中的模型提供商生成任务图。调度前校验角色、依赖和产物归属，符合修正条件的无效计划可重试一次。
 3. **执行就绪节点。** 依赖成功后启动下游节点。互不依赖的任务可在并行上限内同时运行。下游接收声明的产物和所需的上游分析。
 4. **处理人工请求。** 需要澄清或审批时暂停并保存现场。网页可提交决定并继续，CLI 先保存决定，再用 `resume` 恢复。恢复时重新核对执行目标和记录，结果不确定的操作需人工核查。
 5. **独立验收和返工。** Verifier 检查交付文件，代码任务实际运行独立测试。验收失败可在预算内触发返工，受影响的结果失效并重新验收。
 6. **发布和查看结果。** 成功后发布已验收文件。网页可预览或下载，运行报告可查看节点执行次数、返工次数、总耗时、活跃执行耗时和人工等待耗时。
+
+## 用户自定义群聊角色
+
+用户可自行组合团队，指定每名成员的 ID、岗位名称、职责提示词及工具范围。例如技术负责人、算法分析师、开发工程师、记者或编辑等岗位，会映射到已有执行角色，不需要另建一套执行系统；多个不同成员可以使用相同执行角色，仍保留独立身份。
+
+Gradio 角色初始化入口支持上传 **Markdown（`.md`）角色设定文件和 JSON（`.json`）团队配置**。自定义 JSON 团队也可用 `python -m src.cli.app create-scenario --config tasks/my-team.json` 创建团队。成员身份和岗位提示词映射到既有执行角色，共用 Graph、工具安全与恢复机制。支持 3–9 名 Agent（不含用户），恰好一个 supervisor、一个 verifier，至少一个 coder；多个成员可映射为 coder。课程 Markdown 导入保留既有名单映射。
+
+团队人数不等于任务节点数，不保证每人都分到节点；模型规划提示目前最多 8 项子任务。详见 [配置格式与限制](docs/custom-teams.md)。
+
+### 创建并使用自定义团队
+
+1. 在 Gradio 选择 **Custom roles**，上传角色 `.md` 或团队 `.json` 文件，再选择 **Import roles and start chat**。
+2. 在群聊中直接提交自然语言任务，系统按配置成员进行规划和执行。
+3. 在任务面板处理澄清和审批，在工作区查看已验收产物。
+
+也可以通过 CLI：
+
+```bash
+python -m src.cli.app create-scenario --config docs/examples/custom-team.json
+python -m src.cli.app send --run-id GROUP_ID --conversation CONVERSATION_ID --start-task --text "先分析需求，再完成实现并独立测试"
+```
+
+支持的课程 Markdown 角色文件也可通过 CLI 导入：
+
+```bash
+python -m src.cli.app create-scenario --roles-file "path/to/01_role_initialization.md"
+```
+
+请替换为实际角色文件路径。**当前 Markdown 需符合已支持的课程名单与岗位提示词格式，不会自动解析任意 Markdown 散文或任意自定义名单。** 自由配置成员 ID、执行角色和工具权限时使用 JSON。角色设定文件应上传到 **Role Initialization**，而非普通消息的附件区域。
+
+将 `GROUP_ID` 和 `CONVERSATION_ID` 替换为创建命令返回值。岗位配置不会绕过工具权限、人工审批、Docker 隔离或独立验收。
 
 ## 队友可复现的例子
 

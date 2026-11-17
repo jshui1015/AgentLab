@@ -1,5 +1,8 @@
 # 运行时审批策略：已有文件变更与Git提交
 
+> 文档核对：2026-11-17。文件新建与覆盖分开判断；write_file 覆盖也审批，git_commit 与 git_push 分别审批。Python 与一次性 fetch_url 由各自策略补充。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 本轮落实首批范围：Coder生产工作区内的覆盖/修改/删除和Git commit。复用既有WAITING_APPROVAL、requests、approve/reject及resume，不新增CLI命令。Python执行审批现已覆盖Coder和两种Verifier，详见[Python执行快照审批](python-execution-approval.md)。首版单次额外权限申请已支持按任务限制 fetch_url，见[一次性权限](one-action-permissions.md)；其他额外权限尚未开放。
 
 ## 执行入口

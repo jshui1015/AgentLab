@@ -32,10 +32,40 @@ def original_request(goal):
     return goal
 
 
+def drop_implicit_source_counts(generated, request):
+    if source_counts(request):
+        return generated
+    if not source_counts(generated):
+        return generated
+    cleaned = _COUNT.sub(lambda match: "可信来源" if match[2] else "credible supporting sources", generated)
+    return re.sub(r"\b(?:and|or)\s+(?:at least|no fewer than)\s+(?:\d+|one|two|three|four|five)\s+for\b",
+                  " and credible evidence for", cleaned, flags=re.IGNORECASE)
+
+
 def validate_source_counts(generated, request):
     if source_counts(generated) - source_counts(request):
         raise ValueError("Do not invent or change a numerical source requirement. "
                          "Without an explicit count, verify evidence for the key claims.")
+
+
+_RETRIEVAL_TIMING = re.compile(
+    r"(?:record|log|document|save)\w*[^.。]{0,50}(?:success\w*|results?)[^.。]{0,25}\bearly\b"
+    r"|\ba few focused (?:searches|queries)\b|(?:尽早|及早|提前)记录(?:成功|检索)结果",
+    re.IGNORECASE,
+)
+
+
+def research_acceptance(criteria, request):
+    """Search timing is telemetry unless the requester asks for it."""
+    if _RETRIEVAL_TIMING.search(request):
+        return tuple(criteria)
+    evidence_check = (
+        "Record actual source URLs and whether the retrieved content supports the key claims. "
+        "Disclose specific unresolved evidence gaps."
+    )
+    return tuple(dict.fromkeys(
+        evidence_check if _RETRIEVAL_TIMING.search(item) else item for item in criteria
+    ))
 
 
 def research_limits(goal):

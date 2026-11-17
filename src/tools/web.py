@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import http.client
+from dataclasses import replace
 import ipaddress
 import json
 import os
@@ -22,24 +23,37 @@ class _TextExtractor(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
+        self.main_parts: list[str] = []
+        self._main_depth = 0
         self.links: list[str] = []
+        self.absolute_links: list[str] = []
         self._skip = 0
 
     def handle_starttag(self, tag, attrs):
-        if tag.lower() == "a" and not self._skip and len(self.links) < 500:
+        if tag.lower() in {"main", "article"}:
+            self._main_depth += 1
+        if tag.lower() == "a" and not self._skip:
             href = dict(attrs).get("href")
             if href:
-                self.links.append(href)
+                # Long reference articles have many internal anchors before
+                # their citations. Keep a separate budget for absolute links.
+                links = self.absolute_links if href.startswith(("https://", "http://", "//")) else self.links
+                if len(links) < 500:
+                    links.append(href)
         if tag.lower() in {"script", "style", "noscript"}:
             self._skip += 1
 
     def handle_endtag(self, tag):
+        if tag.lower() in {"main", "article"} and self._main_depth:
+            self._main_depth -= 1
         if tag.lower() in {"script", "style", "noscript"} and self._skip:
             self._skip -= 1
 
     def handle_data(self, data):
         if not self._skip and data.strip():
             self.parts.append(data.strip())
+            if self._main_depth:
+                self.main_parts.append(data.strip())
 
 
 class _DuckDuckGoParser(HTMLParser):
@@ -160,6 +174,34 @@ class _PublicHTTPSHandler(HTTPSHandler):
         return self.do_open(_PublicHTTPSConnection, request, context=self._context)
 
 
+_QUERY_STOP = frozenset(
+    "a an and are as at by find for from how in is of on or results search the to what with years".split()
+)
+
+
+def relevant_search_rows(query, rows):
+    """Use result text to discard unrelated pages before reporting success."""
+    query = query.casefold()
+    site = re.search(r"\bsite:([a-z0-9.-]+)", query)
+    query = re.sub(r"\bsite:[a-z0-9.-]+", "", query)
+    words = set(re.findall(r"[a-z][a-z0-9]+", query)) - _QUERY_STOP
+    phrases = re.findall(r"[\u3400-\u9fff]{2,}", query)
+    chinese = {phrase[i:i + 2] for phrase in phrases for i in range(len(phrase) - 1)}
+    candidates = []
+    for row in rows:
+        hostname = urlsplit(row["url"]).hostname or ""
+        if site and hostname != site[1] and not hostname.endswith("." + site[1]):
+            continue
+        text = (row["title"] + " " + row["snippet"] + " " + unquote(row["url"])).casefold()
+        overlap = len(words.intersection(re.findall(r"[a-z][a-z0-9]+", text)))
+        chinese_overlap = sum(piece in text for piece in chinese)
+        if (overlap >= min(3, max(1, (len(words) + 2) // 3))
+                or chinese_overlap >= min(2, max(1, len(chinese)))
+                or not (words or chinese)):
+            candidates.append(row)
+    return candidates
+
+
 class WebTools:
     """Small standard-library web search and URL fetcher."""
 
@@ -167,7 +209,7 @@ class WebTools:
     def supports_alternate_search(self):
         return self.search_provider in {"bing", "duckduckgo"}
 
-    def __init__(self, timeout: float = 15, max_bytes: int = 2_000_000, search_provider="bing", allow_fake_ip=None,
+    def __init__(self, timeout: float = 15, max_bytes: int = 5_000_000, search_provider="bing", allow_fake_ip=None,
                  *, search_base_url="", search_api_key=""):
         if search_provider not in {"bing", "duckduckgo", "wikipedia", "http_json"}:
             raise ValueError("未知搜索提供方")
@@ -255,25 +297,83 @@ class WebTools:
             if "html" in lowered:
                 parser = _TextExtractor()
                 parser.feed(text)
-                text = "\n".join(parser.parts)
-                links = [urljoin(safe_url, href) for href in parser.links]
+                main = "\n".join(parser.main_parts)
+                text = main if len(main) >= 200 else "\n".join(parser.parts)
+                links = [urljoin(safe_url, href) for href in (*parser.links, *parser.absolute_links)]
             text = text[:max_chars]
             return ToolResult(True, output=text, elapsed=monotonic() - started), links
         except (OSError, UnicodeError, LookupError, ValueError, ET.ParseError, HTTPError, URLError) as exc:
             return ToolResult(False, error=str(exc), elapsed=monotonic() - started), []
 
-    def search(self, query: str, limit: int = 5, *, alternate: bool = False) -> ToolResult:
+    def fetch_for_research(self, url: str, max_chars: int) -> ToolResult:
+        result, links = self.fetch_page(url, max_chars)
+        candidates = {}
+        source_host = urlsplit(url).hostname or ""
+        source_is_wiki = source_host == "wikipedia.org" or source_host.endswith(".wikipedia.org")
+        for link in links:
+            try:
+                parsed = urlsplit(link)
+                if (parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username
+                        or parsed.password
+                        or parsed.path.lower().endswith((".pdf", ".zip", ".png", ".jpg", ".svg"))):
+                    continue
+                self._validate_url(link)
+            except ValueError:
+                continue
+            clean = parsed._replace(fragment="").geturl()
+            if clean.rstrip("/") == url.rstrip("/") or clean in candidates:
+                continue
+            path = unquote(parsed.path).casefold()
+            external_home = source_is_wiki and parsed.hostname != source_host and path in {"", "/"}
+            if source_is_wiki and (parsed.hostname == "wikipedia.org" or parsed.hostname.endswith(".wikipedia.org")):
+                continue
+            if external_home and (parsed.query or parsed.hostname.endswith((".wikimedia.org", ".wikidata.org"))):
+                continue
+            if not external_home and not re.search(
+                    r"press|announcement|release|quarterly|annual|financial|report|news|research|"
+                    r"technology|product|policy|holding|fact.?sheet|data.?download", path):
+                continue
+            score = (4 * bool(re.search(r"20[2-3]\d|quarterly|annual|press-release", path)) +
+                     2 * bool(re.search(r"release|results|report|announcement", path)) +
+                     int(parsed.hostname == source_host) + 5 * external_home +
+                     8 * bool(re.search(r"holding|fact.?sheet|data.?download", path)))
+            candidates[clean] = score
+        ranked = sorted(candidates, key=candidates.get, reverse=True)
+        return replace(result, discovered_links=tuple(ranked[:12]))
+
+    def search_relevant(self, query: str, limit: int = 5) -> ToolResult:
+        """Try another keyless provider after empty, failed or off-topic results."""
+        if self.search_provider == "http_json":
+            providers = ("http_json",)
+        else:
+            preferred = self.search_provider if self.search_provider != "wikipedia" else "bing"
+            providers = tuple(dict.fromkeys((preferred, "bing", "duckduckgo", "wikipedia")))
+        errors = []
+        elapsed = 0.0
+        for provider in providers:
+            result = self.search(query, limit=max(limit, 8), provider=provider)
+            elapsed += result.elapsed
+            if result.success:
+                rows = relevant_search_rows(query, json.loads(result.output))
+                if rows:
+                    return ToolResult(True, output=json.dumps(rows[:limit], ensure_ascii=False), elapsed=elapsed)
+            errors.append(f"{provider}: {result.error or 'no relevant results'}")
+        return ToolResult(False, error="; ".join(errors), elapsed=elapsed)
+
+    def search(self, query: str, limit: int = 5, *, alternate: bool = False,
+               provider: str | None = None) -> ToolResult:
         started = monotonic()
         try:
             if not isinstance(query, str) or not query.strip():
                 raise ValueError("搜索关键词必须是非空字符串")
             if type(limit) is not int or not 1 <= limit <= 10:
                 raise ValueError("limit 必须在 1 到 10 之间")
-            if self.search_provider == "wikipedia":
+            backend = provider or self.search_provider
+            if backend == "wikipedia" and not alternate:
                 return self._search_wikipedia(query.strip(), limit, started)
-            if self.search_provider == "http_json":
+            if backend == "http_json":
                 return self._search_json(query.strip(), limit, started)
-            if (self.search_provider == "bing") != alternate:
+            if (backend == "bing") != alternate:
                 url = "https://cn.bing.com/search?" + urlencode({"q": query.strip(), "format": "rss"})
             else:
                 url = "https://html.duckduckgo.com/html/?" + urlencode({"q": query.strip()})

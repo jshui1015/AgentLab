@@ -10,6 +10,46 @@ from src.tools.executor import ToolExecutor
 
 
 class PythonReviewTests(unittest.TestCase):
+    def test_decimal_arithmetic_needs_no_review(self):
+        from types import SimpleNamespace
+        from src.sandbox.python_review import review_reasons
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            script = root / "allocation_check.py"
+            snapshot = SimpleNamespace(root=root, manifest=[{"path": script.name}])
+            script.write_text(
+                'from decimal import Decimal, ROUND_HALF_UP\n'
+                'print(Decimal("1.005").quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(review_reasons(snapshot), [])
+            script.write_text('from decimal import setcontext\n', encoding="utf-8")
+            self.assertTrue(review_reasons(snapshot))
+
+    def test_static_import_and_guarded_cli_entry(self):
+        from types import SimpleNamespace
+
+        from src.sandbox.python_review import review_reasons
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "entry.py"
+            fixture = SimpleNamespace(root=root, manifest=[{"path": "entry.py"}])
+            source = (
+                'import sys\nimport importlib.util\n'
+                'def main(argv):\n    return len(argv)\n'
+                'if __name__ == "__main__":\n    sys.exit(main(sys.argv[1:]))\n'
+            )
+            path.write_text(source, encoding="utf-8")
+            self.assertEqual(review_reasons(fixture), [])
+            path.write_text(source + 'sys.path.clear()\n',
+                            encoding="utf-8")
+            reasons = " ".join(review_reasons(fixture))
+            self.assertIn("sys", reasons)
+            path.write_text(source + 'importlib.util.find_spec("package")\n', encoding="utf-8")
+            self.assertIn("importlib.util", " ".join(review_reasons(fixture)))
+
     def test_routine_code_runs_and_risky_dependency_waits(self):
         class Runner:
             def execution_config(self):

@@ -41,6 +41,62 @@ class WebToolsTests(unittest.TestCase):
         self.assertEqual(parsed[0]["url"], "https://example.com/doc")
         self.assertEqual(parsed[0]["snippet"], "Useful result")
 
+    def test_graph_search_falls_back_after_off_topic_success(self):
+        from src.orchestration.models import ToolResult
+
+        wrong = {"title": "Electronic invoices", "url": "https://example.com/invoices", "snippet": "Billing"}
+        right = {"title": "Historical index drawdown data", "url": "https://example.com/market", "snippet": "Peak to trough"}
+        web = WebTools(search_provider="bing")
+        web.search = Mock(side_effect=[ToolResult(True, output=json.dumps([wrong])),
+                                       ToolResult(True, output=json.dumps([right]))])
+        result = web.search_relevant("historical index drawdown")
+        self.assertTrue(result.success, result.error)
+        self.assertEqual(json.loads(result.output), [right])
+        self.assertEqual([call.kwargs["provider"] for call in web.search.call_args_list], ["bing", "duckduckgo"])
+
+    def test_fetch_prioritizes_article_over_navigation(self):
+        web = WebTools()
+        article = b"Actual report findings and measured outcomes. " * 8
+        html = b"<nav>" + b"Menu item " * 200 + b"</nav><main>" + article + b"</main>"
+        web._request = Mock(return_value=("text/html", html))
+        result = web.fetch_url("https://example.com/report", max_chars=250)
+        self.assertTrue(result.success, result.error)
+        self.assertTrue(result.output.startswith("Actual report findings"))
+        self.assertNotIn("Menu item", result.output)
+
+    def test_research_fetch_discovers_public_article_without_claiming_to_read_it(self):
+        web = WebTools()
+        body = (b'<h1>Press archive</h1>' + b'<a href="/about">About</a>' * 510
+                + b'<a href="https://example.com/news/2026/quarterly-results#table">Quarterly Results</a>'
+                + b'<a href="http://127.0.0.1/news/2026/report">Internal</a>')
+        web._request = Mock(return_value=("text/html", body))
+        result = web.fetch_for_research("https://example.com/news", 4000)
+        self.assertTrue(result.success, result.error)
+        self.assertEqual(result.discovered_links, ("https://example.com/news/2026/quarterly-results",))
+        self.assertNotIn("https://example.com/news/2026/quarterly-results", result.output)
+        web._request.assert_called_once_with("https://example.com/news")
+
+    def test_research_fetch_surfaces_official_holdings_csv(self):
+        web = WebTools()
+        other_links = b"".join(
+            f'<a href="/us/products/fund-{index}">Fund {index}</a>'.encode()
+            for index in range(20)
+        )
+        body = (b"<main>" + b"Fund details " * 30 + b"</main>" + other_links
+                + b'<a href="/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv">'
+                b"Latest Holdings</a>")
+        web._request = Mock(return_value=("text/html", body))
+
+        result = web.fetch_for_research(
+            "https://www.ishares.com/us/products/239726/ishares-core-sp-500-etf", 2000
+        )
+
+        self.assertTrue(result.success, result.error)
+        self.assertIn(
+            "https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv",
+            result.discovered_links,
+        )
+
     def test_local_network_urls_are_rejected(self):
         web = WebTools()
         for url in ("http://localhost/admin", "http://127.0.0.1/", "http://192.168.1.2/"):

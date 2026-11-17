@@ -9,7 +9,7 @@ from uuid import uuid4
 from src.application import chat, runs, research
 from src.application import inputs as input_access
 from src.config import load_settings, web_tool_options
-from src.orchestration.artifacts import artifact_paths
+from src.orchestration.artifacts import MAX_ARTIFACT_FILES, artifact_paths
 from src.orchestration.tasks import load_task_definition
 
 PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对话和运行时北京时间选择意图。
@@ -33,17 +33,21 @@ PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对�
 “实现一个Python最小堆并运行测试”是task，不需要联网；
 “查上海天气并生成weather.md”是task且needs_research=true，不能只回复查询结果或要求用户准备JSON。
 结合历史保留地点，例如上轮问上海天气，下轮要求生成weather.md，仍使用上海。
+用户明确授权自行选题时，选题不是待补充信息，不得反问用户提供候选、名称、日期或链接。
+若用户要求先查证并提交选题、再等确认写稿，本轮必须走 research，question 保留选题范围、查证要求和“只提出一个候选，不写正文，等待确认”的限制；有证据后给出名称、日期、链接及意义。收到用户对该候选的确认后，再依据历史里的原始交付需求启动 task。若用户明确授权直接写稿，直接启动需要联网的 task。
 “读取data/sales.txt统计销量生成report.md”在程序清单中存在该输入时走task，使用工作区路径，不要求用户准备JSON。
 代码默认Python和标准库，要求实际测试及独立验收；可选细节采用合理默认值，不反复确认是否执行。
 函数类任务默认验收函数行为及测试结果。仅当用户明确要求命令行界面、脚本入口或特定终端输出时，才将命令行行为列为独立验收条件。
 常规单元测试的验收条件写成“指定用例实际运行并通过”，不把 python -m unittest、退出码或终端输出当作交付要求。
 验收条件以用户明确要求为准。普通算法任务优先给出简单、正确的实现，不擅自增加空间优化、性能阈值、额外文件或高级回溯要求。用户未指定空间复杂度时，允许使用常规实现。例如 0/1 背包可用二维动态规划还原所选物品，不默认要求一维数组和 O(capacity) 空间。如果允许零重量物品，容量为零时仍须考虑其正价值。
 任务中返回planning对象：scope为single_coder/multi_stage/uncertain，required_roles为明确要求的researcher/coder/verifier数组，required_dependencies为upstream_role/downstream_role对象数组，requires_separate_deliverables为布尔值，file_owners把用户明确指定的文件映射到计划节点ID。根据用户目标主动判断工作结构，无需用户指定Agent或节点。实现、配套单元测试和说明可由同一人完成时用single_coder；存在可独立实现和验收的模块、必须先完成的方案研究或接口约定、外部查证、跨模块联调等阶段时用multi_stage；无法明确判断时用uncertain。比较算法的Researcher不一定需要联网。保留用户明确提出的协作要求。requires_separate_deliverables 仅在用户明确要求至少两个不同 Coder 分开负责独占产物时为 true；实现、测试、README 三个文件由同一 Coder 交付时为 false。不得仅因多个文件或多个角色设为 true。
-任务的交付清单只允许全新 .py/.md/.txt 文件。程序在运行时生成或使用的 HTML、JSON、CSV、数据库等文件只写在 goal 和验收条件中。保留用户要求的文件名与行为。网页默认离线可用。
+交付清单支持 .py/.md/.txt/.html、网页需要的 .css 和 static 目录内的浏览器 .js 文件。Web 应用默认使用 Python 后端。网页引用的模板和静态资源须一起交付并验收；直接交付 HTML 时必须声明实际 .html。运行时生成的 JSON、CSV、数据库写进目标和验收条件。保留用户要求的文件名与行为。网页是否必须离线由用户需求决定。不得将团队共享、并发预约或既有共享数据需求缩窄为单浏览器/本机存储；若架构选择会改变共享、一致性或数据可访问范围，必须先澄清。对其他会改变指标含义的假设，也应澄清或明确记录并在交付说明中披露。
+只要求核对文档或数据时，把核对结果写入报告。辅助校验脚本仅用于内部验收；只有用户明确要求交付该脚本时才加入 outputs。
 inputs必须返回{}占位，由程序注入已授权输入，不能自行填写宿主文件路径。
 系统会给出本轮程序确认的输入清单；使用其中的workspace_path规划读取，忽略历史中的其他路径。
 明确要求读取本地文件并统计/处理时走task（即使没有指定输出，也可生成report.md），不得凭记忆回答文件内容。
-validator固定agent，outputs为1至8个安全相对路径，不能覆盖或包含已授权输入路径。
+validator固定agent，outputs为安全相对文件路径的非空数组，必须列齐独立运行所需的文件。目录路径或带尾斜杠的路径无效。若程序需要app目录，应在goal中说明，并把交付物写成具体文件（如app.py、models.py），不能将app/列为产物。
+不能覆盖或包含已授权输入路径。
 用户明确指定第三方 Python 包时，在 task 内添加可选 python_dependencies，格式为
 {"runtime":["发行包名或包名==版本"],"test":[]}。用发行包名（例如 PIL 对应 Pillow）。无明确依赖时可省略。
 name为1至80个ASCII字母数字下划线短横线；禁止绝对路径、..、盘符、反斜杠、verification_tests目录。
@@ -66,7 +70,11 @@ def parse_intent(response, input_names=()):
     try:
         value = json.loads(response, object_pairs_hook=_unique)
     except (TypeError, json.JSONDecodeError, RecursionError) as exc:
-        raise ValueError("Supervisor必须返回单个合法JSON对象") from exc
+        if isinstance(exc, json.JSONDecodeError):
+            detail = f"{exc.msg}（第{exc.lineno}行第{exc.colno}列）"
+        else:
+            detail = "响应类型无效或嵌套过深"
+        raise ValueError(f"Supervisor必须返回单个合法JSON对象：{detail}") from exc
     if not isinstance(value, dict):
         raise ValueError("Supervisor规划必须是对象")
     if not isinstance(value.get("kind"), str):
@@ -84,7 +92,8 @@ def parse_intent(response, input_names=()):
         if type(value.get("needs_research", False)) is not bool:
             raise ValueError("needs_research 必须是布尔值")
         validate_task(value["task"], input_names)
-        if value.get("needs_research") and len(value["task"]["outputs"]) == 8 and "sources.md" not in value["task"]["outputs"]:
+        if (value.get("needs_research") and len(value["task"]["outputs"]) == MAX_ARTIFACT_FILES
+                and "sources.md" not in value["task"]["outputs"]):
             raise ValueError("联网任务须为sources.md保留一个产物位置")
     else:
         raise ValueError("未知意图类型")
@@ -92,7 +101,9 @@ def parse_intent(response, input_names=()):
 
 
 def validate_task(task, input_names=()):
-    if not isinstance(task, dict) or set(task) - {"planning", "python_dependencies"} != {"name", "goal", "inputs", "outputs", "validator"}:
+    optional = {"planning", "python_dependencies", "original_user_request",
+                "clarifications", "requirement_tracking"}
+    if not isinstance(task, dict) or set(task) - optional != {"name", "goal", "inputs", "outputs", "validator"}:
         raise ValueError("任务配置字段不正确")
     from src.orchestration.planning import validate_planning
     task["planning"] = validate_planning(task.get("planning", {}))
@@ -107,18 +118,105 @@ def validate_task(task, input_names=()):
     if "python_dependencies" in task:
         from src.sandbox.dependencies import validate_dependencies
         task["python_dependencies"] = validate_dependencies(task["python_dependencies"])
+    if "original_user_request" in task and (
+            not isinstance(task["original_user_request"], str)
+            or not task["original_user_request"].strip()):
+        raise ValueError("original_user_request 必须为非空字符串")
+    if "clarifications" in task and (
+            not isinstance(task["clarifications"], list) or any(
+                not isinstance(item, dict) or set(item) != {"question", "answer"}
+                or any(not isinstance(item[key], str) or not item[key].strip()
+                       for key in ("question", "answer"))
+                for item in task["clarifications"])):
+        raise ValueError("clarifications 必须为 question/answer 字符串对象数组")
+    if "requirement_tracking" in task and type(task["requirement_tracking"]) is not bool:
+        raise ValueError("requirement_tracking 必须为布尔值")
     outputs = task["outputs"]
-    if (not isinstance(outputs, list) or not 1 <= len(outputs) <= 8
+    if isinstance(outputs, list) and all(isinstance(path, str) for path in outputs):
+        explicit_html = re.search(
+            r"\b(?:deliver|submit|provide|save|export)\b[^.!?\n]{0,45}\b(?:as HTML\b|\S+\.html\b)"
+            r"|(?:交付|输出|导出|保存为)[^。！？\n]{0,16}(?:HTML|\.html)",
+            task["goal"], re.IGNORECASE,
+        )
+        if explicit_html and not any(Path(path).suffix.lower() == ".html" for path in outputs):
+            name = re.search(r"\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.html\b", explicit_html.group(), re.I)
+            outputs.append(name.group() if name else "presentation.html")
+    if (not isinstance(outputs, list) or not 1 <= len(outputs) <= MAX_ARTIFACT_FILES
             or not all(isinstance(p, str) and p for p in outputs)):
-        raise ValueError("任务必须声明1至8个交付物")
+        raise ValueError(f"任务必须声明1至{MAX_ARTIFACT_FILES}个交付物")
     artifact_paths([*input_names, *outputs])
     paths = [p.lower() for p in (*input_names, *outputs)]
     if any(path.startswith(other + "/") for path in paths for other in paths):
         raise ValueError("交付物文件与目录路径冲突")
 
 
+def _document_delivery(task):
+    from src.orchestration.source_policy import original_request
+
+    outputs = task["outputs"]
+    if not any(Path(path).suffix.lower() in {".md", ".txt"} and Path(path).name.lower() != "sources.md"
+               for path in outputs):
+        return task
+    request = original_request(task["goal"]).casefold()
+    if request == task["goal"].casefold():
+        return task
+    requested_code = re.search(
+        r"\b(?:write|create|build|implement|include|provide|deliver|attach|submit|generate)\b"
+        r"[^.!?\n]{0,80}\b(?:python|script|source code|validation code|verification code|checker program)\b"
+        r"|(?:提供|交付|附上|编写|实现|生成)[^。！？\n]{0,30}(?:代码|脚本|Python)",
+        request, re.IGNORECASE,
+    )
+    requested_implementation = re.search(
+        r"\b(?:implement|build|develop|create|write)\b[^.!?\n]{0,55}"
+        r"\b(?:program|application|library|system|algorithm|function|module|utility|code|CLI)\b"
+        r"|(?:实现|开发|编写)[^。！？\n]{0,24}(?:程序|应用|系统|算法|函数|模块|工具)",
+        request, re.IGNORECASE,
+    )
+    if requested_code or requested_implementation:
+        return task
+    document_request = re.search(
+        r"\b(?:report|proposal|brief|memo|article|write-up|markdown)\b|(?:报告|提案|方案|文章|说明书)",
+        request, re.IGNORECASE,
+    )
+    retained = [
+        path for path in outputs
+        if (Path(path).suffix.lower() != ".py"
+            or (not document_request and not re.search(
+                r"(?:^|[_-])(?:check|checker|verify|verification|validate|validation|audit|test|tests|calculation|calculations)(?:[_-]|$)",
+                Path(path).stem, re.I,
+            ))
+            or re.search(
+                r"(?:\b(?:include|provide|deliver|attach|submit|write|create)\b|提供|交付|附上|编写|生成)"
+                r"[^.!?。！？\n]{0,80}(?<![\w./-])" + re.escape(path.casefold())
+                + r"(?![\w/-]|\.[a-z0-9])", request,
+            ))
+    ]
+    requested_execution = re.search(
+        r"\b(?:run|execute)\b[^!?\n]{0,45}(?:\.py\b|\b(?:python|scripts?|programs?|code|tests?)\b)"
+        r"|(?:运行|执行)[^。！？\n]{0,20}(?:脚本|程序|代码|测试|Python)",
+        request, re.IGNORECASE,
+    )
+    report_only = bool(document_request and not requested_execution) and not any(
+        Path(path).suffix.lower() == ".py" for path in retained
+    )
+    if retained == outputs and not report_only:
+        return task
+    if report_only and not task["goal"].startswith("Report-only delivery. "):
+        task = {**task, "goal": "Report-only delivery. " + task["goal"]}
+    if retained == outputs:
+        return task
+    return {**task, "outputs": retained, "goal": (
+        ("Report-only delivery. " if report_only else "")
+        + "Deliver the requested documents and include any reconciliation results in the report. "
+        "Use arithmetic checks internally where helpful. Do not create a separate implementation node "
+        "solely to produce an unrequested helper script or publish it as a deliverable.\n\n"
+        + task["goal"].removeprefix("Report-only delivery. ")
+    )}
+
+
 def _save_task(task, authorized_inputs=()):
     validate_task(task, [item.destination for item in authorized_inputs])
+    task = _document_delivery(task)
     root = runs.PROJECT_ROOT.resolve()
     if any(item.project_root != root for item in authorized_inputs):
         raise ValueError("输入授权与当前项目不匹配")
@@ -256,7 +354,16 @@ class AssistantSession:
 
             prompts[0]["content"] += "\nDo not invent a numerical source requirement."
             for attempt in range(2):
-                raw = self.session.client.complete(prompts)
+                client = self.session.client
+                complete = client.complete_json if callable(getattr(type(client), 'complete_json', None)) else client.complete
+                from src.llm.deepseek import ModelResponseTruncated
+                try:
+                    raw = complete(prompts)
+                except ModelResponseTruncated:
+                    retry = getattr(client, 'retry_truncated_json', None)
+                    if not callable(retry):
+                        raise
+                    raw = retry(prompts)
                 try:
                     intent = parse_intent(raw, [item.destination for item in authorized])
                     if authorized and intent["kind"] not in {"task", "clarify"}:
@@ -278,7 +385,9 @@ class AssistantSession:
             if intent["kind"] != "task":
                 return intent["content"].strip()
             task = intent["task"]
-            task = {**task, "goal": task["goal"] + "\n本轮用户原始请求：" + request_text}
+            task = {**task, "goal": task["goal"] + "\n本轮用户原始请求：" + request_text,
+                    "original_user_request": request_text, "clarifications": [],
+                    "requirement_tracking": True}
             if authorized:
                 task = {**task, "goal": task["goal"] + "\n输入授权范围：仅允许读取以下启动时副本，"
                     "以本清单的工作区路径为准，不读取历史消息中其他路径；原始项目文件不可修改。\n" +

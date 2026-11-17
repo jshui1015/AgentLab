@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import asdict
 
 from src.llm.actions import ActionParseError, parse_action
@@ -28,6 +29,7 @@ SYSTEM_PROMPT = """你是执行任务的 Agent。每次只返回一个 JSON 对�
 路径必须相对于当前任务工作目录。先查看工具执行结果，再决定下一步。
 每次write_file只提交一个文件，先提交精简实现，再分别提交测试和说明；避免在一个JSON中拼接多份文件或冗长示例。
 同一阶段的边界、随机对拍和交付单测放在同一脚本运行一次。
+历史写入动作若含 content_omitted=true，是上下文压缩元数据，不是文件正文；不要复制为写入内容，需要查看文件时先 read_file。
 结束时主程序会独立验收结果。"""
 
 
@@ -53,8 +55,9 @@ class JsonAgent:
         if "run_python" not in self.allowed_actions:
             lines.append(
                 "本节点没有代码执行权限。通过阅读已声明的输入核对接口与文档，"
-                "不要创建验证脚本或尝试运行命令。交付文件就绪后使用 finish，"
-                "实际运行由具备执行权限的节点负责。"
+                "成功读取未变更的输入文件后使用已有内容，不要重复读取同一路径。"
+                "读取相关输入后编写所有声明的交付文件并使用 finish；"
+                "不要创建验证脚本或尝试运行命令，实际运行由具备执行权限的节点负责。"
             )
         self.history[0] = {"role": "system", "content": "\n".join(lines)}
 
@@ -68,6 +71,7 @@ class JsonAgent:
             "last_result": asdict(last_result) if last_result is not None else None,
         }
         self.history.append({"role": "user", "content": json.dumps(observation, ensure_ascii=False)})
+        history_window = min(32, max(8, 2 * (len(task.input_files) + len(task.output_files) + 2)))
         format_failures = []
         response_retry = None
         while True:
@@ -81,7 +85,7 @@ class JsonAgent:
             elif response_retry is not None:
                 complete = getattr(self.client, "complete_json", complete)
             try:
-                response = complete(model_history(self.history))
+                response = complete(model_history(self.history, history_window))
             except (HKGAIEmptyResponse, HKGAIResponseTruncated) as exc:
                 if response_retry is not None:
                     raise type(exc)(f"{exc}（已重试一次）") from None
@@ -96,7 +100,15 @@ class JsonAgent:
                 continue
             self.history.append({"role": "assistant", "content": response})
             try:
-                action = parse_action(response)
+                # Accept a single JSON fence as transport formatting. The
+                # same strict parser still rejects extra or unsafe actions.
+                candidate = response
+                if isinstance(candidate, str):
+                    candidate = candidate.strip().lstrip("\ufeff").strip()
+                    fenced = re.fullmatch(r"```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```", candidate, re.I)
+                    if fenced:
+                        candidate = fenced.group(1)
+                action = parse_action(candidate)
                 if self.allowed_actions is not None and action.name not in self.allowed_actions:
                     raise ActionParseError(f"本节点未获授权的动作：{action.name}")
                 return action

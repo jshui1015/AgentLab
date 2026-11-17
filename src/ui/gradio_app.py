@@ -1,7 +1,10 @@
 """Local AgentLab demo. Business logic lives in the shared application layer."""
 import json
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from functools import partial
 from html import escape
 from pathlib import Path
 from queue import Empty, Queue
@@ -12,7 +15,9 @@ from src.application import group_tasks, human_requests, messaging, runs, scenar
 from src.application.assistant import create_assistant, resume_assistant
 from src.application.chat import delete_chat, list_recent_sessions
 from src.application.workspace import pending_code, read_preview, workspace_view
-from src.orchestration.activity import observe_activity
+from src.orchestration.activity import ActivityEvent, activity, observe_activity
+from src.orchestration.artifacts import ARTIFACT_SUFFIXES
+from src.ui.live_activity import LiveActivity
 
 
 _TASK_STATES = {
@@ -26,6 +31,52 @@ _TASK_STATES = {
 }
 
 _TASK_PANEL_CSS = """
+.gradio-container {
+    --agentlab-line: var(--border-color-primary);
+    --agentlab-surface: var(--block-background-fill);
+    max-width: 1660px !important;
+}
+.agentlab-brand {
+    padding: 12px 0 16px;
+    border-bottom: 1px solid var(--agentlab-line);
+    color: var(--body-text-color);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+#agentlab-layout { align-items: flex-start; gap: 18px; }
+#agentlab-sidebar, #agentlab-task-pane {
+    padding: 14px;
+    border: 1px solid var(--agentlab-line);
+    border-radius: 14px;
+    background: var(--agentlab-surface);
+}
+#agentlab-sidebar { gap: 12px; }
+#recent-heading { margin-top: 4px; color: var(--body-text-color); font-size: 13px; }
+#agentlab-conversation { min-width: 0; }
+#task-chat { border: 1px solid var(--agentlab-line); border-radius: 14px; }
+.team-identity {
+    display: grid;
+    gap: 4px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: var(--background-fill-secondary);
+    overflow-wrap: anywhere;
+}
+.team-identity span { color: var(--body-text-color-subdued); font-size: 12px; }
+#role-settings button, #role-upload { min-height: 36px; }
+#agentlab-pending {
+    padding: 12px;
+    border: 1px solid var(--agentlab-line);
+    border-radius: 11px;
+}
+#agentlab-approval-actions button { min-height: 36px; }
+@media(max-width: 850px) {
+    #agentlab-layout { gap: 12px; }
+    #agentlab-sidebar, #agentlab-task-pane { padding: 10px; }
+    #recent-conversations { max-height: 240px; }
+}
+
 .agentlab-chat-loading {
     display: flex;
     align-items: center;
@@ -49,7 +100,7 @@ _TASK_PANEL_CSS = """
 
 
 #recent-conversations {
-    max-height: min(68dvh, 680px);
+    max-height: min(60dvh, 640px);
     overflow-y: auto;
     overscroll-behavior-y: contain;
 }
@@ -58,7 +109,7 @@ _TASK_PANEL_CSS = """
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 3px;
+    gap: 4px;
 }
 #recent-conversations label:has(input[type="radio"]) {
     display: flex;
@@ -66,19 +117,37 @@ _TASK_PANEL_CSS = """
     width: 100%;
     min-width: 0;
     margin: 0;
-    padding: 7px 9px;
+    padding: 8px 10px;
     border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: 8px;
     background: transparent;
     cursor: pointer;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+}
+#recent-conversations label:has(input[type="radio"])::before {
+    content: "";
+    width: 11px;
+    height: 9px;
+    flex: 0 0 auto;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    opacity: .60;
 }
 #recent-conversations label:has(input[type="radio"]):hover,
 #recent-conversations label:has(input:checked) {
     background: var(--background-fill-secondary);
 }
 #recent-conversations label:has(input:checked) {
-    border-color: var(--border-color-primary);
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 10%, var(--agentlab-surface));
+    color: var(--body-text-color);
     font-weight: 600;
+}
+#recent-conversations label:has(input:checked) > span {
+    color: var(--body-text-color) !important;
 }
 #recent-conversations label:has(input:focus-visible) {
     outline: 2px solid var(--color-accent);
@@ -93,8 +162,11 @@ _TASK_PANEL_CSS = """
 #recent-conversations label:has(input[type="radio"]) > :not(input) {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 #delete-recent {
     align-self: flex-end;
@@ -185,21 +257,34 @@ _TASK_PANEL_CSS = """
     font-weight: 600;
     color: var(--body-text-color);
 }
-#task-activity .activity-idle, #task-activity pre {
+#task-activity .activity-idle {
     margin: 0;
     font-size: 12px;
-    line-height: 1.6;
     color: var(--body-text-color-subdued);
 }
-#task-activity pre {
-    max-height: 160px;
-    overflow: auto;
-    white-space: pre-wrap;
+.activity-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 13px;
     overflow-wrap: anywhere;
-    background: transparent;
-    padding: 0;
 }
-#task-activity:has(.activity-running) { order: -1; }
+.activity-state {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.activity-state--running { color: var(--color-accent); }
+.activity-state--succeeded { color: var(--body-text-color-subdued); }
+.activity-state--failed { color: var(--error-text-color, #b91c1c); }
+.activity-duration { margin-inline-start: auto; white-space: nowrap; color: var(--body-text-color-subdued); }
+.activity-history { margin-top: 8px; border-top: 1px solid var(--border-color-primary); padding-top: 6px; }
+.activity-history summary { cursor: pointer; font-size: 12px; }
+.activity-history-list { max-height: 220px; overflow: auto; }
 #task-chat details > summary { cursor: pointer; }
 #task-chat details pre { max-height: 320px; overflow: auto; }
 """
@@ -222,17 +307,6 @@ _WORKSPACE_LINK_JS = """
 """
 
 
-def _activity_panel(lines=(), *, running=False):
-    heading = '<div class="activity-heading">Live activity</div>'
-    if not lines:
-        return heading + '<p class="activity-idle">Waiting for a task</p>'
-    content = escape("\n".join(reversed(lines[-100:])))
-    opened = " open" if running else ""
-    style = ' class="activity-running"' if running else ""
-    return (f'<details{style}{opened}><summary class="activity-heading">Live activity</summary>'
-            f'<pre aria-label="Activity log" tabindex="0">{content}</pre></details>')
-
-
 def _status_badge(status, can_resume):
     label, tone = _TASK_STATES.get(status, (status, "neutral"))
     if can_resume and status in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
@@ -246,11 +320,44 @@ def _present_run(history, run_id, message):
     messages = list(history)
     for index in range(len(messages) - 1, -1, -1):
         entry = messages[index]
-        if (entry["role"] == "assistant" and entry["content"].startswith(("Task status: ", "任务状态："))
-                and any(line in entry["content"].splitlines() for line in (f"Run ID: {run_id}", f"运行 ID：{run_id}"))):
+        if entry["role"] == "assistant" and _message_run_id(entry) == run_id:
             messages[index] = {**entry, "content": message}
-            return messages
-    return [*messages, {"role": "assistant", "content": message}]
+            return _display_history(messages)
+    return _display_history([*messages, {"role": "assistant", "content": message}])
+
+
+def _message_run_id(message):
+    if "_run_id" in message:
+        return message["_run_id"]
+    if message["content"].startswith(("Task status: ", "任务状态：")):
+        match = re.search(r"(?m)^(?:Run ID: |运行 ID：)([0-9a-f]{32})\s*$", message["content"])
+        return match[1] if match else None
+    return None
+
+
+def _receipt_text(status, detail):
+    label = _TASK_STATES.get(status, (status.replace("_", " ").capitalize(), ""))[0]
+    _, separator, files = detail.partition(". Deliverables: ")
+    if separator and files:
+        return f"**{label}**\n\n" + "\n".join("- " + escape(name) for name in files.split(", "))
+    return f"**{label}**"
+
+
+def _display_history(history):
+    display = []
+    for message in history:
+        view = {key: value for key, value in message.items() if key != "_run_id"}
+        if message["role"] == "assistant" and "_run_id" not in message and _message_run_id(message):
+            lines = message["content"].splitlines()
+            status = lines[0].split("：", 1)[-1].removeprefix("Task status: ").strip()
+            view["content"] = _receipt_text(status, " ".join(lines[2:]))
+        display.append(view)
+    return display
+
+
+def _is_server_template(filename, document):
+    return (any(part.casefold() == "templates" for part in Path(filename).parts[:-1])
+            or bool(re.search(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", document, flags=re.DOTALL)))
 
 
 def delivered_files(run_id):
@@ -263,11 +370,46 @@ def delivered_files(run_id):
         relative = Path(name)
         path = workspace / relative
         if (relative.is_absolute() or relative.drive or ".." in relative.parts
-                or relative.suffix.lower() not in {".py", ".md", ".txt"}
+                or relative.suffix.lower() not in ARTIFACT_SUFFIXES
                 or path != path.resolve() or not path.is_file()):
             continue
         files[name] = path
     return files
+
+
+def _html_preview(document, filename):
+    policy = (
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+        "img-src data: blob:; font-src data:; media-src data: blob:; "
+        "base-uri 'none'; form-action 'none'"
+    )
+    # This deck structure uses .active for visibility. A cover's display:flex
+    # must not override the hidden state. Apply the compatibility rules only
+    # to previews that exhibit this template's CSS and navigation contract.
+    if (re.search(r"\.slide\.active\s*\{[^}]*display\s*:\s*block", document)
+            and re.search(r"\.title-slide\s*\{[^}]*display\s*:\s*flex", document)
+            and 'id="deck"' in document and 'id="nav"' in document):
+        preview_css = (
+            "<style>#deck .slide.title-slide:not(.active){display:none;}"
+            "@media(max-width:820px){"
+            "#deck .slide{padding-top:62px;}"
+            ".legend{left:18px;right:18px;display:flex;flex-wrap:wrap;gap:5px 12px;}"
+            ".legend span{margin-left:0;}"
+            "#deck .slide h1{font-size:1.8rem;}"
+            "#deck .slide h2{font-size:1.35rem;}"
+            "#deck .slide table{overflow-wrap:anywhere;}"
+            "}</style>"
+        )
+        document = re.sub(r"</head\s*>", lambda match: preview_css + match[0],
+                          document, count=1, flags=re.IGNORECASE)
+    # Install the policy before parsing any generated markup.
+    source = f'<meta http-equiv="Content-Security-Policy" content="{policy}">' + document
+    return (
+        f'<iframe title="{escape(filename, quote=True)}" sandbox="allow-scripts" '
+        f'referrerpolicy="no-referrer" srcdoc="{escape(source, quote=True)}" '
+        'style="display:block;width:100%;height:clamp(380px,65vh,800px);'
+        'border:1px solid var(--border-color-primary);border-radius:8px"></iframe>'
+    )
 
 
 def preview_file(run_id, filename):
@@ -279,25 +421,22 @@ def preview_file(run_id, filename):
     return read_preview(path).decode("utf-8-sig")
 
 
-def _uses_chinese(text):
-    if re.search(r"(?:用|以|使用)中文(?:回答|回复)|(?:answer|reply|respond)\s+in Chinese\b", text, re.IGNORECASE):
-        return True
-    return bool(re.search(r"[\u3400-\u9fff]", text)) and not re.search(
-        r"请用英文|用英语|in English\b", text, re.IGNORECASE
-    )
-
-
-def _elapsed_label(seconds, *, chinese, task=False):
+def _elapsed_label(seconds, *, task=False):
     if seconds is None:
         return ""
-    label = ("任务总耗时" if task else "回复耗时") if chinese else (
-        "Total task time" if task else "Response time"
-    )
-    value = f"{seconds:.2f} {'秒' if chinese else 's'}"
-    return f"\n\n**{label}** · {value}"
+    label = "Total task time" if task else "Response time"
+    return f"\n\n**{label}** · {seconds:.2f} s"
 
 
-def _inline_file_preview(name, path, chinese=False):
+def _request_description(request):
+    question = request["question"]
+    match = re.match(r"是否批准执行 ([a-z_]+)？参数：(.*)", question)
+    if request["kind"] == "approval" and match:
+        return f"Approve {match[1]}? Parameters: {match[2]}" + question[match.end():]
+    return question
+
+
+def _inline_file_preview(name, path):
     limit = 16 * 1024
     try:
         with path.open("rb") as stream:
@@ -307,10 +446,9 @@ def _inline_file_preview(name, path, chinese=False):
         encoded = escape(source).replace("\n", "&#10;")
         content = f"<pre><code>{encoded}</code></pre>"
         if len(data) > limit:
-            content += ("<p>预览已截断，可在工作区查看完整文件。</p>" if chinese
-                        else "<p>Preview truncated. Open the workspace for the full file.</p>")
+            content += "<p>Preview truncated. Open the workspace for the full file.</p>"
     except OSError:
-        content = "<p>无法预览此文件。</p>" if chinese else "<p>This file could not be previewed.</p>"
+        content = "<p>This file could not be previewed.</p>"
     return f"<details><summary><code>{escape(name)}</code></summary>{content}</details>"
 
 
@@ -318,6 +456,8 @@ def _group_history(group):
     records = messaging.list_visible_messages(group["id"], messaging.CLI_HUMAN, group["conversation_id"])
     history, active_run = [], ""
     newest_receipts = {}
+    latest_request = next((item["id"] for item in reversed(records)
+                           if item["kind"] == "task_request" and item["sender_id"] == messaging.CLI_HUMAN), None)
     for message in records:
         if message["kind"] == "task_receipt":
             newest_receipts[message["task_id"]] = message["id"]
@@ -328,9 +468,24 @@ def _group_history(group):
             if newest_receipts[run_id] != message["id"]:
                 continue
             status, _, detail = text.partition(" · ")
+            if status == "QUEUED":
+                continue
             if status in group_tasks._REPORTABLE:
-                active_run = run_id
-                text = f"Task status: {status}\nRun ID: {run_id}\n{detail}"
+                if latest_request is None or message["id"].partition(":")[0] == latest_request:
+                    active_run = run_id
+                if status in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
+                    # A group receipt records a transition. The child run may
+                    # have progressed even if the group missed its final receipt.
+                    try:
+                        current_status = runs.get_run_status(run_id)["status"]
+                        if current_status != status:
+                            status, detail = current_status, ""
+                            if status == "SUCCEEDED":
+                                detail = "Verified. Deliverables: " + ", ".join(delivered_files(run_id))
+                    except (OSError, ValueError):
+                        pass
+                history.append({"role": "assistant", "content": _receipt_text(status, detail), "_run_id": run_id})
+                continue
             else:
                 text = detail or text
         history.append({"role": "user" if message["sender_id"] == messaging.CLI_HUMAN else "assistant",
@@ -363,6 +518,18 @@ def build_app():
             latest.append(new_id)
             started(new_id)
         session.on_task_started = task_started
+
+        def research_activity(event):
+            label = "Searching the web" if event["tool"] == "web_search" else "Retrieving a source"
+            key = ("chat_research", event["index"])
+            if event["phase"] == "start":
+                activity(label, key=key, state="running", priority=30)
+            else:
+                result = event["result"]
+                activity(label, key=key, state="succeeded" if result["success"] else "failed",
+                         elapsed=result.get("elapsed"))
+
+        session.on_research_event = research_activity
         with authorize_uploads(runs.PROJECT_ROOT, attachments or []) as grants:
             session.reply(text, attachments=grants)
         return (session.history(), session.session_id, latest[-1] if latest else run_id, "",
@@ -372,10 +539,16 @@ def build_app():
         entries = list_recent_sessions(limit=None, include_timestamp=True)
         for group in scenarios.list_groups():
             title = group["title"] or group["name"] + " · " + group["id"][:6]
-            label = title[:42] + ("…" if len(title) > 42 else "")
+            label = title[:72] + ("…" if len(title) > 72 else "")
             entries.append((label, "team:" + group["id"], group["updated_at"]))
-        choices = [(title, identity) for title, identity, _ in sorted(entries, key=lambda row: row[2], reverse=True)]
-        return gr.Radio(choices=choices, value=selected if selected in dict(choices).values() else None)
+        count = Counter(title for title, _, _ in entries)
+        choices = [
+            (f"{title} · {datetime.fromtimestamp(updated / 1_000_000_000):%b %d %H:%M}"
+             if count[title] > 1 else title, identity)
+            for title, identity, updated in sorted(entries, key=lambda row: row[2], reverse=True)
+        ]
+        return gr.Radio(choices=choices, value=selected if selected in dict(choices).values() else None,
+                        show_label=False, container=False)
 
     def role_choices():
         groups = scenarios.list_groups()
@@ -393,7 +566,8 @@ def build_app():
         if not source_group_id:
             raise ValueError("Select saved role settings first.")
         group_id, _ = scenarios.start_from_settings(source_group_id)
-        return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id), gr.Button(interactive=False))
+        return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id),
+                gr.Button(interactive=False), gr.Accordion(open=False))
 
     def open_group(group_id):
         group = next((item for item in scenarios.list_groups() if item["id"] == group_id), None)
@@ -403,7 +577,8 @@ def build_app():
             return [], "", "", "", None, gr.HTML(value="", visible=False), gr.Radio(value="Default roles", interactive=True)
         messages, run_id = _group_history(group)
         members = ", ".join(member for member in group["members"] if member != messaging.CLI_HUMAN)
-        header = gr.HTML(value=f"<strong>{escape(group['name'])}</strong><br>{escape(members)}", visible=True)
+        header = gr.HTML(value=f'<div class="team-identity"><strong>{escape(group["name"])}</strong>'
+                         f'<span>{escape(members)}</span></div>', visible=True)
         return messages, "", run_id, "", group, header, gr.Radio(value="Custom roles", interactive=False)
 
     def import_group(upload):
@@ -414,7 +589,21 @@ def build_app():
             raise ValueError("Only role Markdown and team JSON are supported.")
         group_id, _ = scenarios.create_group(**({"roles_file": upload} if suffix == ".md" else {"config": upload}))
         return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id),
-                gr.Button(interactive=False), gr.File(value=None))
+                gr.Button(interactive=False), gr.Accordion(open=False))
+
+    def upload_roles(upload):
+        unchanged = [gr.skip()] * 11
+        if not upload:
+            yield (*unchanged, gr.skip(), gr.skip())
+            return
+        yield (*unchanged, gr.Markdown("Importing roles…", visible=True), gr.UploadButton(interactive=False))
+        try:
+            result = import_group(upload)
+        except (OSError, ValueError) as exc:
+            yield (*unchanged, gr.Markdown("Could not import roles. " + escape(str(exc)), visible=True),
+                   gr.UploadButton(value=None, interactive=True))
+            return
+        yield (*result, gr.Markdown(value="", visible=False), gr.UploadButton(value=None, interactive=True))
 
     def open_recent(selected):
         if not selected:
@@ -439,30 +628,22 @@ def build_app():
                     break
         return history, latest or ""
 
-    def decision_fields(operation):
-        return (
-            gr.Textbox(value="", visible=operation == "Answer"),
-            gr.Accordion(visible=operation == "Reject", open=False),
-            "",
-            gr.Button(value={"Approve": "Approve and continue", "Reject": "Reject and continue",
-                             "Answer": "Submit answer and continue"}.get(operation, "Confirm and continue"),
-                      interactive=bool(operation)),
-        )
-
-    def request_fields(run_id, records, selected=None, *, code_preview=None):
-        selected = selected or (records[0]["id"] if records else None)
+    def request_fields(run_id, records, selected=None):
+        if selected not in {record["id"] for record in records}:
+            selected = records[0]["id"] if records else None
         request = next((r for r in records if r["id"] == selected), None)
-        choices, entry, code = pending_code(run_id, request) if code_preview is None else code_preview
-        operations = ["Answer"] if request and request["kind"] == "clarification" else ["Approve", "Reject"] if request else []
-        labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or 'Clarification'} · {r['question'].partition(chr(10))[0]}", r["id"])
+        choices, entry, _ = pending_code(run_id, request, load_content=False)
+        asking = bool(request and request["kind"] == "clarification")
+        approval = bool(request and request["kind"] == "approval")
+        labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or 'Clarification'}", r["id"])
                   for r in records]
-        operation = "Answer" if operations == ["Answer"] else None
-        return (request or {}, gr.Dropdown(choices=labels, value=selected),
-                gr.Textbox(value=request["question"] if request else "", visible=bool(request)),
-                gr.Radio(choices=operations, value=operation, visible=bool(operations) and operation != "Answer"),
+        return (request or {}, gr.Dropdown(choices=labels, value=selected, visible=len(labels) > 1),
+                gr.Textbox(value=_request_description(request) if request else "", visible=bool(request)),
+                gr.Accordion(visible=bool(choices), open=False),
                 gr.Dropdown(choices=choices, value=entry, visible=bool(choices)),
-                gr.Code(value=code, visible=bool(code)), gr.Group(visible=bool(records)),
-                *decision_fields(operation))
+                gr.Code(value=""), gr.Group(visible=bool(records)),
+                gr.Textbox(value="", visible=asking), gr.Accordion(visible=approval, open=False),
+                "", gr.Row(visible=approval), gr.Button(visible=asking))
 
     def select_request(run_id, selected):
         run_id = (run_id or "").strip()
@@ -479,13 +660,25 @@ def build_app():
     def update_workspace(run_id, selected=None, *, open_panel=False):
         run_id = (run_id or "").strip()
         choices, current, content, note = workspace_view(run_id, selected)
-        suffix = Path(json.loads(current)[-1]).suffix.lower() if current else ""
-        language = {".py": "python", ".md": "markdown"}.get(suffix)
+        selection = json.loads(current) if current else None
+        filename = selection[-1] if selection else ""
+        suffix = Path(filename).suffix.lower()
+        verified_html = selection and selection[1] == "Verified" and suffix == ".html" and not note
+        template = verified_html and _is_server_template(filename, content)
+        page = _html_preview(content, filename) if verified_html and not template else ""
+        workspace_message = note or ("This server template is shown as source. Run the application to see the rendered page."
+                                     if template else "")
+        language = {".py": "python", ".md": "markdown", ".css": "css", ".js": "javascript"}.get(suffix)
+        if suffix == ".html":
+            language = "html"
         panel = gr.Accordion(visible=bool(run_id), open=True) if open_panel else gr.Accordion(visible=bool(run_id))
         return (panel,
                 gr.Dropdown(choices=choices, value=current, visible=bool(choices)),
-                gr.Code(value=content, language=language, visible=bool(current) and not note),
-                gr.Markdown(value=note, visible=bool(note)))
+                gr.HTML(value=page, visible=bool(page), container=False),
+                gr.Accordion(label="Source and download" if page else "File content",
+                             visible=bool(current) and not note, open=not bool(page)),
+                gr.Code(value=content, language=language),
+                gr.Markdown(value=workspace_message, visible=bool(workspace_message)))
 
     def open_artifact(run_id, payload):
         from urllib.parse import unquote
@@ -494,9 +687,9 @@ def build_app():
             target, _ = json.loads(payload)
             target_run, name = json.loads(unquote(target))
         except (TypeError, ValueError):
-            return [gr.skip()] * 4
+            return [gr.skip()] * 6
         if target_run != run_id or not isinstance(name, str):
-            return [gr.skip()] * 4
+            return [gr.skip()] * 6
         key = json.dumps([run_id, "Verified", "", "", name], ensure_ascii=False)
         return update_workspace(run_id, key, open_panel=True)
 
@@ -506,38 +699,30 @@ def build_app():
                       if m["role"] == "user" and isinstance(m["content"], str) and m["content"].strip()), "")
         title = " ".join(title.split())
         heading = gr.Accordion(label=(title[:48] + ("…" if len(title) > 48 else "")) or "New chat")
-        receipt_update = gr.HTML(value=escape(receipt), visible=bool(receipt))
+        receipt_update = gr.HTML(value=f'<span role="status">{escape(receipt)}</span>', visible=bool(receipt))
         if not run_id:
-            return (history, gr.HTML(value="", visible=False), [], "", {}, gr.Markdown(visible=True), gr.Column(visible=False),
+            return (_display_history(history), gr.HTML(value="", visible=False), [], "", {}, gr.Markdown(visible=True), gr.Column(visible=False),
                     gr.Button(visible=False), receipt_update, gr.Row(visible=False), heading, *request_fields("", []))
         snapshot = runs.get_run_status(run_id)
-        nodes = [[node["id"], node.get("assigned_agent_id"), node["status"],
+        nodes = [[node["id"], node.get("assigned_agent_id"),
+                  _TASK_STATES.get(node["status"], (node["status"].replace("_", " ").capitalize(), ""))[0],
                   node.get("attempt_count", 0)] for node in snapshot["subtasks"]]
         files = delivered_files(run_id)
         records = human_requests.list_requests(run_id)
-        code_preview = pending_code(run_id, records[0] if records else None)
-        fields = request_fields(run_id, records, code_preview=code_preview)
+        fields = request_fields(run_id, records)
         status_text = snapshot["status"]
-        request = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
-        chinese = _uses_chinese(request)
-        labels = {"SUCCEEDED": "已完成", "FAILED": "执行失败", "RUNNING": "执行中",
-                  "WAITING_HUMAN": "等待回复", "WAITING_APPROVAL": "等待审批",
-                  "UNKNOWN": "需要核查", "CANCELLED": "已取消"}
-        label = labels.get(status_text, status_text) if chinese else _TASK_STATES.get(status_text, (status_text, "neutral"))[0]
+        label = _TASK_STATES.get(status_text, (status_text, "neutral"))[0]
         message = f"**{label}**"
         if files:
-            message = "**Implementation and independent verification are complete.**\n\nSelect a filename to preview it here. Use the workspace to download files.\n\n"
-            if chinese:
-                message = "**实现和独立验收已完成。**\n\n点击文件名展开预览，也可以在右侧工作区下载。\n\n"
-            message += "\n\n".join(_inline_file_preview(name, path, chinese) for name, path in files.items())
+            message = ("**Implementation and independent verification are complete.**\n\n"
+                       "Select a filename to preview it here. Use the workspace to download files.\n\n")
+            message += "\n\n".join(_inline_file_preview(name, path) for name, path in files.items())
         elif records:
-            guidance = "请在右侧处理请求，提交后继续执行。" if chinese else "Respond in the side panel to continue."
-            message += "\n\n" + records[0]["question"] + "\n\n" + guidance
+            message += "\n\nRespond to the request in the side panel to continue."
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
-            message += ("\n\n决定已保存，可以在右侧恢复执行。" if chinese
-                        else "\n\nDecision saved. Resume from the side panel.")
+            message += "\n\nDecision saved. Resume from the side panel."
         metrics = runs.get_run_metrics(run_id)
-        message += _elapsed_label(metrics["total_elapsed_seconds"], chinese=chinese, task=True)
+        message += _elapsed_label(metrics["total_elapsed_seconds"], task=True)
         if snapshot.get("error"):
             message += "\n\n" + snapshot["error"]
         can_resume = (snapshot["can_resume"] and not records
@@ -548,7 +733,7 @@ def build_app():
                 gr.Markdown(visible=False), gr.Column(visible=True),
                 gr.Button(visible=can_resume), receipt_update, gr.Row(visible=True), heading, *fields)
 
-    def decide(run_id, request_id, decision, text, reason, session_id, history):
+    def decide(run_id, request_id, text, reason, session_id, history, *, decision, notify):
         if not request_id:
             raise ValueError("Select a request first.")
         run_id = run_id.strip()
@@ -562,11 +747,13 @@ def build_app():
                 (reason or "").strip() or None if decision == "Reject" else None)
         else:
             raise ValueError("Select a valid action.")
-        receipt = f"{record['status']}. Execution resumed."
+        label = {"APPROVED": "Approved", "REJECTED": "Rejected", "ANSWERED": "Answer saved"}[record["status"]]
+        notify(f"{label}. Resuming task…")
+        receipt = f"{label}. Execution resumed."
         try:
             runs.resume_run(run_id)
         except (OSError, ValueError) as exc:
-            receipt = f"{record['status']}. Decision saved, but resume failed: {exc}"
+            receipt = f"{label}. Resume failed: {exc}"
         return refresh(run_id, history, receipt)
 
     def resume(run_id, history):
@@ -581,89 +768,122 @@ def build_app():
                 raise gr.Error(str(exc)) from exc
         return invoke
 
-    def stream_activity(callback, output_count, *, show_chat=False):
+    def stream_activity(callback, output_count, *, show_chat=False, decision_progress=False):
         def stream(*args):
             if show_chat:
                 text, session_id, run_id, attachments, group, role_mode, history = args
                 if not (text or "").strip():
                     raise gr.Error("Enter a message.")
+                if group:
+                    history, _ = _group_history(group)
                 pending = [*(history or []), {"role": "user", "content": text.strip()}]
                 args = (text, session_id, run_id, attachments, group, role_mode)
             started_at = monotonic()
-            loading_text = ("正在生成回复…" if show_chat and _uses_chinese(text)
-                            else "Generating a response…" if show_chat else "Continuing the task…")
-            loading = gr.HTML(value=f'<div class="agentlab-chat-loading" role="status">{loading_text}</div>',
-                              visible=True)
+            loading_text = "Preparing a response" if show_chat else "Resuming the task"
+            feed = LiveActivity()
+
+            def loading():
+                label = escape(feed.chat_label(loading_text))
+                return gr.HTML(value=f'<div class="agentlab-chat-loading" role="status">{label}</div>',
+                               visible=True)
+
             idle = gr.HTML(value="", visible=False)
             updates = Queue()
-            lines = ["Started"]
             active_run = None if show_chat else args[0]
 
             def execute():
                 with observe_activity(updates.put):
                     if show_chat:
-                        return callback(*args, lambda new_id: updates.put((new_id,)))
+                        return callback(*args, lambda new_id: updates.put(("run", new_id)))
+                    if decision_progress:
+                        return callback(*args, notify=lambda message: updates.put(("receipt", message)))
                     return callback(*args)
 
+            unchanged = [gr.skip()] * output_count
+            initial = unchanged.copy()
+            if show_chat:
+                initial[3] = ""
+                initial[5] = _display_history(pending)
+                if group:
+                    initial[2] = ""
+            elif decision_progress:
+                initial[run_outputs.index(receipt)] = gr.HTML(
+                    value='<span role="status">Saving decision…</span>', visible=True)
+                initial[run_outputs.index(pending_panel)] = gr.Group(visible=False)
+                initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
+            yield (*initial, feed.render(running=True, fallback=loading_text), gr.Timer(active=bool(active_run)), loading())
             with ThreadPoolExecutor(max_workers=1) as worker:
                 result = worker.submit(execute)
-                unchanged = [gr.skip()] * output_count
-                initial = (*unchanged[:3], "", unchanged[4], pending) if show_chat else unchanged
-                yield (*initial, _activity_panel(lines, running=True), gr.Timer(active=bool(active_run)), loading)
                 while not result.done() or not updates.empty():
                     try:
                         event = updates.get(timeout=0.25)
                     except Empty:
                         continue
                     if isinstance(event, tuple):
-                        active_run = event[0]
+                        kind, value = event
                         bound = [*unchanged]
-                        bound[2] = active_run
-                        yield (*bound, _activity_panel(lines, running=True), gr.Timer(active=True), gr.skip())
-                    else:
-                        lines.append(event)
-                        frame = list(unchanged)
-                        if show_chat and active_run:
-                            progress = "\n".join(f"- {line}" for line in lines[-4:])
-                            heading = "**正在处理任务**" if _uses_chinese(text) else "**Working on the task**"
-                            frame[-1] = [*pending, {"role": "assistant", "content": heading + "\n\n" + progress}]
-                        yield (*frame, _activity_panel(lines, running=True), gr.skip(), gr.skip())
+                        if kind == "run":
+                            active_run = value
+                            bound[2] = active_run
+                        else:
+                            bound[run_outputs.index(receipt)] = gr.HTML(
+                                value=f'<span role="status">{escape(value)}</span>', visible=True)
+                        yield (*bound, feed.render(running=True, fallback=loading_text),
+                               gr.Timer(active=bool(active_run)), loading())
+                    elif feed.add(event):
+                        yield (*unchanged, feed.render(running=True, fallback=loading_text), gr.skip(), loading())
                 try:
                     outputs = result.result()
                 except (OSError, ValueError) as exc:
-                    failed = (*unchanged[:3], text, unchanged[4], [
-                        *pending, {"role": "assistant", "content": ("处理失败：" if _uses_chinese(text) else "Request failed: ") + str(exc)}]
-                    ) if show_chat else unchanged
-                    yield (*failed, _activity_panel([*lines[-99:], f"Request failed · {exc}"]), gr.Timer(active=False), idle)
+                    if show_chat:
+                        failure_history = [*pending, {
+                            "role": "assistant",
+                            "content": "Request failed: " + str(exc),
+                        }]
+                        # Keep the error through the chained refresh, which reads history state.
+                        failed = (failure_history, *unchanged[1:3], text, unchanged[4],
+                                  _display_history(failure_history))
+                    elif decision_progress:
+                        failed = refresh(args[0], args[-1], "Could not save the decision. " + str(exc))
+                    else:
+                        failed = unchanged
+                    feed.add(ActivityEvent("Request failed", state="failed"))
+                    yield (*failed, feed.render(), gr.Timer(active=False), idle)
                     return
                 if show_chat:
                     if not active_run:
                         messages, *rest = outputs
                         last = messages[-1]
-                        duration = _elapsed_label(monotonic() - started_at, chinese=_uses_chinese(text))
+                        duration = _elapsed_label(monotonic() - started_at)
                         messages = [*messages[:-1], {**last, "content": last["content"] + duration}]
                         outputs = (messages, *rest)
-                    outputs = (*outputs, gr.skip() if active_run else outputs[0])
-                yield (*outputs, _activity_panel([*lines[-99:], "Processing finished"]), gr.Timer(active=False), idle)
+                    outputs = (*outputs, _display_history(outputs[0]))
+                yield (*outputs, feed.render(), gr.Timer(active=False), idle)
         return stream
 
+    def clear_activity():
+        return LiveActivity().render()
+
     with gr.Blocks(title="AgentLab", analytics_enabled=False) as demo:
-        gr.Markdown("# AgentLab")
-        with gr.Row():
-            with gr.Column(scale=1, min_width=165):
-                new_chat = gr.Button("New chat")
+        gr.HTML('<div class="agentlab-brand" role="heading" aria-level="1">AgentLab</div>', container=False)
+        with gr.Row(elem_id="agentlab-layout"):
+            with gr.Column(scale=1, min_width=220, elem_id="agentlab-sidebar"):
+                new_chat = gr.Button("New chat", variant="primary")
                 with gr.Accordion("Role Initialization", open=False) as role_panel:
                     role_mode = gr.Radio(["Default roles", "Custom roles"], value="Default roles", label="Roles for this chat")
-                    with gr.Group(visible=False) as custom_settings:
+                    with gr.Group(visible=False, elem_id="role-settings") as custom_settings:
                         teams = gr.Dropdown(label="Saved settings", choices=[], interactive=True)
-                        start_team = gr.Button("Start chat with settings")
-                        role_upload = gr.File(label="Role file (.md or .json)", file_types=[".md", ".json"], type="filepath")
-                        import_team = gr.Button("Import roles and start chat")
+                        start_team = gr.Button("Use saved settings")
+                        role_upload = gr.UploadButton("Upload roles and start chat", file_types=[".md", ".json"],
+                                                      type="filepath", elem_id="role-upload", size="sm")
+                        role_notice = gr.Markdown(visible=False)
                 group_state = gr.State()
                 team_header = gr.HTML(visible=False)
-                recent = gr.Radio(label="Recent chats", choices=[], interactive=True, container=False, elem_id="recent-conversations")
+                gr.Markdown("**Recent chats**", elem_id="recent-heading")
+                recent = gr.Radio(label="Recent chats", choices=[], interactive=True, show_label=False,
+                                  container=False, elem_id="recent-conversations")
                 delete_button = gr.Button("Delete selected chat", size="sm", elem_id="delete-recent")
-            with gr.Column(scale=3):
+            with gr.Column(scale=3, min_width=350, elem_id="agentlab-conversation"):
                 with gr.Accordion("New chat", open=False) as conversation_heading:
                     with gr.Row():
                         session_id = gr.Textbox(label="Chat session ID")
@@ -671,7 +891,7 @@ def build_app():
                 with gr.Row(elem_id="chat-task-toolbar", visible=False) as chat_task_toolbar:
                     status = gr.HTML(container=False, min_width=0, visible=False)
                     refresh_button = gr.Button("Refresh", size="sm", variant="secondary", scale=0, elem_id="task-refresh")
-                chat = gr.Chatbot(label="Chat", height="clamp(380px, 68dvh, 820px)",
+                chat = gr.Chatbot(label="Chat", height="clamp(340px, 58dvh, 740px)",
                                   sanitize_html=True, elem_id="task-chat")
                 chat_loading = gr.HTML(value="", visible=False, container=False)
                 workspace_link = gr.Textbox(visible="hidden", elem_id="workspace-link", show_label=False, lines=2)
@@ -690,26 +910,30 @@ def build_app():
                 upload_button.upload(append_uploads, [upload_button, attachments], attachments, api_visibility="private")
                 attachments.change(lambda files: gr.update(visible=bool(files)), attachments, attachments,
                                   api_visibility="private")
-            with gr.Column(scale=2):
+            with gr.Column(scale=2, min_width=260, elem_id="agentlab-task-pane"):
                 gr.Markdown("### Current task")
+                activity_log = gr.HTML(value=LiveActivity().render(), container=False, elem_id="task-activity")
                 empty = gr.Markdown("Start a task in chat to see its progress and results.")
                 run_id = gr.State("")
                 with gr.Column(visible=False, elem_id="task-summary") as active:
                     with gr.Row(elem_id="task-actions"):
                         resume_button = gr.Button("Resume", size="sm", variant="primary", scale=0,
                                                   visible=False, elem_id="task-resume")
-                    with gr.Group(visible=False) as pending_panel:
+                    with gr.Group(visible=False, elem_id="agentlab-pending") as pending_panel:
                         gr.Markdown("#### Pending requests")
-                        request_id = gr.Dropdown(label="Select a request", interactive=True)
+                        request_id = gr.Dropdown(label="Select a request", interactive=True, visible=False)
                         request_question = gr.Textbox(label="Request and review findings", interactive=False,
-                                                      lines=3, max_lines=12, visible=False)
-                        pending_file = gr.Dropdown(label="Code to run", interactive=True)
-                        pending_preview = gr.Code(label="Approval snapshot", language="python", interactive=False)
-                        decision = gr.Radio([], label="Action", interactive=True)
+                                                      lines=2, max_lines=8, visible=False)
+                        with gr.Row(visible=False, elem_id="agentlab-approval-actions") as approval_actions:
+                            approve_button = gr.Button("Approve", variant="primary")
+                            reject_button = gr.Button("Reject", variant="secondary")
                         response = gr.Textbox(label="Your answer", visible=False)
+                        save = gr.Button("Submit answer", variant="primary", visible=False)
                         with gr.Accordion("Add a reason (optional)", open=False, visible=False) as reason_panel:
                             reason = gr.Textbox(label="Reason for rejection")
-                        save = gr.Button("Confirm and continue", variant="primary", interactive=False)
+                        with gr.Accordion("Review code", open=False, visible=False) as code_panel:
+                            pending_file = gr.Dropdown(label="Code to run", interactive=True)
+                            pending_preview = gr.Code(label="Approval snapshot", language="python", interactive=False)
                         with gr.Accordion("Request details", open=False):
                             requests = gr.JSON()
                     receipt = gr.HTML(visible=False, container=False, elem_id="task-receipt")
@@ -720,20 +944,20 @@ def build_app():
                 with gr.Accordion("Workspace", open=True, visible=False, elem_id="task-workspace") as workspace_panel:
                     workspace_note = gr.Markdown()
                     artifact = gr.Dropdown(label="File", interactive=True, visible=False)
-                    preview = gr.Code(label="File preview", lines=16, max_lines=24, interactive=False,
-                                      visible=False, buttons=["copy", "download"])
-                activity_log = gr.HTML(value=_activity_panel(), container=False, elem_id="task-activity")
+                    html_preview = gr.HTML(visible=False, container=False)
+                    with gr.Accordion("File content", visible=False, open=True) as source_panel:
+                        preview = gr.Code(label="File preview", lines=16, max_lines=24, interactive=False,
+                                          buttons=["copy", "download"])
                 workspace_timer = gr.Timer(value=1.5, active=False)
 
         chat_inputs = [prompt, session_id, run_id, attachments, group_state, role_mode]
         chat_outputs = [history, session_id, run_id, prompt, recent]
-        decision_outputs = [response, reason_panel, reason, save]
-        request_outputs = [requests, request_id, request_question, decision, pending_file, pending_preview, pending_panel,
-                           *decision_outputs]
+        request_outputs = [requests, request_id, request_question, code_panel, pending_file, pending_preview, pending_panel,
+                           response, reason_panel, reason, approval_actions, save]
         run_outputs = [chat, status, nodes, workspace, metrics, empty, active, resume_button, receipt,
                        chat_task_toolbar, conversation_heading, *request_outputs]
         file_inputs = [run_id, artifact]
-        file_outputs = [workspace_panel, artifact, preview, workspace_note]
+        file_outputs = [workspace_panel, artifact, html_preview, source_panel, preview, workspace_note]
         workspace_link.input(handle_errors(open_artifact), [run_id, workspace_link], file_outputs,
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
@@ -743,10 +967,11 @@ def build_app():
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         group_outputs = [history, session_id, run_id, prompt, group_state, team_header, role_mode]
-        import_team.click(handle_errors(import_group), role_upload,
-                          [*group_outputs, teams, recent, delete_button, role_upload], api_visibility="private").success(
+        role_upload.change(upload_roles, role_upload,
+                           [*group_outputs, teams, recent, delete_button, role_panel, role_notice, role_upload],
+                           show_progress="hidden", api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
-        start_team.click(handle_errors(start_saved_group), teams, [*group_outputs, teams, recent, delete_button],
+        start_team.click(handle_errors(start_saved_group), teams, [*group_outputs, teams, recent, delete_button, role_panel],
                          api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         role_mode.change(lambda mode: gr.Group(visible=mode == "Custom roles"), role_mode, custom_settings,
@@ -777,15 +1002,22 @@ def build_app():
             api_visibility="private",
         ).success(handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         recent.input(handle_errors(open_recent), recent, [*group_outputs, delete_button], api_visibility="private").success(
-            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
-        new_chat.click(lambda: ([], "", "", "", recent_choices(), gr.Accordion(open=True),
-                                gr.File(value=None, visible=False)),
-                       outputs=[*chat_outputs, role_panel, attachments], api_visibility="private").success(
-            clear_group, outputs=[group_state, team_header, role_mode, teams, delete_button], api_visibility="private").success(
-            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
+            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
+            clear_activity, outputs=activity_log, api_visibility="private")
+        def new_conversation():
+            return ([], "", "", "", recent_choices(), gr.Accordion(open=True),
+                    gr.File(value=None, visible=False), *clear_group(),
+                    gr.Markdown(value="", visible=False))
+
+        new_chat.click(new_conversation,
+                       outputs=[*chat_outputs, role_panel, attachments, group_state, team_header, role_mode,
+                                teams, delete_button, role_notice], api_visibility="private").success(
+            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
+            clear_activity, outputs=activity_log, api_visibility="private")
         load.click(handle_errors(load_chat), session_id, [history, run_id], api_visibility="private").success(
             clear_group, outputs=[group_state, team_header, role_mode, teams, delete_button], api_visibility="private").success(
-            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
+            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
+            clear_activity, outputs=activity_log, api_visibility="private")
         run_id.change(handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, queue=False, api_visibility="private")
         artifact.input(handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, queue=False, api_visibility="private")
         workspace_timer.tick(handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, queue=False,
@@ -794,19 +1026,27 @@ def build_app():
                          api_visibility="private")
         pending_file.input(handle_errors(select_code), [run_id, request_id, pending_file], pending_preview,
                            api_visibility="private")
+        code_panel.expand(handle_errors(select_code), [run_id, request_id, pending_file], pending_preview,
+                          show_progress="hidden", api_visibility="private")
         refresh_button.click(handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         resume_button.click(stream_activity(resume, len(run_outputs)), [run_id, history],
                             [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
-        decision.input(decision_fields, decision, decision_outputs, preprocess=False, api_visibility="private")
-        save.click(stream_activity(decide, len(run_outputs)),
-                   [run_id, request_id, decision, response, reason, session_id, history],
-                   [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").then(
-            handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
+        for button, decision in ((approve_button, "Approve"), (reject_button, "Reject"), (save, "Answer")):
+            callback = partial(decide, decision=decision)
+            button.click(stream_activity(callback, len(run_outputs), decision_progress=True),
+                         [run_id, request_id, response, reason, session_id, history],
+                         [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden",
+                         api_visibility="private").then(
+                handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
     return demo
 
 
 if __name__ == "__main__":
+    import gradio as gr
+
     build_app().launch(server_name="127.0.0.1", share=False, blocked_paths=[".env", "runs"],
-                       css=_TASK_PANEL_CSS, js=_WORKSPACE_LINK_JS)
+                       css=_TASK_PANEL_CSS, js=_WORKSPACE_LINK_JS, footer_links=[],
+                       theme=gr.themes.Soft(primary_hue="indigo", neutral_hue="slate",
+                                             font=["Inter", "Segoe UI", "sans-serif"]))

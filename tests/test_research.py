@@ -257,6 +257,11 @@ class ResearchTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 assistant.parse_intent(json.dumps({"kind": "research", **SCOPE, **change}))
 
+    def test_invalid_json_intent_reports_trailing_content_for_retry(self):
+        response = '{"kind":"task"} trailing content'
+        with self.assertRaisesRegex(ValueError, "Extra data"):
+            assistant.parse_intent(response)
+
     def test_cli_routes_weather_to_real_loop_with_visible_events(self):
         self.client.complete.side_effect = [json.dumps({"kind": "research", **SCOPE}),
             action("web_search", query="上海 2026-11-13 天气"), final()]
@@ -412,7 +417,8 @@ class GraphWebBudgetTests(unittest.TestCase):
             from src.orchestration.models import Action
             actions = [Action("web_search", {"query": query})
                        for query in ("first", " FIRST ", "second", "third", "fourth", "fifth")]
-            actions.extend([Action("fetch_url", {"url": "https://example.com/story"}),
+            actions.extend([Action("fetch_url", {"url": "https://example.com/title-only"}),
+                            Action("fetch_url", {"url": "https://example.com/story"}),
                             Action("write_file", {"path": "sources.md", "content": "Evidence"}),
                             Action("finish", {})])
             agent = SimpleNamespace(history=[], next_action=Mock(side_effect=actions))
@@ -420,7 +426,10 @@ class GraphWebBudgetTests(unittest.TestCase):
             def execute(context, action, **options):
                 if action.name == "write_file":
                     (root / "sources.md").write_text(action.arguments["content"], encoding="utf-8")
-                output = "Actual article text" if action.name == "fetch_url" else "[]"
+                output = "[]"
+                if action.name == "fetch_url":
+                    output = ("Home\nProducts\nOverview" if action.arguments["url"].endswith("title-only")
+                              else "This official report documents the outcome and explains how the measured results were calculated.")
                 return ExecutionOutcome(None, "SUCCEEDED", ToolResult(True, output=output))
 
             executor = SimpleNamespace(execute_action=Mock(side_effect=execute))
@@ -430,8 +439,9 @@ class GraphWebBudgetTests(unittest.TestCase):
         statuses = [event["status"] for event in result["events"]]
         self.assertIn("WEB_DUPLICATE", statuses)
         self.assertIn("WEB_BUDGET_EXHAUSTED", statuses)
-        self.assertEqual(executor.execute_action.call_count, 6)
+        self.assertIn("WEB_INSUFFICIENT_CONTENT", statuses)
+        self.assertEqual(executor.execute_action.call_count, 7)
         evidence, = web_evidence(result["events"])
         self.assertEqual(evidence["url"], "https://example.com/story")
-        self.assertEqual(evidence["excerpt"], "Actual article text")
+        self.assertEqual(evidence["excerpt"], "This official report documents the outcome and explains how the measured results were calculated.")
         self.assertIsNotNone(evidence["retrieved_at"])

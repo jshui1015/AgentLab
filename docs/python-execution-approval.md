@@ -1,6 +1,9 @@
 # Python 执行快照审批
 
-统一 Graph 的 Coder、局部 Verifier、最终 Verifier 均通过 ToolExecutor 执行 Python。每个新的执行快照都先进入 WAITING_APPROVAL。审批不是对任意 Python 的安全认证；批准的是指定身份、执行轮次、文件快照和受限 Docker 环境的一次执行。
+> 文档核对：2026-11-17。默认 risk 模式按审查发现申请审批；all 等非 risk 配置要求每次执行审批。入口、依赖、数据及环境变化会影响快照绑定。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
+统一 Graph 的 Coder、局部 Verifier、最终 Verifier 均通过 ToolExecutor 执行 Python。默认 risk 模式按代码审查结果决定是否进入 WAITING_APPROVAL；显式 all 等非 risk 配置要求每次执行审批。无论是否审批，都使用受控执行快照。审批不是对任意 Python 的安全认证；批准的是指定身份、执行轮次、文件快照和受限 Docker 环境的一次执行。
 
 ## 绑定与执行
 

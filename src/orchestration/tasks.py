@@ -5,6 +5,7 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.orchestration.artifacts import ARTIFACT_SUFFIXES, artifact_paths
 from src.tools.files import FileTools
 
 
@@ -23,6 +24,9 @@ class TaskDefinition:
     planning: dict | None = None
     behavior_check: str | None = None
     python_dependencies: dict | None = None
+    original_user_request: str = ""
+    clarifications: tuple[dict, ...] = ()
+    requirement_tracking: bool = False
 
 
 def _safe_relative_path(value: object, field_name: str, code=False) -> str:
@@ -31,7 +35,7 @@ def _safe_relative_path(value: object, field_name: str, code=False) -> str:
     path = Path(value)
     if path.is_absolute() or path.drive or ".." in path.parts:
         raise ValueError(f"{field_name} 必须是安全的相对路径")
-    if path.suffix.lower() not in ({".txt", ".md", ".py"} if code else {".txt", ".md"}):
+    if path.suffix.lower() not in (ARTIFACT_SUFFIXES if code else {".txt", ".md"}):
         raise ValueError(f"{field_name} 文件类型不受支持")
     return path.as_posix()
 
@@ -45,7 +49,11 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"无法读取任务配置：{exc}") from exc
-    if not isinstance(raw, dict) or set(raw) - {"name", "goal", "inputs", "outputs", "validator", "permission_policy", "memory_mode", "planning", "behavior_check", "python_dependencies"} or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
+    if not isinstance(raw, dict) or set(raw) - {
+            "name", "goal", "inputs", "outputs", "validator", "permission_policy",
+            "memory_mode", "planning", "behavior_check", "python_dependencies",
+            "original_user_request", "clarifications", "requirement_tracking"
+    } or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
         raise ValueError("任务配置必须包含 name、goal、inputs、outputs、validator，可选 permission_policy、memory_mode")
     if not isinstance(raw["name"], str) or not raw["name"].strip():
         raise ValueError("任务 name 必须是非空字符串")
@@ -64,12 +72,15 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
         source_path = (path.parent / source_relative).resolve()
         if not source_path.is_relative_to(project_root) or not source_path.is_file():
             raise ValueError(f"输入源文件不存在或越出项目目录：{source}")
-        if source_path.suffix.lower() not in {".txt", ".md", ".py"}:
+        if source_path.suffix.lower() not in ARTIFACT_SUFFIXES:
             raise ValueError("输入源文件文件类型不受支持")
         inputs[destination] = source_path
     if not isinstance(raw["outputs"], list) or not raw["outputs"]:
         raise ValueError("任务 outputs 必须是非空数组")
     outputs = tuple(_safe_relative_path(value, "输出路径", code=True) for value in raw["outputs"])
+    for name in (*inputs, *outputs):
+        if Path(name).suffix.lower() == ".js":
+            artifact_paths([name])
     if len(outputs) != len(set(outputs)):
         raise ValueError("任务 outputs 不能重复")
     if set(inputs).intersection(outputs):
@@ -89,8 +100,25 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
     planning = validate_planning(raw["planning"]) if "planning" in raw else None
     from src.sandbox.dependencies import validate_dependencies
     dependencies = validate_dependencies(raw["python_dependencies"]) if "python_dependencies" in raw else None
+    original_user_request = raw.get("original_user_request")
+    if original_user_request is None:
+        from src.orchestration.source_policy import original_request
+        original_user_request = original_request(raw["goal"])
+    if not isinstance(original_user_request, str) or not original_user_request.strip():
+        raise ValueError("original_user_request 必须为非空字符串")
+    clarifications = raw.get("clarifications", [])
+    if (not isinstance(clarifications, list) or any(
+            not isinstance(item, dict) or set(item) != {"question", "answer"}
+            or any(not isinstance(item[key], str) or not item[key].strip()
+                   for key in ("question", "answer"))
+            for item in clarifications)):
+        raise ValueError("clarifications 必须为 question/answer 字符串对象数组")
+    requirement_tracking = raw.get("requirement_tracking", False)
+    if type(requirement_tracking) is not bool:
+        raise ValueError("requirement_tracking 必须为布尔值")
     return TaskDefinition(raw["name"].strip(), raw["goal"].strip(), inputs,
-                          outputs, raw["validator"], policy, mode, planning, behavior, dependencies)
+                          outputs, raw["validator"], policy, mode, planning, behavior, dependencies,
+                          original_user_request, tuple(clarifications), requirement_tracking)
 
 
 def prepare_workspace(definition: TaskDefinition, workspace: Path) -> None:

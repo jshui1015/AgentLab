@@ -77,6 +77,121 @@ class GraphRevisionTests(unittest.TestCase):
         self.assertEqual(result["revision_count"], 2)
         self.assertEqual(calls, {"code": 2, "docs": 3, "other": 1, "qa": 2})
 
+    def test_local_evidence_defect_reopens_source_owner(self):
+        calls = Counter()
+        defect = {"command": "Check HBM claim", "expected": "source supports claim",
+                  "actual": "support missing", "files": ["sources.md"]}
+
+        def handler(node, inputs):
+            calls[node.id] += 1
+            if node.id == "deck" and calls[node.id] == 1:
+                return {"success": False, "local_verification": {
+                    "success": False, "revision_required": True, "defects": [defect]}}
+            if node.id == "collect" and calls[node.id] == 2:
+                self.assertEqual(inputs["__revision__"]["defects"], [defect])
+            return {"success": True}
+
+        plan = json.dumps({"subtasks": [
+            {**row("collect", "coder"), "inputs": [], "outputs": ["sources.md"]},
+            {**row("deck", "coder", ("collect",)), "inputs": ["sources.md"], "outputs": ["deck.html"]},
+            {**row("unrelated", "coder"), "inputs": [], "outputs": ["other.md"]},
+            {**row("qa", "verifier", ("collect", "deck", "unrelated")),
+             "inputs": ["sources.md", "deck.html", "other.md"], "outputs": []},
+        ]})
+        result = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler}).run(plan, "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(calls, {"collect": 2, "deck": 2, "unrelated": 1, "qa": 1})
+
+    def test_local_docs_defect_reopens_only_owner_and_its_consumers(self):
+        calls = Counter()
+        defect = {"command": "Check app startup", "expected": "Use the documented entry point",
+                  "actual": "The app has no entry point", "files": ["app.py"]}
+
+        def handler(node, inputs):
+            calls[node.id] += 1
+            if node.id == "docs" and calls[node.id] == 1:
+                return {"success": False, "local_verification": {
+                    "success": False, "revision_required": True, "defects": [defect]}}
+            if node.id == "code" and calls[node.id] == 2:
+                self.assertEqual(inputs["__revision__"]["defects"], [defect])
+            return {"success": True}
+
+        plan = json.dumps({"subtasks": [
+            {**row("code", "coder"), "inputs": [], "outputs": ["app.py"]},
+            {**row("other", "coder"), "inputs": [], "outputs": ["config.md"]},
+            {**row("docs", "coder", ("code", "other")), "inputs": ["app.py", "config.md"],
+             "outputs": ["README.md"]},
+            {**row("qa", "verifier", ("code", "docs", "other")),
+             "inputs": ["app.py", "README.md", "config.md"], "outputs": []},
+        ]})
+        result = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler},
+                                max_revisions=1).run(plan, "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(calls, {"code": 2, "other": 1, "docs": 2, "qa": 1})
+        self.assertEqual(result["revision_count"], 1)
+
+    def test_default_report_correction_reuses_research_and_private_draft(self):
+        plan = json.dumps({"subtasks": [
+            {**row("collect", "coder"), "inputs": [], "outputs": ["sources.md"]},
+            {**row("draft", "coder", ("collect",)), "inputs": ["sources.md"], "outputs": ["deck.html"]},
+            {**row("qa", "verifier", ("collect", "draft")), "inputs": ["sources.md", "deck.html"], "outputs": []},
+        ]})
+        for allowed in (False, True):
+            with self.subTest(allowed=allowed):
+                calls = Counter()
+                evidence = {"success": True, "artifacts": {"sources.md": "Verified date announcement"}}
+
+                def handler(node, inputs):
+                    calls[node.id] += 1
+                    if node.id == "collect":
+                        if calls[node.id] == 1:
+                            return {"success": False, "local_verification": {
+                                "success": False, "revision_required": True, "feedback": "Find better evidence"}}
+                        return evidence
+                    if node.id == "draft":
+                        self.assertEqual(inputs["collect"], evidence)
+                        if calls[node.id] == 1:
+                            return {"success": False, "revision_drafts": {"deck.html": "<p>Wrong claim</p>"},
+                                    "local_verification": {"success": False, "revision_required": True, "defects": [
+                                        {"command": "Match cited document", "expected": "Announcement date only",
+                                         "actual": "Claimed results", "files": ["deck.html"]},
+                                    ]}}
+                        self.assertEqual(inputs["__revision_files__"], {"deck.html": "<p>Wrong claim</p>"})
+                        self.assertTrue(inputs["__unpublished_revision__"])
+                        return {"success": True, "artifacts": {"deck.html": "<p>Announcement date only</p>"}}
+                    self.assertEqual(inputs["draft"]["artifacts"]["deck.html"], "<p>Announcement date only</p>")
+                    return {"success": True}
+
+                scheduler = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler},
+                                            max_revisions=1)
+                result = scheduler.run(plan, "task", metadata={"allow_report_correction": allowed})
+                self.assertEqual(calls["collect"], 2)
+                self.assertEqual(calls["draft"], 2 if allowed else 1)
+                self.assertEqual(result["status"], "SUCCEEDED" if allowed else "FAILED")
+
+    def test_report_correction_also_allows_one_bounded_extra_node_attempt(self):
+        calls = Counter()
+        defect = {"command": "Check a cited claim", "expected": "Exact supporting excerpt",
+                  "actual": "Unsupported claim", "files": ["report.md"]}
+
+        def handler(node, inputs):
+            calls[node.id] += 1
+            if node.id == "write" and calls[node.id] < 3:
+                return {"success": False, "revision_drafts": {"report.md": "Previous draft"},
+                        "local_verification": {"success": False, "revision_required": True, "defects": [defect]}}
+            return {"success": True}
+
+        plan = json.dumps({"subtasks": [
+            {**row("research", "coder"), "inputs": [], "outputs": ["sources.md"]},
+            {**row("write", "coder", ("research",)), "inputs": ["sources.md"], "outputs": ["report.md"]},
+            {**row("verify", "verifier", ("write",)), "inputs": ["report.md"], "outputs": []},
+        ]})
+        result = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler},
+                                max_revisions=1).run(plan, "task", metadata={"allow_report_correction": True})
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(calls, {"research": 1, "write": 3, "verify": 1})
+        self.assertEqual(result["revision_count"], 2)
+
     def test_repeated_failure_stops_at_budget(self):
         registry = self.setup_graph()
         counts = Counter()

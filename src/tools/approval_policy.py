@@ -24,11 +24,13 @@ def inspect_action(executor, action, arguments, *, review_findings=None):
     """Return a runtime-bound action and whether human approval is required."""
     name=action.name
     if name=='run_python':
-        for output in executor.writable_outputs:
+        outputs = executor.python_writable_outputs(arguments["path"])
+        for output in outputs:
             executor.files._ensure_writable(executor.files.resolve_path(output))
         from src.sandbox.execution_snapshot import ExecutionSnapshot
         from src.sandbox.python_review import review_reasons
-        snapshot=ExecutionSnapshot(executor.workspace,arguments['path'],executor.runner,executor.writable_outputs, context=executor._execution_context, phase=executor.execution_phase)
+        snapshot = ExecutionSnapshot(executor.workspace, arguments["path"], executor.runner, outputs,
+                                     context=executor._execution_context, phase=executor.execution_phase)
         try:
             reasons = snapshot.review_findings if snapshot.review_findings is not None else review_reasons(snapshot)
             if os.environ.get("AGENTLAB_PYTHON_APPROVAL", "risk") != "risk":

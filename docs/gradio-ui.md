@@ -1,5 +1,8 @@
 # Gradio interface
 
+> 文档核对：2026-11-17。界面共享 application；支持普通聊天、角色导入与持久群聊、输入上传、人工请求、实时活动和工作区预览。不要仅凭应用层测试宣称浏览器交互已验收。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
 From the repository root:
 
 ```bash
@@ -7,7 +10,7 @@ python -m pip install -r requirements-ui.txt
 python -m src.ui.gradio_app
 ```
 
-Open the local address printed at startup. The default is `http://127.0.0.1:7860`. Set `GRADIO_SERVER_PORT` to use another port. The service binds to localhost. Configure HKGAI and Docker using the [README](../README.md).
+Open the local address printed at startup. The default is `http://127.0.0.1:7860`. Set `GRADIO_SERVER_PORT` to use another port. The service binds to localhost. Configure HKGAI or DeepSeek via LLM_PROVIDER, and Docker, using the [README](../README.md). See [custom teams](custom-teams.md) for roster import and team-size limits.
 
 ## Chat, tasks, and workspace
 

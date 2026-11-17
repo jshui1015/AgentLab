@@ -49,6 +49,15 @@ class ActionParserTests(unittest.TestCase):
 
 
 class JsonAgentTests(unittest.TestCase):
+    def test_agent_unwraps_one_fenced_action_without_relaxing_validation(self):
+        task = Task("example", Path("unused"))
+        client = ScriptedClient(['```json\n{"name":"finish","arguments":{}}\n```'])
+        self.assertEqual(JsonAgent(client).next_action(task, None).name, "finish")
+        for response in ('prose\n```json\n{"name":"finish","arguments":{}}\n```',
+                         '```json\n{"name":"shell","arguments":{}}\n```'):
+            with self.subTest(response=response), self.assertRaises(ActionParseError):
+                JsonAgent(ScriptedClient([response]), max_format_retries=0).next_action(task, None)
+
     def test_corrects_one_malformed_response(self):
         client = ScriptedClient(["bad JSON", '{"name":"finish","arguments":{}}'])
         agent = JsonAgent(client)
@@ -71,6 +80,7 @@ class JsonAgentTests(unittest.TestCase):
         self.assertIn("- finish", first_prompt)
         self.assertNotIn("- run_python", first_prompt)
         self.assertNotIn("- git_push", first_prompt)
+        self.assertIn("不要重复读取同一路径", first_prompt)
         self.assertIn("run_python", client.complete.call_args.args[0][-1]["content"])
         self.assertEqual(result.name, "finish")
 
@@ -106,6 +116,32 @@ class JsonAgentTests(unittest.TestCase):
         self.assertTrue(any(m["role"] == "assistant" and "run_python" in m["content"]
                             for m in request))
         self.assertEqual(action.name, "write_file")
+
+    def test_history_window_scales_to_keep_declared_file_reads_visible(self):
+        client = Mock()
+        client.complete.return_value = '{"name":"finish","arguments":{}}'
+        task = Task(
+            "write docs",
+            Path("unused"),
+            input_files=tuple(f"input{i}.py" for i in range(8)),
+            output_files=("README.md", "DESIGN_NOTES.md"),
+        )
+        agent = JsonAgent(client)
+        read_output = "relevant source details " * 200
+        agent.history.extend([
+            {"role": "assistant", "content": json.dumps({
+                "name": "read_file", "arguments": {"path": "models.py"},
+            })},
+            {"role": "user", "content": json.dumps({
+                "task_id": task.id,
+                "last_result": {"success": True, "output": read_output},
+            })},
+            *({"role": "user", "content": "intervening action"} for _ in range(10)),
+        ])
+
+        self.assertEqual(agent.next_action(task, None).name, "finish")
+        model_messages = client.complete.call_args.args[0]
+        self.assertEqual(json.loads(model_messages[2]["content"])["last_result"]["output"], read_output)
 
     def test_does_not_share_history_between_tasks(self):
         agent = JsonAgent(ScriptedClient(['{"name":"finish","arguments":{}}']))

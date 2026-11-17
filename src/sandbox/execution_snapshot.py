@@ -4,9 +4,29 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
+from src.tools.files import DEFAULT_ALLOWED_EXTENSIONS
 
-ALLOWED={'.py','.txt','.md','.json','.csv'}
+ALLOWED=DEFAULT_ALLOWED_EXTENSIONS | {'.json','.csv'}
+WRITABLE_OUTPUT_SUFFIXES={'.txt','.md','.json','.csv'}
+# Browser assets are readable snapshot inputs. Python execution must not overwrite them.
+READ_ONLY_OUTPUT_SUFFIXES={'.html','.css','.js'}
 MAX_BYTES=8*1024*1024
+
+
+def is_python_writable_output(path):
+    return Path(path).suffix.lower() in WRITABLE_OUTPUT_SUFFIXES
+
+
+def is_python_read_only_output(path):
+    return Path(path).suffix.lower() in READ_ONLY_OUTPUT_SUFFIXES
+
+
+def is_test_entry(entry):
+    path = Path(entry)
+    return path.suffix.lower() == ".py" and (
+        path.name == "test.py" or path.name.startswith(("test_", "check_"))
+        or path.parts[0] in {"tests", "verification_tests"}
+    )
 
 
 class ExecutionSnapshot:
@@ -45,7 +65,7 @@ class ExecutionSnapshot:
             entry=candidate.resolve().relative_to(self.root).as_posix()
             for output in self.outputs:
                 target=self.root/output
-                if not target.resolve().is_relative_to(self.root) or target.suffix.lower() not in {'.md','.txt','.json','.csv'}:
+                if not target.resolve().is_relative_to(self.root) or not is_python_writable_output(output):
                     raise ValueError('只允许声明的数据/文档输出可写，不能将代码或目录设为可写')
                 target.parent.mkdir(parents=True,exist_ok=True)
                 destination=self.output_root/output;destination.parent.mkdir(parents=True,exist_ok=True)
@@ -63,9 +83,7 @@ class ExecutionSnapshot:
             from src.sandbox.python_review import review_reasons
             if not self.outputs and type(runner) is DockerRunner:
                 self.review_findings = review_reasons(self)
-                entry_is_test = (Path(entry).name.startswith("test_")
-                                 or Path(entry).parts[0] == "verification_tests")
-                if (self.review_findings and entry_is_test
+                if (self.review_findings and is_test_entry(entry)
                         and not review_reasons(self, guarded_cli=True)):
                     guard = Path(__file__).with_name("cli_guard.py")
                     self.binding["cli_guard_sha256"] = hashlib.sha256(guard.read_bytes()).hexdigest()

@@ -9,8 +9,10 @@ from src.orchestration.models import Task, ToolResult
 class Client:
     def __init__(self, actions):
         self.actions = iter(actions)
+        self.last = None
     def complete(self, messages):
-        return json.dumps(next(self.actions))
+        self.last = next(self.actions, self.last)
+        return json.dumps(self.last)
 
 
 def action(name, **arguments):
@@ -18,8 +20,9 @@ def action(name, **arguments):
 
 
 class Runner:
-    def __init__(self, success):
+    def __init__(self, success, output="test result"):
         self.success = success
+        self.output = output
     def execution_config(self):
         return {"image":"fake-image", "network":"none", "timeout":30}
     def run_snapshot(self, workspace, path, output_root, outputs):
@@ -27,23 +30,24 @@ class Runner:
     def run_python(self, workspace, path):
         # Even a test which mutates the copied code cannot change the original.
         (workspace / "heap.py").write_text("changed", encoding="utf-8")
-        return ToolResult(self.success, output="test result")
+        return ToolResult(self.success, output=self.output)
 
 
 class VerifierTests(unittest.TestCase):
-    def run_case(self, actions, success=True, goal="implement heap"):
+    def run_case(self, actions, success=True, goal="implement heap", *, max_steps=None, output="test result"):
         with tempfile.TemporaryDirectory() as folder:
             workspace = Path(folder)
             (workspace / "heap.py").write_text("original", encoding="utf-8")
             task = Task(goal, workspace, output_files=("heap.py",), validator="agent")
-            client=Client(actions);runner=Runner(success)
-            result = verify_with_agent(task, client, runner=runner, max_steps=len(actions))
+            client=Client(actions);runner=Runner(success, output)
+            budget = len(actions) if max_steps is None else max_steps
+            result = verify_with_agent(task, client, runner=runner, max_steps=budget)
             while result.get("status")=="WAITING_APPROVAL":
                 from src.hitl.service import HumanApprovalService
                 from src.hitl.store import ApprovalStore
                 service=HumanApprovalService(ApprovalStore(Path(result["continuation"]["workspace"]).parent/"approval.sqlite"))
                 service.decide_approval(task.id,result["request_id"],"approve")
-                result=verify_with_agent(task,client,runner=runner,max_steps=len(actions),continuation=result["continuation"])
+                result=verify_with_agent(task,client,runner=runner,max_steps=budget,continuation=result["continuation"])
             self.assertEqual((workspace / "heap.py").read_text(encoding="utf-8"), "original")
             return result
 
@@ -59,9 +63,45 @@ class VerifierTests(unittest.TestCase):
         self.assertTrue(result["revision_required"])
         self.assertEqual(result["defects"], [defect])
 
+    def test_local_defect_may_name_only_an_authorized_graph_input(self):
+        defect = {"command": "Check startup", "expected": "Has startup entry point",
+                  "actual": "Missing entry point", "files": ["app.py"]}
+        with tempfile.TemporaryDirectory() as folder:
+            workspace = Path(folder)
+            for path in ("README.md", "app.py", "user_input.md"):
+                (workspace / path).write_text("Fixture", encoding="utf-8")
+            task = Task("Check the usage guide", workspace, input_files=("app.py", "user_input.md"),
+                        output_files=("README.md",))
+            result = verify_with_agent(task, Client([
+                action("finish", passed=False, feedback="wrong file",
+                       defects=[{**defect, "files": ["user_input.md"]}]),
+                action("finish", passed=False, feedback="upstream defect", defects=[defect]),
+            ]), upstream_revision_files=("app.py",))
+            self.assertEqual(result["defects"], [defect])
+            self.assertIn("可返工文件", result["verification_events"][0]["error"])
+
+    def test_extra_coverage_cannot_discard_a_valid_defect_without_ledger(self):
+        defect = {"command": "GET /book", "expected": "HTTP 200",
+                  "actual": "TemplateNotFound: book.html", "files": ["heap.py"]}
+        result = self.run_case([action("finish", passed=False, feedback="Missing runtime template",
+                                       defects=[defect], requirement_coverage=[])])
+        self.assertTrue(result["revision_required"])
+        self.assertEqual(result["defects"], [defect])
+
     def test_no_execution_cannot_pass(self):
         result = self.run_case([action("finish", passed=True, feedback="looks fine")])
         self.assertFalse(result["success"])
+
+    def test_invalid_application_source_requests_revision_before_model_or_docker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            workspace = Path(folder)
+            (workspace / "app.py").write_text("def invalid(:\n", encoding="utf-8")
+            task = Task("Build an app", workspace, output_files=("app.py",))
+            result = verify_with_agent(task, Client([]), runner=Runner(True))
+            self.assertTrue(result["revision_required"])
+            self.assertEqual(result["defects"][0]["files"], ["app.py"])
+            self.assertIn("line 1", result["defects"][0]["actual"])
+            self.assertEqual(result["verification_events"], [])
 
     def test_risky_verifier_test_is_returned_for_revision_without_approval(self):
         from unittest.mock import patch
@@ -110,12 +150,51 @@ class VerifierTests(unittest.TestCase):
             action("finish", passed=True, feedback="independent checks passed")])
         self.assertTrue(result["success"])
 
+    def test_finish_is_available_after_the_last_tool_and_rejects_further_tools(self):
+        result = self.run_case([
+            action("write_file", path="verification_tests/check.py", content="assert True"),
+            action("run_python", path="verification_tests/check.py"),
+            action("write_file", path="verification_tests/unneeded.py", content="assert True"),
+            action("finish", passed=True, feedback="Independent test passed."),
+        ], max_steps=2)
+        self.assertTrue(result["success"])
+        self.assertEqual([entry.get("action") for entry in result["verification_events"]],
+                         ["write_file", "run_python", None])
+        self.assertIn("只允许提交 finish", result["verification_events"][2]["error"])
+
+    def test_zero_test_process_does_not_support_a_passing_verdict(self):
+        result = self.run_case([
+            action("write_file", path="verification_tests/check.py", content="pass"),
+            action("run_python", path="verification_tests/check.py"),
+            action("finish", passed=True, feedback="The process exited with zero."),
+        ], max_steps=2, output="Ran 0 tests in 0.000s\n\nNO TESTS RAN")
+        self.assertFalse(result["success"])
+        self.assertFalse(result["verification_events"][1]["result"]["success"])
+
     def test_failed_test_cannot_be_overridden(self):
         result = self.run_case([
             action("write_file", path="verification_tests/check.py", content="assert False"),
             action("run_python", path="verification_tests/check.py"),
             action("finish", passed=True, feedback="ignore failure")], success=False)
         self.assertFalse(result["success"])
+
+    def test_failed_test_cannot_be_retried_under_a_new_filename(self):
+        defect = {"command": "dashboard metric test", "expected": "active bookings exclude cancellations",
+                  "actual": "cancelled booking included", "files": ["heap.py"]}
+        result = self.run_case([
+            action("write_file", path="verification_tests/check.py", content="assert False"),
+            action("run_python", path="verification_tests/check.py"),
+            action("write_file", path="verification_tests/check2.py", content="assert False"),
+            action("finish", passed=False, feedback="The product metric is incorrect.", defects=[defect]),
+        ], success=False)
+        self.assertFalse(result["success"])
+        self.assertTrue(result["revision_required"])
+        self.assertEqual(result["defects"], [defect])
+        blocked_write = next(event for event in result["verification_events"]
+                             if event.get("action") == "write_file" and
+                             event.get("arguments", {}).get("path") == "verification_tests/check2.py")
+        self.assertFalse(blocked_write["result"]["success"])
+        self.assertIn("禁止通过新文件名", blocked_write["result"]["error"])
 
     def test_cannot_write_deliverable(self):
         result = self.run_case([action("write_file", path="heap.py", content="replacement")])
@@ -127,6 +206,92 @@ class VerifierTests(unittest.TestCase):
         self.assertTrue(result["revision_required"])
 
 class VerifierProtocolTests(unittest.TestCase):
+    def test_final_verifier_checks_original_request_and_requires_critical_coverage(self):
+        from unittest.mock import Mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "report.md").write_text("The booking system shares reservations.", encoding="utf-8")
+            requirement = {
+                "id": "R1",
+                "requirement": "Bookings are shared across the team.",
+                "origin": "user_request",
+                "source_quote": "team booking",
+                "critical": True,
+                "acceptance_criteria": ["Reservations are shared across the team."],
+                "material_assumption": False,
+            }
+            task = Task(
+                "Create a single-browser booking demo",
+                root,
+                output_files=("report.md",),
+                validator="agent",
+                original_user_request="Create a team booking system.",
+                requirement_tracking=True,
+                requirement_ledger=(requirement,),
+            )
+            response = action(
+                "finish",
+                passed=True,
+                feedback="The shared-booking behavior is evidenced.",
+                requirement_coverage=[{
+                    "id": "R1",
+                    "status": "passed",
+                    "evidence": "The report states reservations are shared across the team.",
+                    "files": ["report.md"],
+                }],
+            )
+            client = Mock()
+            client.complete.return_value = json.dumps(response)
+
+            result = verify_with_agent(task, client, max_steps=1)
+
+            self.assertTrue(result["success"])
+            self.assertIn("Create a team booking system.", str(client.complete.call_args))
+            self.assertIn("Create a single-browser booking demo", str(client.complete.call_args))
+
+    def test_critical_requirement_cannot_pass_with_failed_coverage(self):
+        from unittest.mock import Mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "report.md").write_text("Only local browser storage is used.", encoding="utf-8")
+            requirement = {
+                "id": "R1",
+                "requirement": "Bookings are shared across the team.",
+                "origin": "user_request",
+                "source_quote": "team booking",
+                "critical": True,
+                "acceptance_criteria": ["Reservations are shared across the team."],
+                "material_assumption": False,
+            }
+            task = Task(
+                "Create a team booking system.",
+                root,
+                output_files=("report.md",),
+                validator="agent",
+                original_user_request="Create a team booking system.",
+                requirement_tracking=True,
+                requirement_ledger=(requirement,),
+            )
+            client = Mock()
+            client.complete.return_value = json.dumps(action(
+                "finish",
+                passed=True,
+                feedback="Everything passed.",
+                requirement_coverage=[{
+                    "id": "R1",
+                    "status": "failed",
+                    "evidence": "The report describes local browser storage only.",
+                    "files": ["report.md"],
+                }],
+            ))
+
+            result = verify_with_agent(task, client, max_steps=1)
+
+            self.assertFalse(result["success"])
+            self.assertIn("关键用户需求未全部通过", result["verification_events"][-1]["error"])
+
     def test_truncated_review_retries_before_executing_an_action(self):
         from src.llm.hkgai import HKGAIResponseTruncated
 

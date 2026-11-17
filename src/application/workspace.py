@@ -4,13 +4,14 @@ import json
 from pathlib import Path, PureWindowsPath
 
 from src.application import human_requests, runs
+from src.orchestration.artifacts import ARTIFACT_SUFFIXES
 
 
 def _relative_file(name):
     relative = Path(name)
     windows = PureWindowsPath(name)
     if (relative.is_absolute() or windows.anchor or ".." in windows.parts
-            or "\\" in name or ":" in name or relative.suffix.lower() not in {".py", ".md", ".txt"}):
+            or "\\" in name or ":" in name or relative.suffix.lower() not in ARTIFACT_SUFFIXES):
         return None
     return relative
 
@@ -49,7 +50,7 @@ def _pending_files(root, request):
     return files, binding["entry"]
 
 
-def pending_code(run_id, request, filename=None):
+def pending_code(run_id, request, filename=None, *, load_content=True):
     if not request or request.get("action_name") != "run_python":
         return [], None, ""
     root = runs.get_run_workspace(run_id)
@@ -59,6 +60,8 @@ def pending_code(run_id, request, filename=None):
     entry = filename or entry
     if entry not in files:
         raise ValueError("This file is outside the approval snapshot.")
+    if not load_content:
+        return list(files), entry, ""
     directory, digest, preview = files[entry]
     try:
         content = _read(root, directory, entry, digest, preview)

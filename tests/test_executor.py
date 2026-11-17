@@ -50,6 +50,47 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(result["status"], "SUCCEEDED")
         self.assertEqual((self.workspace / "sources.md").read_text(), "Verified source")
 
+    def test_unavailable_reads_stop_after_three_requests_even_with_other_reads(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from src.orchestration.models import Task
+        from src.orchestration.tool_loop import run_tool_loop
+
+        (self.workspace / "app.py").write_text("pass\n", encoding="utf-8")
+        task = Task("Write a dashboard", self.workspace, input_files=("app.py",),
+                    output_files=("dashboard.html",), validator="agent")
+        unavailable = Action("read_file", {"path": "models.py"})
+        available = Action("read_file", {"path": "app.py"})
+        agent = SimpleNamespace(history=[], next_action=Mock(side_effect=[
+            unavailable, available, unavailable, available, unavailable,
+        ]))
+        with patch.object(self.executor, "execute_action", wraps=self.executor.execute_action) as execute:
+            result = run_tool_loop(task, agent, self.executor, self.context)
+        self.assertEqual(result["status"], "FAILED")
+        self.assertIn("Repeated unavailable file read", result["error"])
+        self.assertIn("Inputs: app.py", result["error"])
+        self.assertEqual(len(result["events"]), 5)
+        self.assertEqual(execute.call_count, 3)
+
+    def test_first_unavailable_read_reports_inputs_and_allows_recovery(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from src.orchestration.models import Task
+        from src.orchestration.tool_loop import run_tool_loop
+
+        (self.workspace / "models.py").write_text("VALUE = 1\n", encoding="utf-8")
+        task = Task("Write a dashboard", self.workspace, input_files=("models.py",),
+                    output_files=("dashboard.html",), validator="agent")
+        agent = SimpleNamespace(history=[], next_action=Mock(side_effect=[
+            Action("read_file", {"path": "previous/models.py"}),
+            Action("read_file", {"path": "models.py"}),
+            Action("write_file", {"path": "dashboard.html", "content": "<p>Dashboard</p>"}),
+            Action("finish", {}),
+        ]))
+        result = run_tool_loop(task, agent, self.executor, self.context)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertIn("Inputs: models.py", result["events"][0]["result"]["error"])
+
     def test_dependency_retry_rechecks_approval_and_preserves_action(self):
         from unittest.mock import patch
 
@@ -119,6 +160,116 @@ class ExecutorTests(unittest.TestCase):
         self.assertEqual(result["status"], "SUCCEEDED")
         self.assertEqual(result["events"][0]["status"], "SUCCEEDED")
         self.assertEqual(self.service.list_requests(self.context.task_id), [])
+
+    def test_test_entry_does_not_mount_delivery_files_as_writable(self):
+        from unittest.mock import patch
+
+        class Runner:
+            def execution_config(self):
+                return {"image": "fixture"}
+
+            def run_snapshot(self, workspace, script, output_root, outputs):
+                observed.append((script, outputs))
+                return ToolResult(True)
+
+        observed = []
+        (self.workspace / "tests").mkdir()
+        (self.workspace / "tests" / "test_report.py").write_text("assert True", encoding="utf8")
+        (self.workspace / "check_dashboard.py").write_text("assert True", encoding="utf8")
+        (self.workspace / "generate.py").write_text("print('report')", encoding="utf8")
+        (self.workspace / "requirements.txt").write_text("existing", encoding="utf8")
+        executor = ToolExecutor(self.workspace, self.service, runner=Runner(),
+                                writable_outputs=("requirements.txt", "templates/index.html"))
+        with patch.dict("os.environ", {"AGENTLAB_PYTHON_APPROVAL": "risk"}):
+            for path in ("tests/test_report.py", "check_dashboard.py", "generate.py"):
+                result = executor.execute_action(self.context, Action("run_python", {"path": path}))
+                self.assertEqual(result.status, "SUCCEEDED")
+        self.assertEqual(observed, [("tests/test_report.py", ()), ("check_dashboard.py", ()),
+                                    ("generate.py", ("requirements.txt",))])
+        self.assertEqual((self.workspace / "requirements.txt").read_text(encoding="utf8"), "existing")
+
+    def test_code_outputs_remain_rejected_as_python_writable_outputs(self):
+        from src.hitl.service import ExecutionContext
+        from src.sandbox.execution_snapshot import ExecutionSnapshot
+
+        class Runner:
+            def execution_config(self):
+                return {"image": "fixture"}
+
+        (self.workspace / "check.py").write_text("assert True", encoding="utf8")
+        (self.workspace / "app.py").write_text("app = True", encoding="utf8")
+        outputs = ("app.py",)
+        executor = ToolExecutor(self.workspace, self.service, runner=Runner(), writable_outputs=outputs)
+        with self.assertRaisesRegex(ValueError, "不能将代码或目录设为可写"):
+            ExecutionSnapshot(self.workspace, "check.py", executor.runner,
+                              executor.python_writable_outputs("check.py"),
+                              context=ExecutionContext("task", "coder", "subtask", 1))
+
+    def test_implementation_without_test_entry_is_not_prompted_to_create_smoke_runner(self):
+        from types import SimpleNamespace
+        from src.orchestration.models import Task
+        from src.orchestration.tool_loop import run_tool_loop
+
+        outputs = ("app.py", "templates/index.html", "README.md")
+        for path in outputs:
+            target = self.workspace / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("ready", encoding="utf8")
+        task = Task("Implement the app", self.workspace, output_files=outputs, validator="agent")
+        observed_history = []
+
+        def finish_after_inspection(_task, _last_result):
+            observed_history.extend(agent.history)
+            return Action("finish", {})
+
+        agent = SimpleNamespace(history=[], next_action=finish_after_inspection)
+        result = run_tool_loop(task, agent, self.executor, self.context)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        guidance = "\n".join(message["content"] for message in observed_history)
+        self.assertIn("Do not create an extra test/smoke runner", guidance)
+        self.assertNotIn("Consolidate applicable checks into one script", guidance)
+
+    def test_declared_check_script_is_promoted_to_test_entry(self):
+        from types import SimpleNamespace
+        from src.orchestration.models import Task
+        from src.orchestration.tool_loop import run_tool_loop
+
+        output = "check_dashboard.py"
+        (self.workspace / output).write_text("assert True", encoding="utf8")
+        task = Task("Implement dashboard and execute its check", self.workspace,
+                    output_files=(output,), validator="agent")
+        observed_history = []
+
+        def finish_after_inspection(_task, _last_result):
+            observed_history.extend(agent.history)
+            return Action("finish", {})
+
+        agent = SimpleNamespace(history=[], next_action=finish_after_inspection)
+        result = run_tool_loop(task, agent, self.executor, self.context)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        guidance = "\n".join(message["content"] for message in observed_history)
+        self.assertIn("Run the declared test entry point directly with run_python: check_dashboard.py.", guidance)
+        self.assertNotIn("This node has no declared test entry point", guidance)
+
+    def test_compacted_write_placeholder_is_rejected_without_writing(self):
+        from types import SimpleNamespace
+        from src.orchestration.models import Task
+        from src.orchestration.tool_loop import run_tool_loop
+
+        marker = "[已写入文件，正文已省略；sha256=" + "a" * 64 + "；需要时读取当前文件]"
+        task = Task("Write a guide", self.workspace, output_files=("README.md",), validator="agent")
+        calls = []
+
+        def repeat_placeholder(_task, _last_result):
+            calls.append(True)
+            return Action("write_file", {"path": "README.md", "content": marker})
+
+        agent = SimpleNamespace(history=[], next_action=repeat_placeholder)
+        result = run_tool_loop(task, agent, self.executor, self.context)
+        self.assertEqual(result["status"], "FAILED")
+        self.assertIn("压缩占位符", result["error"])
+        self.assertFalse((self.workspace / "README.md").exists())
+        self.assertEqual(len(calls), 1)
 
     def test_revision_seeded_document_can_be_revised_without_approval(self):
         from hashlib import sha256

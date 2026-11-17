@@ -58,7 +58,7 @@ def load_settings(root: Path, environ: Mapping[str, str] | None = None) -> Setti
     environment = os.environ if environ is None else environ
     values.update({key: environment[key] for key in CONFIG_KEYS if key in environment})
     # Teacher-provided aliases take precedence over legacy provider settings.
-    if any(values.get(key) for key in ("AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY")):
+    if values.get("LLM_PROVIDER") == "hkgai" or (not values.get("LLM_PROVIDER") and any(values.get(key) for key in ("AI_REVIEW_BASE_URL", "AI_REVIEW_MODEL", "AI_REVIEW_API_KEY"))):
         values["LLM_PROVIDER"] = "hkgai"
         for target, alias in (("LLM_BASE_URL", "AI_REVIEW_BASE_URL"),
                               ("LLM_MODEL", "AI_REVIEW_MODEL"),

@@ -101,6 +101,87 @@ class ApplicationMessagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid tools for verifier"):
             load_config(config)
 
+    def test_group_clarifications_keep_original_claim_and_prior_answers(self):
+        from src.application import group_tasks
+
+        claim = 'Fact-check “AI-writing detectors can reliably identify AI-written assignments.”'
+        first, second, third = ("1" * 32, "2" * 32, "3" * 32)
+        fixture = self.root / "fact-check.json"
+        replies = [claim, "Focus on independent accuracy evidence.", "Use Markdown."]
+        with patch.object(group_tasks, "_task_for_goal", side_effect=[
+            (None, "Which evidence should the article emphasize?"),
+            (None, "Which format should the article use?"),
+            (fixture, None),
+        ]) as plan, patch.object(group_tasks, "_answers_pending_question", return_value=True), patch.object(
+            runs, "start_run", return_value={"status": "SUCCEEDED"}
+        ) as start:
+            for text, identity in zip(replies, (first, second, third), strict=True):
+                group_tasks.launch_auto(self.run_id, "human:user", self.group.id, text, identity)
+        resolved = plan.call_args.args[0]
+        for text in replies:
+            self.assertIn(text, resolved)
+        start.assert_called_once()
+        entries = runs.read_run_checkpoint(self.run_id)["metadata"]["group_launches"]
+        self.assertEqual(entries[first]["answered_by"], second)
+        self.assertEqual(entries[second]["answered_by"], third)
+
+    def test_group_task_replans_an_unsupported_web_stack_after_clarification(self):
+        import json
+        from src.application import group_tasks
+        from src.orchestration.tasks import load_task_definition
+
+        goal = "Build a room booking system and ask me about deployment first."
+        answer = "Use a shared server and a SQLite or Postgres database."
+        clarification = "Should it run on a shared server or use a shared file?"
+
+        def intent(outputs):
+            return json.dumps({"kind": "task", "task": {
+                "name": "booking", "goal": "Build the shared booking system.",
+                "inputs": {}, "outputs": outputs, "validator": "agent",
+            }})
+
+        client = Mock()
+        client.complete_json.side_effect = [
+            json.dumps({"kind": "clarify", "content": clarification}),
+            '{"route":"answer"}',
+            intent(["app.js", "README.md"]),
+            intent(["app.py", "README.md"]) + "}",
+            intent(["app.py", "README.md"]),
+        ]
+        with patch.object(group_tasks.chat, "_client", return_value=client), patch.object(
+            runs, "start_run", return_value={"status": "SUCCEEDED"}
+        ) as start:
+            group_tasks.launch_auto(self.run_id, "human:user", self.group.id, goal, "1" * 32)
+            result = group_tasks.launch_auto(self.run_id, "human:user", self.group.id, answer, "2" * 32)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        definition = load_task_definition(start.call_args.args[0], self.root)
+        self.assertEqual(definition.outputs, ("app.py", "README.md"))
+        self.assertEqual(definition.original_user_request, goal)
+        self.assertEqual(definition.clarifications[0]["answer"], answer)
+        self.assertIn("app.js", client.complete_json.call_args_list[3].args[0][-1]["content"])
+        self.assertTrue(all(msg["role"] != "assistant" for msg in client.complete_json.call_args.args[0]))
+
+    def test_resending_a_failed_clarification_retries_in_place(self):
+        from src.application import group_tasks
+
+        goal = "Build an application."
+        answer = "Use a shared server."
+        planned = self.root / "task.json"
+        with patch.object(group_tasks, "_task_for_goal", side_effect=[
+            (None, "Which deployment?"), ValueError("unsupported output"), (planned, None),
+        ]) as plan, patch.object(group_tasks, "_answers_pending_question", return_value=True), patch.object(
+            runs, "start_run", return_value={"status": "SUCCEEDED"}
+        ) as start:
+            group_tasks.launch_auto(self.run_id, "human:user", self.group.id, goal, "1" * 32)
+            with self.assertRaisesRegex(ValueError, "unsupported output"):
+                group_tasks.launch_auto(self.run_id, "human:user", self.group.id, answer, "2" * 32)
+            result = group_tasks.launch_auto(self.run_id, "human:user", self.group.id, answer, "3" * 32)
+        self.assertEqual(result["status"], "SUCCEEDED")
+        start.assert_called_once()
+        self.assertEqual(start.call_args.kwargs["group_origin"]["message_id"], "2" * 32)
+        self.assertEqual(plan.call_args.kwargs["original_user_request"], goal)
+        self.assertEqual(plan.call_args.kwargs["clarifications"][-1]["answer"], answer)
+
     def test_saved_roles_start_an_independent_conversation(self):
         import json
 
@@ -148,6 +229,105 @@ class ApplicationMessagingTests(unittest.TestCase):
         self.assertEqual(group_tasks._publication_outputs(
             "Write a fact-check article for students and faculty", roles), ())
 
+    def test_newsroom_proposal_choice_overrides_full_publication_outputs(self):
+        import json
+        from src.application import group_tasks
+        from src.application.scenarios import PROFILES
+        from src.orchestration.tasks import load_task_definition
+
+        roles = PROFILES["newsroom"]
+        original = ("We want to produce a news report on AI on HKUST University Campuses for students and faculty. "
+                    "Please choose a recent event, investigate it, and prepare the report across different channels.")
+        question = ("Should I (a) research and deliver only an evidence-backed story proposal for your approval "
+                    "before any drafting, or (b) produce the full publication package?")
+        self.assertTrue(group_tasks._clarification_selects_proposal_only([
+            {"question": question, "answer": "a"},
+        ]))
+        self.assertFalse(group_tasks._clarification_selects_proposal_only([
+            {"question": question, "answer": "b"},
+        ]))
+        goal = (original + "\n\nUser clarification replies (latest takes precedence):\n"
+                + f"Question: {question}\nUser reply: a")
+        response = {"kind": "task", "needs_research": True, "task": {"name": "proposal",
+                    "goal": "Research a candidate and write an approval-only story proposal",
+                    "inputs": {}, "outputs": ["story_proposal.md"], "validator": "agent"}}
+        client = Mock()
+        client.complete_json.return_value = json.dumps(response)
+
+        with patch.object(group_tasks.chat, "_client", return_value=client):
+            path, clarification = group_tasks._task_for_goal(
+                goal,
+                roles,
+                original_user_request=original,
+                clarifications=[{"question": question, "answer": "a"}],
+            )
+
+        self.assertIsNone(clarification)
+        definition = load_task_definition(path, self.root)
+        self.assertEqual(definition.outputs, ("story_proposal.md", "sources.md"))
+        self.assertNotIn("Mandatory publication acceptance", definition.goal)
+
+    def test_delegated_newsroom_research_starts_despite_planner_clarification(self):
+        from src.application import group_tasks
+        from src.application.scenarios import PROFILES
+        from src.orchestration.tasks import load_task_definition
+
+        goal = "Choose a recent event, investigate it, and write a news report across different channels."
+        replies = [
+            {"question": "Should I pick the event?", "answer": "Propose a candidate for approval before drafting."},
+            {"question": "Which campuses?", "answer": "Include Guangzhou."},
+            {"question": "Can you provide a link?", "answer": "Try to find candidates again."},
+        ]
+        client = Mock()
+        client.complete_json.return_value = '{"kind":"clarify","content":"Please send an announcement URL."}'
+        with patch.object(group_tasks.chat, "_client", return_value=client):
+            for clarifications, outputs in (
+                ([], ("news_report.md", "channel_pack.txt", "sources.md")),
+                (replies, ("story_proposal.md", "sources.md")),
+            ):
+                with self.subTest(clarifications=bool(clarifications)):
+                    path, question = group_tasks._task_for_goal(
+                        goal, PROFILES["newsroom"], clarifications=clarifications)
+                    self.assertIsNone(question)
+                    task = load_task_definition(path, self.root)
+                    self.assertEqual(task.outputs, outputs)
+                    self.assertTrue(task.planning["needs_research"])
+                    self.assertEqual(list(task.clarifications), clarifications)
+
+    def test_investment_proposal_prompt_scopes_research_to_selected_securities(self):
+        import json
+        from src.application import group_tasks
+        from src.application.scenarios import PROFILES
+
+        goal = ("I have HKD 1,000,000 and want a simulated investment proposal for US stocks, "
+                "with research, allocation rationale, and risks.")
+        response = {"kind": "task", "needs_research": True, "task": {
+            "name": "proposal", "goal": "Prepare an illustrative portfolio proposal",
+            "inputs": {}, "outputs": ["proposal.md"], "validator": "agent",
+        }}
+        client = Mock()
+        client.complete_json.return_value = json.dumps(response)
+
+        with patch.object(group_tasks.chat, "_client", return_value=client):
+            path, clarification = group_tasks._task_for_goal(goal, PROFILES["newsroom"])
+
+        self.assertIsNone(clarification)
+        planner_system = client.complete_json.call_args.args[0][0]["content"]
+        self.assertIn("research only securities selected for that allocation", planner_system)
+        self.assertIn(
+            "Do not allocate any amount to a security unless supporting evidence was actually fetched",
+            planner_system,
+        )
+        self.assertIn(
+            "Every selected ETF must have fetched official issuer evidence for both its expense ratio and",
+            planner_system,
+        )
+        self.assertIn("fewer holdings—even a single fully evidenced fund", planner_system)
+        self.assertIn("current FX rate is retrieved from an official source", planner_system)
+        self.assertIn("Do not make historical valuation, return, or drawdown-likelihood claims", planner_system)
+        self.assertIn("checks actually run or reviews recorded in the task results", planner_system)
+        self.assertIn("Do not include tax, estate, or regulatory-rate claims", planner_system)
+
     def test_group_launch_and_retry_route_one_request_and_receipt(self):
         from src.application import group_tasks
 
@@ -171,7 +351,7 @@ class ApplicationMessagingTests(unittest.TestCase):
             group_tasks.launch(*arguments)
             with self.assertRaisesRegex(ValueError, "different request"):
                 group_tasks.launch(*arguments[:3], "Different goal", message_id)
-            plan.assert_called_once_with(goal)
+            plan.assert_called_once_with(goal, original_user_request=goal, clarifications=())
             create.assert_called_once()
             origin = create.call_args.kwargs["group_origin"]
 
@@ -228,7 +408,65 @@ class ApplicationMessagingTests(unittest.TestCase):
         self.assertEqual(definition.inputs["previous/sort.py"].read_bytes(), b"pass\n")
         with patch.object(runs, "get_run_status", return_value={"status": "SUCCEEDED"}):
             with self.assertRaisesRegex(ValueError, "changed since verification"):
-                group_tasks._previous_delivery(origin)[0].read_snapshot()
+                grants, _ = group_tasks._previous_delivery(origin)
+                grants[0].read_snapshot()
+
+    def test_continuation_preserves_verified_templates_and_runtime_dependencies(self):
+        from types import SimpleNamespace
+        from src.application import group_tasks
+
+        previous = tuple(SimpleNamespace(destination="previous/" + name) for name in (
+            "app.py", "templates/book.html", "templates/nested/base.html", "templates/index.html",
+            "static/style.css", "static/app.js", "other/templates/unrelated.html",
+        ))
+        prior = {"runtime": ["flask", "sqlalchemy"], "test": ["pytest"]}
+        task = {"goal": "Add a dashboard", "outputs": ["app.py", "templates/dashboard.html", "templates/index.html"],
+                "python_dependencies": {"runtime": ["flask==3.1.0"], "test": []}}
+        group_tasks._preserve_previous_runtime(task, previous, prior)
+        self.assertEqual(task["outputs"], [
+            "app.py", "templates/dashboard.html", "templates/index.html",
+            "static/app.js", "static/style.css", "templates/book.html", "templates/nested/base.html",
+        ])
+        self.assertEqual(task["python_dependencies"], {"runtime": ["flask==3.1.0", "sqlalchemy"], "test": []})
+        docs = {"goal": "Write a guide", "outputs": ["guide.md"]}
+        group_tasks._preserve_previous_runtime(docs, previous, prior)
+        self.assertEqual(docs, {"goal": "Write a guide", "outputs": ["guide.md"]})
+
+    def test_continuation_accepts_more_than_eight_verified_files_and_outputs(self):
+        import json
+        from src.application import group_tasks
+        from src.orchestration.artifacts import write_text
+        from src.orchestration.tasks import load_task_definition
+
+        prior_id = "b" * 32
+        origin = {"source_run_id": self.run_id, "conversation_id": self.group.id,
+                  "previous_run_id": prior_id}
+        previous = {f"templates/page_{i}.html": f"<p>{i}</p>" for i in range(9)}
+        previous["app.py"] = "pass\n"
+        root = self.root / "runs" / prior_id
+        write_text(root, previous)
+        CheckpointStore(root / "checkpoint.sqlite").save({
+            "task_id": prior_id, "phase": "safe", "nodes": [], "revisions": 0,
+            "metadata": {"group_origin": origin, "task": {"output_files": list(previous)}},
+            "results": {"qa": {"success": True, "verified_artifacts": previous}},
+        })
+        client = Mock()
+        client.complete_json.return_value = json.dumps({"kind": "task", "task": {
+            "name": "extend_web", "goal": "Extend the existing application.", "inputs": {},
+            "outputs": ["app.py", "templates/dashboard.html", "static/dashboard.css"],
+            "validator": "agent",
+        }})
+        with patch.object(runs, "get_run_status", return_value={"status": "SUCCEEDED"}), patch.object(
+                group_tasks.chat, "_client", return_value=client):
+            grants, dependencies = group_tasks._previous_delivery(origin)
+            path, question = group_tasks._task_for_goal(
+                "Extend the application.", previous=grants, previous_dependencies=dependencies)
+        self.assertIsNone(question)
+        definition = load_task_definition(path, self.root)
+        self.assertEqual(len(definition.outputs), 12)
+        self.assertEqual(len(definition.inputs), 10)
+        self.assertIn("templates/page_8.html", definition.outputs)
+        self.assertEqual(definition.inputs["previous/app.py"].read_text(encoding="utf-8"), "pass\n")
 
     def test_followup_uses_current_message_and_can_select_an_older_delivery(self):
         from src.application import group_tasks
@@ -246,6 +484,52 @@ class ApplicationMessagingTests(unittest.TestCase):
         self.assertIsNone(group_tasks._match_delivery(
             {"reference": "", "latest": False}, candidates))
         self.assertIsNone(group_tasks._match_delivery(choice, candidates + [("third", "booking notes")]))
+
+    def test_followup_matches_original_goal_after_clarification(self):
+        from src.application import group_tasks
+
+        actor = "human:user"
+        goal = "Build a meeting room booking system."
+        answer = "Use a shared JSON file."
+        followup = "Extend the meeting room booking system with a dashboard."
+        question = "Which storage format should it use?"
+        expected_snapshot = object()
+
+        def start(path, *, group_origin):
+            if "previous_run_id" in group_origin:
+                return {"status": "SUCCEEDED"}
+            child = group_origin["child_run_id"]
+            CheckpointStore(self.root / "runs" / child / "checkpoint.sqlite").save({
+                "task_id": child, "phase": "safe", "nodes": [], "revisions": 0,
+                "metadata": {"group_origin": group_origin, "task": {"output_files": ["app.py"]}},
+            })
+            return group_tasks.sync_receipt(group_origin)
+
+        choice = {"mode": "continue", "reference": "meeting room booking system", "latest": False}
+        with patch.object(group_tasks, "_task_for_goal", side_effect=[
+            (None, question), ("task.json", None), ("followup.json", None), ("followup.json", None),
+        ]) as plan, patch.object(group_tasks, "_answers_pending_question", return_value=True), patch.object(
+            group_tasks, "_followup_intent", return_value=choice,
+        ), patch.object(group_tasks, "_previous_delivery", return_value=(expected_snapshot, None)), patch.object(
+            runs, "start_run", side_effect=start,
+        ), patch.object(runs, "get_run_status", return_value={"status": "SUCCEEDED"}):
+            group_tasks.launch_auto(self.run_id, actor, self.group.id, goal, "1" * 32)
+            group_tasks.launch_auto(self.run_id, actor, self.group.id, answer, "2" * 32)
+            result = group_tasks.launch_auto(self.run_id, actor, self.group.id, followup, "3" * 32)
+            self.assertEqual(result["status"], "SUCCEEDED")
+            self.assertIs(plan.call_args.kwargs["previous"], expected_snapshot)
+
+            group_tasks.launch(self.run_id, actor, self.group.id, followup, "4" * 32,
+                               routing_question=group_tasks._DELIVERY_QUESTION)
+            result = group_tasks.launch_auto(self.run_id, actor, self.group.id, "Use app.py.", "5" * 32)
+            self.assertEqual(result["status"], "SUCCEEDED")
+            self.assertIs(plan.call_args.kwargs["previous"], expected_snapshot)
+            self.assertEqual(plan.call_args.kwargs["original_user_request"], followup)
+
+        entries = self.store.load()["metadata"]["group_launches"]
+        prior = entries["2" * 32]["origin"]["child_run_id"]
+        self.assertEqual(entries["3" * 32]["origin"]["previous_run_id"], prior)
+        self.assertEqual(entries["5" * 32]["origin"]["previous_run_id"], prior)
 
     def test_group_launch_rejects_private_and_inaccessible_conversations(self):
         from src.application import group_tasks

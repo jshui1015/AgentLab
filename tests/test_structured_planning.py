@@ -7,6 +7,97 @@ from tests.test_graph_performance import registry
 
 
 class StructuredPlanningTests(unittest.TestCase):
+    def test_planning_repair_requires_root_requirement_ledger_for_tracked_tasks(self):
+        from src.application.runs import (
+            _REQUIREMENT_LEDGER_ROOT_RULE,
+            _planning_correction_message,
+        )
+
+        message = _planning_correction_message(
+            "计划顶层字段错误",
+            requirement_tracking=True,
+            report_only=False,
+        )
+
+        self.assertIn("requirement_ledger", _REQUIREMENT_LEDGER_ROOT_RULE)
+        self.assertIn("node-key restriction applies only", _REQUIREMENT_LEDGER_ROOT_RULE)
+        self.assertIn("must include both requirement_ledger and subtasks", message)
+        self.assertIn("不得输出 type、kind 或 task", message)
+        self.assertIn("1至64项", message)
+        self.assertIn("never quote generated task.goal", message)
+        self.assertIn("do not invent ledger-only criteria", message)
+        self.assertIn("add a measurable criterion to the relevant subtask and final verifier", message)
+
+    def test_planning_repair_explains_untracked_criteria_and_source_quotes(self):
+        from src.application.runs import _planning_correction_message
+
+        missing_criterion = _planning_correction_message(
+            "有未追踪的验收条件：All acceptance criteria verified",
+            requirement_tracking=True,
+            report_only=False,
+        )
+        self.assertIn("For every exact criterion listed in the validation error", missing_criterion)
+        self.assertIn("do not relabel requirements stated in original_user_request as inference", missing_criterion)
+
+        original_request = "Build a booking app for our team."
+        invalid_quote = _planning_correction_message(
+            "R1 的 source_quote 不是原始用户请求中的精确子串",
+            requirement_tracking=True,
+            report_only=False,
+            user_request=original_request,
+            clarifications=[{"question": "Hosting?", "answer": "a"}],
+        )
+        self.assertIn("copy their quote verbatim from original_user_request", invalid_quote)
+        self.assertIn("do not reclassify a stated user requirement as inference", invalid_quote)
+        self.assertIn(original_request, invalid_quote)
+        self.assertIn("Exact clarification answers are [\"a\"]", invalid_quote)
+
+        invalid_clarification_quote = _planning_correction_message(
+            "R10 的 source_quote 不是用户澄清答复中的精确子串",
+            requirement_tracking=True,
+            report_only=False,
+            user_request=original_request,
+            clarifications=[{
+                "question": "Should I deliver a proposal or the full publication package?",
+                "answer": "b",
+            }],
+        )
+        self.assertIn("Exact clarification answers are [\"b\"]", invalid_clarification_quote)
+        self.assertIn("never quote the assistant's question, option descriptions", invalid_clarification_quote)
+        self.assertIn("quote only that token", invalid_clarification_quote)
+        self.assertIn("details supplied by the assistant's option text", invalid_clarification_quote)
+
+        missing_direct_dependency = _planning_correction_message(
+            "节点 channel_pack 的输入没有声明直接生产依赖：sources.md",
+            requirement_tracking=False,
+            report_only=False,
+        )
+        self.assertIn("list that producer's node ID directly", missing_direct_dependency)
+        self.assertIn("A transitive/ancestor dependency is not sufficient", missing_direct_dependency)
+
+        missing_assumption_flag = _planning_correction_message(
+            "requirement_ledger 条目字段不正确；缺少=material_assumption",
+            requirement_tracking=True,
+            report_only=False,
+        )
+        self.assertIn("Add the required boolean material_assumption field to every ledger row", missing_assumption_flag)
+
+        missing_outputs = _planning_correction_message(
+            "子任务 S4 字段错误：缺少=[]；多余=[]；inputs 和 outputs 必须同时提供",
+            requirement_tracking=True,
+            report_only=False,
+        )
+        self.assertIn("the final verifier must explicitly include outputs: []", missing_outputs)
+
+    def test_coder_action_budget_scales_with_declared_inputs_and_outputs(self):
+        from src.application.runs import _coder_step_limit
+
+        self.assertEqual(_coder_step_limit(1), 16)
+        self.assertEqual(_coder_step_limit(5), 28)
+        self.assertEqual(_coder_step_limit(5, {"web_search": 7, "fetch_url": 12}), 29)
+        self.assertEqual(_coder_step_limit(2, input_count=8), 32)
+        self.assertEqual(_coder_step_limit(2, {"web_search": 7, "fetch_url": 12}, input_count=8), 34)
+
     def test_analysis_before_implementation_preserved_when_model_omits_it(self):
         request = ("请先比较 Dijkstra 和 Bellman–Ford，给出算法选型，并明确三类边界。"
                    "再根据分析结论用 Python 实现模块，最后实际运行测试。")
@@ -91,13 +182,25 @@ class StructuredPlanningTests(unittest.TestCase):
              "acceptance_criteria": ["Inspect generated dashboard.html"]},
         ]}
         bad = json.loads(json.dumps(good))
-        bad["subtasks"][0]["outputs"].extend(["sample_bookings.json", "dashboard.html"])
-        bad["subtasks"][1]["inputs"].append("dashboard.html")
-        with self.assertRaisesRegex(ValueError, r"dashboard[.]html, sample_bookings[.]json"):
+        bad["subtasks"][0]["outputs"].extend(["sample_bookings.json", "booking_rows.csv"])
+        bad["subtasks"][1]["inputs"].append("booking_rows.csv")
+        with self.assertRaisesRegex(ValueError, r"booking_rows[.]csv, sample_bookings[.]json"):
             parse_plan(json.dumps(bad), "test", registry())
         nodes = parse_plan(json.dumps(good), "test", registry())
         self.assertEqual(nodes[0].output_files, ("dashboard.py",))
         self.assertIn("Inspect generated dashboard.html", nodes[1].acceptance_criteria)
+
+    def test_scoped_plan_error_identifies_missing_output_array(self):
+        import json
+
+        plan = {"subtasks": [
+            {"id": "build", "capability": "coder", "goal": "Build", "dependencies": [],
+             "inputs": [], "outputs": ["app.py"], "acceptance_criteria": ["Build works"]},
+            {"id": "verify", "capability": "verifier", "goal": "Verify", "dependencies": ["build"],
+             "inputs": ["app.py"], "acceptance_criteria": ["App works"]},
+        ]}
+        with self.assertRaisesRegex(ValueError, "子任务 verify 字段错误.*inputs 和 outputs 必须同时提供"):
+            parse_plan(json.dumps(plan), "test", registry())
 
     def test_user_guide_is_added_to_qa_and_final_delivery(self):
         import json

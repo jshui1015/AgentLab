@@ -1,6 +1,9 @@
 # Agent注册表和消息路由
 
-`AgentRegistry`管理AgentProfile及人类身份，支持按能力查找Agent和查询工具许可。工具许可查询尚需工具执行层接入才能形成拦截。
+> 文档核对：2026-11-17。消息可见性以成员与显式接收者为准，工具权限在 ToolExecutor 执行时检查。自定义成员 ID 保留身份，不因映射为同一 role 而合并消息。
+> 导航：[文档索引](README.md) · [当前架构](architecture.md) · [自定义团队](custom-teams.md) · [模型切换](llm-providers.md)。
+
+`AgentRegistry`管理AgentProfile及人类身份，支持按能力查找Agent和查询工具许可。实际执行时由 ToolExecutor 结合成员工具集合、任务授权和运行时策略拦截；消息路由本身不执行工具。
 
 `MessageRouter`创建会话并按显式接收者投递消息。示例：
 
