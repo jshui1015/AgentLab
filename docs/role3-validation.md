@@ -1,6 +1,6 @@
 # 岗位 3 验证与回归修复报告
 
-日期：2026-11-18。当前功能分支 `codex/role3-memory-v1` 的 **497 项全量测试全部通过：0 failure、0 error、0 skip**，约 31.881 秒。运行使用默认 macOS 临时目录，没有设置 TMPDIR 绕过。最新 [数据集验收](evidence/role3-memory-benchmark-validation.json)、[原始日志](evidence/role3-memory-benchmark-tests.log)；此前 485 项主流程验收 [JSON](evidence/role3-memory-runtime.json) 与 [日志](evidence/role3-memory-runtime-tests.log) 保持不变。本轮不合并 main。
+日期：2026-11-18。功能分支 `codex/role3-memory-v1` 的 **497 项全量测试全部通过：0 failure、0 error、0 skip**。用户随后明确授权合并 main；在提交 `5f0906d` 上再次完整复验，497 项全部通过，耗时 33.665 秒。运行使用默认 macOS 临时目录，没有设置 TMPDIR 绕过。合并前 [验收 JSON](evidence/role3-main-integration.json) 与 [原始日志](evidence/role3-main-premerge-tests.log) 已归档，代码无冲突快进合入 main。此前 [数据集验收](evidence/role3-memory-benchmark-validation.json)、[日志](evidence/role3-memory-benchmark-tests.log) 及 485 项主流程证据保持不变。
 
 ## 可量化对照数据
 
@@ -70,4 +70,4 @@ python3.13 -m unittest discover -s tests -v
 
 ## 后续验收边界
 
-全量确定性回归使用模拟模型响应；真实 DeepSeek 小型对照另行报告，不混入单元测试通过数。Graph 与原 Gradio 已接通记忆生命周期，经验摘要仍为保守模板及实际验收反馈。正式课程 HKGAI／Mid_Test、多任务重复实验、跨平台复跑和岗位 4 独立复核仍待进行。当前均在功能分支，尚未合并 main。
+全量确定性回归使用模拟模型响应；真实 DeepSeek 小型对照另行报告，不混入单元测试通过数。Graph 与原 Gradio 已接通记忆生命周期，经验摘要仍为保守模板及实际验收反馈。正式课程 HKGAI／Mid_Test、多任务重复实验、跨平台复跑和岗位 4 独立复核仍待进行。用户已授权本阶段合入 main，功能分支保留用于后续开发；代码合并不代表这些后续评测已经完成。
