@@ -1,8 +1,8 @@
 # 岗位 3 记忆后端与主流程
 
-基于上游 `ad83761` 开发，交付持久化 provider、Graph 生命周期接入和原 Gradio 的记忆实验面板。仓库边界见 [独立开发说明](../ROLE3_DEVELOPMENT.md)。
+基于上游 `ad83761` 开发，交付持久化 provider、Graph 生命周期接入和原 Gradio 的记忆实验面板。仓库边界见 [独立开发说明](ROLE3_DEVELOPMENT.md)。
 
-当前 21 项后端、12 项运行时／网页业务、3 项测试配置与预算、12 项量化数据专项，以及 497 项全量回归全部通过，见[验证报告](role3-validation.md)。网页使用见 [Memory Lab](role3-memory-lab.md)，量化数据与批跑见 [memory-ab-v1](../benchmarks/memory_ab/v1/README.md)。
+合并前 21 项后端、12 项运行时／网页业务、3 项测试配置与预算、12 项量化数据专项，以及 497 项全量回归全部通过，见[验证报告](role3-validation.md)。网页使用见 [Memory Lab](role3-memory-lab.md)，量化数据与批跑见 [memory-ab-v1](../benchmarks/memory_ab/v1/README.md)。
 
 ## 配置与接口
 
@@ -61,7 +61,7 @@ Graph 根据实际动作生成保守的经验模板，附带经过筛选的独�
 
 ## 主流程生命周期
 
-任务 JSON 设置 `"memory_mode": "on"`，CLI、Gradio 共用的 `start_run` 会读取它；也可由可信调用方传入 `memory_mode="on"`。默认 off。on 默认使用 `src.memory`，不再要求额外声明 provider；自定义 provider 仍须来自可信配置。
+Gradio 和 CLI 的自然语言对话在生成 Graph 任务时默认写入 `"memory_mode": "on"`。普通问答沿用对话上下文。直接运行已有任务 JSON 时使用文件声明的模式，未声明时为 off。Memory Lab 和批量评测继续显式指定 on/off。on 默认使用 `src.memory`；自定义 provider 仍须来自可信配置。
 
 动态规划前注入 Supervisor 自身经验；Coder／Researcher 执行前和 Verifier 本地／最终验收前，分别按真实 Agent ID 和执行角色检索。确定性短计划不产生虚假的规划注入事件。英文 word frequency 与 text 经验归入同一主题。
 
@@ -80,6 +80,8 @@ python3.13 scripts/role3_memory_demo.py --output runs/role3-memory-demo.json
 专项覆盖跨进程持久化、同角色不同身份、SQL 参数化、重复与冲突、返工轮次、失败反馈、中文检索、相关性排序、内容筛选、并发和可加载 provider。`GraphMemory.context` 的契约测试验证检索与上下文注入；`off` 测试验证其不调用后端。
 
 演示用合成任务 A 的失败／修复经验，在合成任务 B 通过现有 GraphMemory 适配器检索。默认只输出 JSON 并清理临时数据库；模型调用数为 0。它不证明 CLI 的完整接线，也不证明真实模型表现提升。
+
+正式任务的跨对话经验写回、检索和复用过程见 [真实 DeepSeek 闭环实验](evidence/real-deepseek-memory-loop.md)。
 
 ## 清理与后续实验
 

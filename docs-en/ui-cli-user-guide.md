@@ -38,6 +38,10 @@ Open the address printed in the terminal. The default is `http://127.0.0.1:7860`
 
 A self-contained HTML file, such as an offline slide deck, can be previewed or downloaded and opened directly in a browser. A Flask template uses server-generated data and is shown as source in AgentLab. For a Flask delivery, keep the file structure together and follow its own README. For example, the verified meeting-room dashboard has a separate `requirements.txt`. Install those dependencies in the delivery folder, run `python app.py`, open the address Flask prints, and visit `/dashboard`. The Flask address is separate from the AgentLab interface.
 
+## Inspect task memory
+
+New tasks launched from natural-language chat enable Agent memory by default. Expand **Memory Lab** to compare memory on and off in an isolated experiment or inspect memory activity by run ID. **Offline Script** needs no model API. **DeepSeek Test** uses the optional local `NLP_TEST_*` settings.
+
 ## Use the command line
 
 From the repository root, use the unified CLI with PowerShell:

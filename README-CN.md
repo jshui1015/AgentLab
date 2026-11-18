@@ -39,6 +39,7 @@ python -m src.cli.app run --task tasks/fibonacci.json
 [文档索引](docs/README.md) · [English docs](docs-en/README.md) · [完整架构](docs/architecture.md) · [自定义群聊角色](docs/custom-teams.md) · [模型切换](docs/llm-providers.md)。文档反映当前工作区的实现。
 
 - [UI 与 CLI 使用指南](docs/ui-cli-user-guide.md)介绍环境启动、导入角色、群聊任务、审批和查看交付物。
+- [测试总报告](docs/test-results-summary.md)汇总真实模型验证、记忆对照、浏览器验收和未决结果。
 - [中期测试结果](docs/midterm-test-results.md)记录该轮评测的运行 ID、耗时、已验收交付物及后续复测失败。
 
 ### 中期测试成果
@@ -53,34 +54,56 @@ python -m src.cli.app run --task tasks/fibonacci.json
 
 ```mermaid
 flowchart TD
-    CLI[统一 CLI] --> APP[application 公共业务接口]
-    UI[Gradio] --> APP
-    APP --> INTENT[意图解析与输入授权]
-    APP --> GROUP[团队配置与群聊任务桥接]
-    INTENT --> GRAPH[任务定义 / 规划校验 / Graph 调度]
-    GROUP --> GRAPH
-    GRAPH --> AGENT[按成员身份执行 Supervisor / Researcher / Coder / Verifier]
-    AGENT --> MODEL[LLM_PROVIDER: DeepSeek 或 HKGAI]
-    AGENT --> EXEC[ToolExecutor / 权限 / 审批策略]
-    EXEC --> FILES[文件 / Web / Git]
-    EXEC --> DOCKER[隔离工作区 / 执行快照 / Docker]
-    EXEC --> HITL[HumanApprovalService / approval.sqlite]
-    GRAPH --> CHECKPOINT[checkpoint.sqlite: 状态 / continuations / 事件 / 计时]
-    GRAPH --> DELIVERY[独立验收 / 返工 / 发布 / graph.json]
-    DELIVERY --> APP
-    GRAPH -. 执行前检索与验收后记录 .-> MEMORY[可配置的记忆后端]
+    CLI["CLI"] --> APP["共享应用层"]
+    UI["Gradio"] --> APP
+    APP --> CHAT["自然语言聊天与自定义团队"]
+    APP --> JSON["已有任务 JSON"]
+    JSON --> RUN["启动 Graph 运行"]
+    CHAT --> DIRECT["直接回答、澄清或联网查证"]
+    CHAT --> RUN
+    RUN --> GRAPH["Graph 规划与依赖调度"]
+    GRAPH --> TEAM["Agent 执行与独立验收"]
+    TEAM --> MODEL["DeepSeek 或 HKGAI"]
+    TEAM --> TOOLS["ToolExecutor：文件、联网、Git 和 Docker"]
+    TOOLS --> HUMAN["人工审批"]
+    HUMAN --> APP
+    GRAPH <--> STATE["SQLite 检查点与运行事件"]
+    GRAPH <-->|"检索经验与写回结果"| MEMORY["按 Agent 隔离的 SQLite 经验"]
+    GRAPH --> OUTPUT["已验收交付物与运行指标"]
 ```
 
-普通聊天、已有 JSON 任务、自定义团队群聊共用应用层；群聊消息可启动多个关联的 Graph 子运行，普通问答或受控查证不必启动 Graph。成员身份与执行角色分离；仅互不依赖且工作区隔离的节点能并行。记忆适配层存在，不代表记忆后端或对照实验已完成。
+普通聊天、已有 JSON 任务、自定义团队群聊共用应用层；群聊消息可启动多个关联的 Graph 子运行，普通问答或受控查证不必启动 Graph。成员身份与执行角色分离；仅互不依赖且工作区隔离的节点能并行。自然语言聊天触发的 Graph 任务默认开启按 Agent 隔离的 SQLite 记忆。系统检索相关经验，并在任务结束后保存结果和验收反馈。已有任务配置按文件设置运行。Gradio 的 **Memory Lab** 默认折叠，提供显式开关对照和回放。见[记忆实现](docs/role3-memory.md)及[开发与集成记录](docs/ROLE3_DEVELOPMENT.md)。
+
+### 底层执行角色
+
+| 角色 | 职责与输出 |
+|---|---|
+| `supervisor` | 负责规划、任务分配与协商委派。任务图由调度器校验，委派受运行时的权限与预算限制。 |
+| `researcher` | 分析需求、比较方案、提出接口或验收建议。结论写入 `feedback` 供下游使用，内置角色没有联网或文件工具权限。 |
+| `coder` | 调用授权工具并生成声明的文件，例如代码、报告或来源清单。记者可以映射到此角色，再单独配置联网权限。 |
+| `verifier` | 对照验收条件独立核查交付物，按需运行测试，并返回验收结论或可触发返工的反馈。 |
+
+自定义团队成员保留自己的身份、职责提示词与工具权限。底层执行角色决定系统使用哪条执行流程。
+
+## Agent 记忆
+
+- CLI 和 Gradio 的自然语言聊天触发 Graph 任务时默认开启记忆。系统按 Agent ID 和执行角色检索相关经验，并在任务结束后保存结果和验收反馈。普通问答使用当前对话上下文。
+- 已保存的任务 JSON 可设置 `"memory_mode": "on"` 或 `"memory_mode": "off"`。在 Gradio 展开 **Memory Lab** 可隔离运行两组对照，或回放已有实验。见[记忆实现](docs/role3-memory.md)与[测试总报告](docs/test-results-summary.md)。
+
+## 联网搜索与来源核查
+
+- `web_search` 用于发现网页，返回链接和摘要。`fetch_url` 用于抓取可读正文，供 Agent 核对日期、事实与来源的支持范围。
+- 普通聊天可直接进行联网查证。需要交付报告时，Graph 将取证分给有联网权限的角色，下游 Agent 读取声明交接的证据文件。
+- 聊天和 Graph 共用搜索后端。在 `.env` 中用 `AGENTLAB_SEARCH_PROVIDER` 选择 `bing`（默认）、`duckduckgo`、`wikipedia` 或 `http_json`。配置接口见[英文 README](README.md#configure-web-search)，流程与限制见[自动联网查证](docs/chat-research.md)。
 
 ## 任务执行流程
 
 1. **从聊天或任务配置开始。** 在 Gradio 使用默认团队或导入角色，再用自然语言描述目标和交付物。CLI 也可直接运行任务 JSON。系统按需澄清缺失的信息，并为执行保存已授权的输入副本。
 2. **承接同一群聊的交付物。** 在 Gradio 发起续作时，系统可把同一群聊中已验收的交付物作为只读输入。有多个可能匹配的交付时，可以指定项目或文件名。CLI 可用 `--continue-from` 显式指定上一次运行。
-3. **生成并校验任务图。** 默认团队中符合条件的独立 Python 任务由一个 Coder 实现、一个 Verifier 独立验收。其他任务由配置的模型规划。运行前校验角色、依赖和产物归属。需要联网取证时，来源清单必须由有联网权限的角色负责。如果用户要求先确认选题，首轮只交付有来源支撑的候选提案。
-4. **执行就绪节点。** 独立节点可在并行上限内同时执行，下游接收声明的输入和相关分析。文件、联网、Git 和 Docker 操作受工具权限控制。模型规划的任务可在运行时限制内协商和委派。
+3. **生成并校验任务图。** 默认团队中符合条件的独立 Python 任务由一个 Coder 实现、一个 Verifier 独立验收。其他任务由配置的模型规划。运行前校验角色、依赖和产物归属。开启记忆时，动态规划和 Agent 执行会按各自身份检索相关经验。需要联网取证时，来源清单必须由有联网权限的角色负责。如果用户要求先确认选题，首轮只交付有来源支撑的候选提案。
+4. **执行就绪节点。** 独立节点可在并行上限内同时执行，需要发现新来源时用 `web_search` 搜索，再用 `fetch_url` 获取可读正文。下游接收声明的输入（如 `sources.md`）和相关分析。文件、联网、Git 和 Docker 操作受工具权限控制。模型规划的任务可在运行时限制内协商和委派。
 5. **处理人工请求并恢复。** 执行中需要澄清或审批时保存检查点。Gradio 提交决定后尝试自动恢复。CLI 先保存决定，再执行 `resume`。恢复前核对已保存的动作与执行记录。
-6. **独立验收并交付。** Verifier 检查产物，代码任务会运行独立测试。验收失败可在预算内返工并重新验收受影响的结果。成功后发布已验证文件，可在运行报告和指标中查看节点状态、执行次数、返工次数、总耗时、活跃执行耗时和人工等待耗时。
+6. **独立验收并交付。** Verifier 检查产物，代码任务会运行独立测试。验收失败可在预算内返工并重新验收受影响的结果。成功后发布已验证文件。开启记忆时，任务进入终态后会把结果和验收反馈写回，供后续任务检索。可在运行报告和指标中查看节点状态、执行次数、返工次数、总耗时、活跃执行耗时和人工等待耗时。
 
 操作步骤和命令见 [UI 与 CLI 使用指南](docs/ui-cli-user-guide.md)。
 

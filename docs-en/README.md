@@ -27,7 +27,7 @@ Reviewed 2026-11-18. English counterparts of the current Chinese documentation a
 - [Independent Agent verification](agent-verification.md) · [Bounded revision](graph-revision.md)
 - [Message routing](messaging.md) · [Run messaging](run-messaging.md)
 - [Shared protocol](public-protocol.md)
-- [Role-3 memory backend, stage 1](role3-memory.md): scoped persistence and retrieval; application lifecycle wiring pending.
+- [Agent memory](role3-memory.md) · [Memory Lab](gradio-ui.md#memory-lab) · [Development and integration record](../docs/ROLE3_DEVELOPMENT.md)
 
 ## Human interaction, safety and recovery
 
@@ -41,6 +41,7 @@ Reviewed 2026-11-18. English counterparts of the current Chinese documentation a
 
 ## Midterm results, historical material and evidence
 
+- [Test results summary](test-results-summary.md): midterm reference runs, the experience loop, timings, browser checks, and hidden defects.
 - [Midterm test results](midterm-test-results.md): six real DeepSeek reference runs, [published deliverables](../docs/evidence/midterm-deliverables/README.md), limitations and failures; not a full rerun on the current checkout.
 
 

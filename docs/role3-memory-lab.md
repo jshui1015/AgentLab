@@ -12,13 +12,13 @@ python3.13 -m venv .venv
 GRADIO_SERVER_PORT=7861 .venv/bin/python -m src.ui.gradio_app
 ```
 
-打开 http://127.0.0.1:7861 ，在 **Memory Lab · 记忆过程与对照** 中：
+打开 http://127.0.0.1:7861 ，点击默认折叠的 **Memory Lab** 展开，再按以下英文控件操作：
 
-1. 在“示例经验”填入新记忆。它标记为人工提供、未经验证，不伪装成以前真实任务学到的经验。
-2. 选择“离线脚本”或“DeepSeek 测试”，点击“运行记忆对照”。离线模式不调用 API，也不故意制造基线失败。
+1. 在**Example Experience (This Experiment Only)**填入新记忆。它标记为人工提供、未经验证，不伪装成以前真实任务学到的经验。
+2. 选择**Offline Script** 或 **DeepSeek Test**，点击**Run Memory Comparison**。离线模式不调用 API，也不故意制造基线失败。
 3. 观察保存初始快照、关闭组、开启组三个阶段；查看成功子任务、执行次数、命中数、经验写回和耗时。
-4. 下方显示记忆来源、各 Agent 的检索结果，以及检索→注入→动作→写回事件。“实验记录与产物”保留实际报告、验收指标和脱敏请求统计。
-5. 粘贴实验 ID 并点击“加载已保存对照（不调用 API）”，可以回放两组已有结果。下面的“已有运行 ID”用于单个运行的记忆过程；暂停后在原任务面板回答／审批并恢复，再刷新过程。
+4. 下方显示记忆来源、各 Agent 的检索结果，以及检索→注入→动作→写回事件。**Experiment Records and Outputs**保留实际报告、验收指标和脱敏请求统计。
+5. 粘贴实验 ID 并点击**Load Saved Comparison (No API Calls)**，可以回放两组已有结果。下面的**Existing Run ID**用于单个运行的记忆过程；暂停后在原任务面板回答／审批并恢复，再刷新过程。
 
 每次实验位于 `runs/memory-lab/<study_id>/`，任务配置位于 `tasks/generated/memory-lab/<study_id>/`，均被 Git 忽略。`initial.sqlite` 在运行前计算 SHA-256，off/on 各自使用副本，后续写入互不污染。关闭组完全跳过记忆读写。
 

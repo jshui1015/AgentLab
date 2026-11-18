@@ -19,6 +19,10 @@ Open the local address printed at startup. The default is `http://127.0.0.1:7860
 - Use **Pending requests** to answer a clarification or approve or reject an action. Rejection reasons are optional. A submitted decision resumes execution when the checkpoint permits it.
 - Open an accepted file from the response or from **Workspace**. The workspace distinguishes inputs, drafts, approval snapshots, and verified files. Preview is limited to files associated with the current run.
 
+## Memory Lab
+
+Expand **Memory Lab** to run an isolated memory-on/off comparison. Choose **Offline Script** to use scripted model responses or **DeepSeek Test** to use the local test profile. Saved comparisons can be replayed using **Load Saved Comparison (No API Calls)**. Natural-language Graph tasks use memory by default. Regular questions continue to use conversation context.
+
 ## Attach an input file
 
 Select **Upload files** beneath the message box. Attach up to eight UTF-8 `.txt` or `.md` files, each at most 1 MiB and together at most 4 MiB. Remove unwanted files before sending. File names must be unique within the message.

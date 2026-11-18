@@ -51,6 +51,7 @@ Install the optional browser interface with `python -m pip install -r requiremen
 [English documentation](docs-en/README.md) · [中文文档](docs/README.md) · [Architecture](docs/architecture.md) · [Custom teams](docs/custom-teams.md) · [Providers](docs/llm-providers.md). The documentation reflects the current checkout.
 
 - [UI and CLI User Guide](docs/ui-cli-user-guide.md) covers setup, role import, group tasks, approvals, and access to deliverables.
+- [Test Results Summary](docs-en/test-results-summary.md) covers real-model runs, memory comparisons, browser checks, and outstanding results.
 - [Midterm Test Results](docs/midterm-test-results.md) records the run IDs, timings, verified deliverables, and later failures from that evaluation round.
 
 ### Midterm results
@@ -96,36 +97,58 @@ This is a condensed view of the [authoritative architecture description](docs-en
 
 ```mermaid
 flowchart TD
-    CLI[Unified CLI] --> APP[Shared application APIs]
-    UI[Gradio] --> APP
-    APP --> INTENT[Intent routing and input authorization]
-    APP --> GROUP[Team configuration and group-task bridge]
-    INTENT --> GRAPH[Task definition / plan validation / Graph scheduling]
-    GROUP --> GRAPH
-    GRAPH --> AGENT[Member-bound Supervisor / Researcher / Coder / Verifier]
-    AGENT --> MODEL[LLM_PROVIDER: DeepSeek or HKGAI]
-    AGENT --> EXEC[ToolExecutor / permissions / approval policy]
-    EXEC --> FILES[Files / Web / Git]
-    EXEC --> DOCKER[Isolated workspace / execution snapshot / Docker]
-    EXEC --> HITL[HumanApprovalService / approval.sqlite]
-    GRAPH --> CHECKPOINT[checkpoint.sqlite: state / continuations / events / timing]
-    GRAPH --> DELIVERY[Independent verification / rework / publishing / graph.json]
-    DELIVERY --> APP
-    GRAPH -. Retrieve before execution / record after review .-> MEMORY[Configurable memory backend]
+    CLI["CLI"] --> APP["Shared application layer"]
+    UI["Gradio"] --> APP
+    APP --> CHAT["Natural-language chat and custom teams"]
+    APP --> JSON["Saved task JSON"]
+    JSON --> RUN["Start Graph run"]
+    CHAT --> DIRECT["Direct answer, clarification, or web research"]
+    CHAT --> RUN
+    RUN --> GRAPH["Graph planning and dependency scheduling"]
+    GRAPH --> TEAM["Agent execution and independent verification"]
+    TEAM --> MODEL["DeepSeek or HKGAI"]
+    TEAM --> TOOLS["ToolExecutor: files, web, Git, and Docker"]
+    TOOLS --> HUMAN["Human approval"]
+    HUMAN --> APP
+    GRAPH <--> STATE["SQLite checkpoints and run events"]
+    GRAPH <-->|"Retrieve and record outcomes"| MEMORY["Agent-scoped SQLite experiences"]
+    GRAPH --> OUTPUT["Verified deliverables and run metrics"]
 ```
 
-Personal chat, saved JSON tasks and custom-team group messages share the application/Graph path; ordinary answers and controlled research do not require a task Graph. A group chat can launch multiple linked child runs. Member identity is separate from execution role, and only independent, workspace-isolated nodes run in parallel. Private SQLite memory is connected to this path and Gradio includes a [Memory Lab](docs/role3-memory-lab.md) for isolated comparisons and saved-event replay. This does not establish a general performance gain or a formal course benchmark score.
+Personal chat, saved JSON tasks and custom-team group messages share the application/Graph path; ordinary answers and controlled research do not require a task Graph. A group chat can launch multiple linked child runs. Member identity is separate from execution role, and only independent, workspace-isolated nodes run in parallel. Natural-language chat tasks enable Agent-scoped SQLite memory by default. Agents retrieve relevant experience and record outcomes and review feedback for later runs. Saved task files keep their configured memory mode. Gradio offers a collapsed **Memory Lab** for explicit on/off comparisons and replay. See the [memory implementation](docs-en/role3-memory.md) and [development record](docs/ROLE3_DEVELOPMENT.md).
 
 For objective memory-on/off measurement, [memory-ab-v1](benchmarks/memory_ab/v1/README.md) supplies 24 test cases, 8 separate training fixtures, curated training lessons, host-only answer keys and a paired runner with CSV/JSON summaries. The runner defaults to planning without API calls; real testing requires an explicit execution flag and batch budget.
+
+### Runtime roles
+
+| Role | Responsibility and output |
+|---|---|
+| `supervisor` | Coordinates the team, plans or proposes task assignments, and handles delegation. The scheduler validates the plan and enforces runtime limits. |
+| `researcher` | Analyzes requirements, compares approaches, and recommends interfaces or checks. It returns findings in `feedback` for dependent nodes. The built-in role has no web or file tools. |
+| `coder` | Runs authorized tools and produces declared files such as code, reports, or source logs. A reporter can use this runtime role with web permissions. |
+| `verifier` | Independently checks deliverables against acceptance criteria. It runs tests where required and returns a verdict or feedback that can trigger rework. |
+
+Custom team roles retain their own identity, instructions, and tool permissions. Their runtime role selects the execution path.
+
+## Agent memory
+
+- Natural-language tasks launched from CLI or Gradio chat enable memory by default. Each Agent retrieves relevant experience by its ID and execution role, then saves outcomes and verification feedback for future tasks. Ordinary questions use the conversation context.
+- Saved task JSON can set `"memory_mode": "on"` or `"memory_mode": "off"`. Open **Memory Lab** in Gradio to compare both modes with isolated databases or replay a saved experiment. See [memory implementation](docs-en/role3-memory.md) and [test results](docs-en/test-results-summary.md).
+
+## Web search and source verification
+
+- `web_search` discovers pages and returns links and snippets. `fetch_url` retrieves readable page content so the Agent can check dates, claims, and source coverage.
+- Chat can answer current-information questions through its research workflow. For a task that produces a report, the Graph assigns evidence collection to a role with web permissions. Downstream Agents receive the declared evidence files.
+- Chat and Graph share the search backend. See [search configuration](#configure-web-search) and the [research workflow](docs-en/chat-research.md).
 
 ## Task workflow
 
 1. **Start from chat or a saved task.** Use the default team or import roles in Gradio. Describe the goal and deliverables in plain language, or launch a task JSON from the CLI. Clarify missing requirements when needed. Authorized inputs are copied into the run.
 2. **Continue earlier work when requested.** In a Gradio team chat, a follow-up can reuse a verified delivery from the same conversation as read-only input. If several deliveries match, identify the project or file. The CLI supports explicit continuation with `--continue-from`.
-3. **Build and check the task graph.** Eligible self-contained Python tasks on the default team use one Coder and one independent Verifier. Other tasks use the configured model to plan. The runtime checks assignments, dependencies, and artifact ownership before starting. For tasks requiring online evidence, a web-enabled role must own the source log. If the user asks to approve a story idea before drafting, the first run delivers the evidence-backed proposal.
-4. **Run ready nodes.** Independent nodes can run concurrently within the worker limit. Downstream nodes receive their declared inputs and relevant findings. Tool permissions govern file, web, Git, and Docker operations. Model-planned tasks can negotiate assignments and delegate within runtime limits.
+3. **Build and check the task graph.** Eligible self-contained Python tasks on the default team use one Coder and one independent Verifier. Other tasks use the configured model to plan. The runtime checks assignments, dependencies, and artifact ownership before starting. When memory is enabled, dynamic planning and Agent execution can retrieve relevant experience for the current actor. For tasks requiring online evidence, a web-enabled role must own the source log. If the user asks to approve a story idea before drafting, the first run delivers the evidence-backed proposal.
+4. **Run ready nodes.** Independent nodes can run concurrently within the worker limit. When a node needs new sources, it uses `web_search` to discover them and `fetch_url` to retrieve readable evidence. Downstream nodes receive their declared inputs, such as `sources.md`, and relevant findings. Tool permissions govern file, web, Git, and Docker operations. Model-planned tasks can negotiate assignments and delegate within runtime limits.
 5. **Pause and resume when needed.** The runtime checkpoints in-progress clarifications and approvals. Gradio saves the decision and attempts to resume automatically. The CLI saves the decision first and resumes with `resume`. The runtime checks the saved action and execution record before continuing.
-6. **Verify and deliver.** The Verifier checks the deliverables and runs independent tests for code tasks. Failed checks can trigger bounded rework and re-verification of affected results. Successful runs publish verified files. The run report and metrics show node outcomes, attempts, revisions, total time, active time, and human wait.
+6. **Verify and deliver.** The Verifier checks the deliverables and runs independent tests for code tasks. Failed checks can trigger bounded rework and re-verification of affected results. Successful runs publish verified files. With memory enabled, terminal runs save outcomes and review feedback as experiences for later tasks. The run report and metrics show node outcomes, attempts, revisions, total time, active time, and human wait.
 
 See the [UI and CLI User Guide](docs/ui-cli-user-guide.md) for setup steps and command examples.
 

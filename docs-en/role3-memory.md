@@ -1,6 +1,6 @@
 # Role-3 memory backend and runtime
 
-Based on upstream `ad83761`. Persistent private memory is now connected to the shared application/Graph lifecycle and the existing Gradio app. See the [development scope](../ROLE3_DEVELOPMENT.md), [Chinese API documentation](../docs/role3-memory.md), and [Memory Lab walkthrough](../docs/role3-memory-lab.md).
+Based on upstream `ad83761`. Persistent private memory is now connected to the shared application/Graph lifecycle and the existing Gradio app. See the [development scope](../docs/ROLE3_DEVELOPMENT.md), [Chinese API documentation](../docs/role3-memory.md), and [Memory Lab walkthrough](../docs/role3-memory-lab.md).
 
 The full 497-test suite passes with no failures, errors or skips, including 21 backend tests, 12 runtime/lab tests, 3 test-profile/budget tests and 12 benchmark tests. The user subsequently authorized merging into main on 2026-11-18. All 497 tests passed again on `5f0906d` in 33.665 seconds before a conflict-free fast-forward integration. See [integration evidence](../docs/evidence/role3-main-integration.json) and the [raw log](../docs/evidence/role3-main-premerge-tests.log). Prior evidence remains unchanged, and `codex/role3-memory-v1` is retained for further work.
 
@@ -19,7 +19,7 @@ record_experience(actor_id, experience)  # stable string ID
 retrieve_memory(actor_id, role, query, limit=3)  # list of scoped summaries
 ```
 
-Set `memory_mode` to `on` in task JSON (default off). The built-in provider defaults to `src.memory`; `AGENTLAB_MEMORY_PROVIDER` can select a trusted alternative. `AGENTLAB_MEMORY_DB` optionally selects a separate database for an experiment. Its default is `runs/memory/experiences.sqlite`; relative paths resolve against the repository root. Restore pins the original database and deduplicates writes. Off skips retrieval and recording. The provider uses only the Python standard library. Reads of a missing store do not create files.
+Natural-language CLI and Gradio chat tasks enable memory by default when they launch a Graph. Ordinary questions use conversation context. Saved task JSON uses its declared `memory_mode`, with off as the default if omitted. Memory Lab and benchmark runs select on or off explicitly. The built-in provider defaults to `src.memory`; `AGENTLAB_MEMORY_PROVIDER` can select a trusted alternative. `AGENTLAB_MEMORY_DB` optionally selects a separate database for an experiment. Its default is `runs/memory/experiences.sqlite`; relative paths resolve against the repository root. Restore pins the original database and deduplicates writes. Off skips retrieval and recording. The provider uses only the Python standard library. Reads of a missing store do not create files.
 
 Required experience fields: `task_id`, `subtask_id`, `attempt`, `role`, `outcome`, `summary`. Optional fields: `validation_scope` (defaults to `unverified`), `topics`, `feedback_summary`, `applicability`, and the legacy `idempotency_key`. Allowed outcomes are `SUCCEEDED/FAILED/CANCELLED/INVALIDATED`; scope is `final/local/local_or_failed/unverified`.
 

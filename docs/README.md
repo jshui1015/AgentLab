@@ -29,7 +29,7 @@
 - [独立 Agent 验收](agent-verification.md) · [有限返工](graph-revision.md)
 - [消息路由](messaging.md) · [运行会话消息](run-messaging.md)
 - [公共数据协议](public-protocol.md)
-- [岗位 3 记忆后端（阶段 1）](role3-memory.md)：隔离存储、检索和离线契约测试；Graph 主流程接入待做。
+- [岗位 3 记忆模块](role3-memory.md) · [Memory Lab](role3-memory-lab.md) · [开发与集成记录](ROLE3_DEVELOPMENT.md)
 
 ## 人工交互、安全与恢复
 
@@ -43,6 +43,7 @@
 
 ## 中期评测、证据与历史材料
 
+- [测试总报告](test-results-summary.md)：中期验收、经验闭环、耗时对照、真实浏览器和隐藏缺陷。
 - [中期测试结果](midterm-test-results.md)：六条真实 DeepSeek 参考运行的结果、[已发布成果文件](evidence/midterm-deliverables/README.md)、限制与失败现场；不是当前版本的完整复测。
 
 

@@ -9,22 +9,31 @@ Reviewed 2026-11-18. This describes the working checkout, not proof that all cha
 
 ```mermaid
 flowchart TD
-    CLI[Unified CLI] --> APP[Shared application APIs]
-    UI[Gradio] --> APP
-    APP --> INTENT[Intent and input authorization]
-    APP --> GROUP[Team configuration and group-task bridge]
-    INTENT --> GRAPH[Task definition / planning validation / Graph scheduler]
-    GROUP --> GRAPH
-    GRAPH --> AGENT[Member-bound Supervisor / Researcher / Coder / Verifier]
-    AGENT --> MODEL[LLM_PROVIDER: HKGAI or DeepSeek]
-    AGENT --> EXEC[ToolExecutor / permissions / approval policy]
-    EXEC --> FILES[Files / Web / Git]
-    EXEC --> DOCKER[Isolated workspace / execution snapshot / Docker]
-    EXEC --> HITL[HumanApprovalService / approval.sqlite]
-    GRAPH --> CHECKPOINT[checkpoint.sqlite: state / continuations / events / timing]
-    GRAPH --> DELIVERY[Independent review / rework / publishing / graph.json]
-    DELIVERY --> APP
-    GRAPH -. Retrieve before execution / record after review .-> MEMORY[Configurable role-3 memory backend]
+    UI["Gradio / CLI"] --> APP["Application services"]
+    APP --> PERSONAL["Personal chat"]
+    APP --> GROUP["Team chat: roster, messages and linked child runs"]
+    APP --> JSON["Saved task JSON"]
+    PERSONAL --> DIRECT["Answer, clarify or run controlled web research"]
+    PERSONAL --> START["start_run: task config and frozen inputs"]
+    GROUP --> START
+    GROUP <-->|"Match earlier delivery for a follow-up"| DELIVERY["Verified deliverables"]
+    JSON --> START
+    START --> PLAN["Short plan or model plan, validated before execution"]
+    PLAN --> SCHED["Dependency scheduler and message router"]
+    SCHED --> AGENT["Agent handler: role, identity, assigned tools"]
+    AGENT --> MODEL["DeepSeek or HKGAI"]
+    AGENT --> EXEC["ToolExecutor and permission checks"]
+    EXEC --> ADAPTERS["Scoped files, web and Git"]
+    EXEC --> DOCKER["Isolated workspace and Docker snapshot"]
+    AGENT -->|"Clarification"| HITL["Human requests and execution records: approval.sqlite"]
+    EXEC -->|"Approval required"| HITL
+    HITL -->|"Save decision through UI or CLI"| APP
+    SCHED <-->|"Save / restore"| CP["checkpoint.sqlite: state, continuations, events, timing"]
+    SCHED --> QA["Independent verification"]
+    QA -->|"Bounded revision"| SCHED
+    QA -->|"Pass"| DELIVERY
+    SCHED --> REPORT["Run report and metrics"]
+    SCHED <-->|"Retrieve before work, record at terminal outcomes"| MEM["GraphMemory and actor-scoped SQLite storage"]
 ```
 
 | Directory | Responsibilities |
@@ -38,7 +47,7 @@ flowchart TD
 | src/sandbox/ | Workspaces, dependencies, code review, read-only snapshots, Docker/output collection |
 | src/hitl/ | Clarification, approvals, durable action execution records |
 | src/evaluation/ | Independent Verifier, validators, report checks |
-| src/memory/ | Actor-scoped SQLite experience persistence and retrieval, compatible with retrieve_memory/record_experience; adapter contract tested, application lifecycle wiring pending. See [memory backend](role3-memory.md). |
+| src/memory/ | Actor-scoped SQLite experience persistence and retrieval, compatible with retrieve_memory/record_experience; connected to Graph planning, execution, verification, and recovery. See [memory backend](role3-memory.md). |
 
 ## Three entrances, one execution chain
 
@@ -51,6 +60,17 @@ flowchart TD
 id identifies the member for assignment/messages/execution; title/prompt express business responsibilities; role selects an existing handler. Multiple coders retain separate contexts/grants/workspaces. See [custom teams](custom-teams.md).
 
 JSON: **3–9 Agents, excluding the human**, exactly one supervisor/verifier, at least one coder; researcher optional. Course Markdown matches existing rosters, not arbitrary Markdown. Every non-supervisor member must appear in the initial plan, so 3–9 members require 2–8 initial execution nodes. Delegation can add bounded child nodes. Node count is not parallelism; the eight-node planning bound is not an arbitrary-scale guarantee.
+
+### Runtime roles
+
+| Role | Responsibility and output |
+|---|---|
+| `supervisor` | Coordinates the team, plans or proposes task assignments, and handles delegation. The scheduler validates the plan and enforces runtime limits. |
+| `researcher` | Analyzes requirements, compares approaches, and recommends interfaces or checks. It returns findings in `feedback` for dependent nodes. The built-in role has no web or file tools. |
+| `coder` | Runs authorized tools and produces declared files such as code, reports, or source logs. A reporter can use this runtime role with web permissions. |
+| `verifier` | Independently checks deliverables against acceptance criteria. It runs tests where required and returns a verdict or feedback that can trigger rework. |
+
+Custom team roles retain their own identity, instructions, and tool permissions. Their runtime role selects the execution path.
 
 ## Planning/execution
 
@@ -76,6 +96,15 @@ Default AGENTLAB_PYTHON_APPROVAL=risk requests approval on review findings; non-
 
 Resume retains plan/mode/budget/continuation and attempt. New checkpoints bind provider; mismatch refuses silent switching, legacy missing provider means HKGAI.
 
+## Working context and cross-task memory
+
+- **Working memory** keeps the current goal, plan, inputs, upstream outputs, and pending requests. Checkpoints preserve the graph state, events, and continuations.
+- **Episodic memory** stores the source run, subtask, attempt, result, and verification scope in SQLite.
+- **Experience memory** summarizes tool actions and verification feedback. An invalidated attempt retains the concrete feedback that triggered rework.
+- **Retrievable memory** matches relevant experience using the goal and acceptance criteria, scoped to the actor ID and execution role. Dynamic planning, execution, and verification retrieve their own context. Human waits defer terminal writes. Resume preserves the memory mode, database, and deduplication state.
+
+Chat-generated tasks enable memory by default. Saved JSON uses its declared mode and defaults to off when omitted. Benchmarks explicitly select on or off. See the [memory implementation](role3-memory.md) and [test results summary](test-results-summary.md).
+
 ## Files, storage and metrics
 
 Uploads: UTF-8 .txt/.md, up to 8 files, 1 MiB each/4 MiB total. Program-confirmed path/upload grants cannot be expanded by the model. Freeze before launch; resume does not depend on originals. Workspace separates inputs/drafts/pending/verified outputs.
@@ -86,4 +115,4 @@ Completion = successful/(successful+failed+cancelled); exclude waits, None for z
 
 ## Evidence/release boundaries
 
-Real HKGAI collaboration/short-path/approval/recovery evidence is in docs/evidence/, limited to its tasks/settings/version. DeepSeek shared wiring/text-vs-JSON has regressions and archived real group-task/Docker QA evidence; those runs do not establish a full rerun on the present checkout. The memory provider and adapter contracts are tested; application wiring and real-model ablation are pending. This documentation update does not claim browser, full-regression or every team-size acceptance. Record task set/dependencies/model/environment per run.
+Real HKGAI collaboration/short-path/approval/recovery evidence is in docs/evidence/, limited to its tasks/settings/version. DeepSeek shared wiring/text-vs-JSON has regressions and archived real group-task/Docker QA evidence; those runs do not establish a full rerun on the present checkout. Chat-launched Graph tasks enable private memory by default. Checkpoints retain working context, while SQLite records historical outcomes and reusable lessons by actor ID and role. Real-model runs demonstrate cross-task retrieval and reuse. The paired experiments have not established consistent speed gains. See the [test results summary](test-results-summary.md). This documentation update does not claim browser, full-regression or every team-size acceptance. Record task set/dependencies/model/environment per run.
