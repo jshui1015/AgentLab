@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-18",
+  "branch": "codex/role3-memory-v1",
+  "dataset": "memory-ab-v1",
+  "dataset_manifest_sha256": "1cad7dd4e13a21d6802969cf59d7c44d85030e15dcdb80c82c321d889d5c6805",
+  "dataset_counts": {
+    "train": 8,
+    "test": 24,
+    "curated_lessons": 8,
+    "simple_controls": 4,
+    "boundary_cases": 20
+  },
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Darwin",
+    "machine": "arm64",
+    "temporary_directory": "default macOS; no TMPDIR override"
+  },
+  "checks": [
+    "All fixture bytes and manifest SHA-256 values reproduced",
+    "Training/test inputs disjoint; all memory source IDs belong to training split",
+    "Hand-calculated Unicode, negation, order-sensitive deduplication and retrieval oracles passed",
+    "Strict JSON grading rejects type confusion, duplicate keys, extra fields and non-finite values",
+    "Small subsets stratified; on/off paired and execution order alternated",
+    "Default CLI plan and export make no API calls; execution requires explicit worst-case batch ceiling",
+    "Exported Agent inputs exclude answer keys, training bank and reference code",
+    "Actual Graph paired smoke with reference fixture client: both arms correct, zero measured gain, isolated fresh memory copies",
+    "Negative deltas, false accepts and pending states preserved in summary",
+    "Custom memory providers rejected before any run to preserve snapshot isolation"
+  ],
+  "new_tests": 12,
+  "full_suite": {
+    "command": "python3.13 -m unittest discover -s tests -v",
+    "tests_run": 497,
+    "elapsed_seconds": 31.881,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "resource_warnings": 0,
+    "status": "OK"
+  },
+  "real_model_calls_this_validation": 0,
+  "log_sha256": "224fbff5eadeef8f3757861e878da35f2f3546a2d77fbcb74c56ee22115352ef",
+  "tested_source_sha256": {
+    "scripts/build_memory_benchmark.py": "6dfe277c2c33ff0945bc8aed64b83320c0eacb236f64cc7a3844f628d2d0edd5",
+    "scripts/run_memory_benchmark.py": "27e383487f59993670d01cae91c2c333b609476fe11e81c65ad30f590faf0947",
+    "src/evaluation/memory_benchmark.py": "b30916b7218094a09f491194256276fc24c22e8af23c93d7f5ddb3b50d6c8443",
+    "src/evaluation/memory_ab_runner.py": "320050fd8b92249ce97fa439bc62c7f38b6b90e57d23f5fad261204132124008",
+    "tests/test_memory_benchmark.py": "9d43b2a67894e489b51fa8c6e80a654398456fe8231140e76f371eb6250f5ceb"
+  },
+  "limitations": [
+    "Curated lessons are not empirically learned model experiences.",
+    "No real-model scores on this dataset have been measured by this validation.",
+    "Reference-fixture Graph success verifies plumbing only, not memory quality.",
+    "Public synthetic diagnostics are not course Mid_Test or a hidden evaluation set."
+  ]
+}

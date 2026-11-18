@@ -1,0 +1,101 @@
+{
+  "train-word_frequency-01": {
+    "total_tokens": 3,
+    "unique_tokens": 2,
+    "frequencies": {
+      "kiwi": 1,
+      "mango": 2
+    },
+    "top3": [
+      "mango",
+      "kiwi"
+    ]
+  },
+  "train-word_frequency-02": {
+    "total_tokens": 4,
+    "unique_tokens": 2,
+    "frequencies": {
+      "memo": 2,
+      "résumé": 2
+    },
+    "top3": [
+      "memo",
+      "résumé"
+    ]
+  },
+  "train-sentiment-01": {
+    "scores": [
+      -1,
+      2
+    ],
+    "labels": [
+      "negative",
+      "positive"
+    ],
+    "distribution": {
+      "negative": 1,
+      "neutral": 0,
+      "positive": 1
+    }
+  },
+  "train-sentiment-02": {
+    "scores": [
+      1,
+      1
+    ],
+    "labels": [
+      "positive",
+      "positive"
+    ],
+    "distribution": {
+      "negative": 0,
+      "neutral": 0,
+      "positive": 2
+    }
+  },
+  "train-deduplication-01": {
+    "canonical_ids": [
+      "t2"
+    ],
+    "clusters": [
+      [
+        "t2",
+        "t8"
+      ]
+    ],
+    "duplicate_count": 1
+  },
+  "train-deduplication-02": {
+    "canonical_ids": [
+      "u1",
+      "u2"
+    ],
+    "clusters": [
+      [
+        "u1",
+        "u3"
+      ],
+      [
+        "u2"
+      ]
+    ],
+    "duplicate_count": 1
+  },
+  "train-retrieval-01": {
+    "ranked_ids": [
+      "t1",
+      "t2"
+    ],
+    "overlap_scores": {
+      "t1": 2,
+      "t2": 1
+    }
+  },
+  "train-retrieval-02": {
+    "ranked_ids": [],
+    "overlap_scores": {
+      "u1": 0,
+      "u2": 0
+    }
+  }
+}

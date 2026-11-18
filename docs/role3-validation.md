@@ -1,6 +1,12 @@
 # 岗位 3 验证与回归修复报告
 
-日期：2026-11-18。当前功能分支 `codex/role3-memory-v1` 的 **485 项全量测试全部通过：0 failure、0 error、0 skip**，约 31.145 秒。运行使用默认 macOS 临时目录，没有设置 TMPDIR 绕过。当前机器可读结果见 [role3-memory-runtime.json](evidence/role3-memory-runtime.json)，[原始日志](evidence/role3-memory-runtime-tests.log)。本轮不合并 main。
+日期：2026-11-18。当前功能分支 `codex/role3-memory-v1` 的 **497 项全量测试全部通过：0 failure、0 error、0 skip**，约 31.881 秒。运行使用默认 macOS 临时目录，没有设置 TMPDIR 绕过。最新 [数据集验收](evidence/role3-memory-benchmark-validation.json)、[原始日志](evidence/role3-memory-benchmark-tests.log)；此前 485 项主流程验收 [JSON](evidence/role3-memory-runtime.json) 与 [日志](evidence/role3-memory-runtime-tests.log) 保持不变。本轮不合并 main。
+
+## 可量化对照数据
+
+新增 [memory-ab-v1](../benchmarks/memory_ab/v1/README.md)：24 个测试样例、8 个独立训练样例、8 条人工整理的训练经验，覆盖词频、否定情感规则、去重和检索；包含 4 个简单对照项与 20 个边界项。提供确定性答案键、严格 JSON 评分器、配对批跑脚本、CSV 和分组统计。答案键只由宿主评分器读取；Agent 工作区只获得当前输入与同一规则。
+
+新增 12 项测试验证手算参考答案、数据版本哈希、训练／测试隔离、评分拒绝布尔冒充整数／重复键等问题、预算与配对、默认不调用 API、待审批单列、负增益和模型错误放行，以及完整 Graph 的独立副本对照。参考算法模拟响应下两组同样正确，未人为制造收益。此轮验证没有调用真实模型；新增数据的真实得分留待明确预算后运行。
 
 ## 主流程、网页与测试配置
 
@@ -32,6 +38,7 @@ Gradio Memory Lab 的离线新记忆输入和真实结果回放均已在浏览�
 | 记忆后端首版 1aa16a2 | 467 | 51 | 6 | 历史失败签名与基线一致 |
 | 回归修复 47da1e5 | 470 | 0 | 0 | 全部通过 |
 | 主流程与 Memory Lab | 485 | 0 | 0 | 全部通过 |
+| memory-ab-v1 数据与批跑器 | 497 | 0 | 0 | 全部通过 |
 
 历史失败包含一个父用例中的多条子测试记录，不能简单相减计算通过用例数。原始 [role3-regression-comparison.json](evidence/role3-regression-comparison.json) 保持不变，以保留初版结果。当前结果记录 Python、平台、耗时、测试源码 SHA-256 及日志摘要 SHA-256，避免将历史记录冒充本次验收。
 

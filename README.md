@@ -116,6 +116,8 @@ flowchart TD
 
 Personal chat, saved JSON tasks and custom-team group messages share the application/Graph path; ordinary answers and controlled research do not require a task Graph. A group chat can launch multiple linked child runs. Member identity is separate from execution role, and only independent, workspace-isolated nodes run in parallel. On the role-3 feature branch, private SQLite memory is connected to this path and Gradio includes a [Memory Lab](docs/role3-memory-lab.md) for isolated comparisons and saved-event replay. This does not establish a general performance gain or a formal course benchmark score.
 
+For objective memory-on/off measurement, [memory-ab-v1](benchmarks/memory_ab/v1/README.md) supplies 24 test cases, 8 separate training fixtures, curated training lessons, host-only answer keys and a paired runner with CSV/JSON summaries. The runner defaults to planning without API calls; real testing requires an explicit execution flag and batch budget.
+
 ## Task workflow
 
 1. **Start from chat or a saved task.** Use the default team or import roles in Gradio. Describe the goal and deliverables in plain language, or launch a task JSON from the CLI. Clarify missing requirements when needed. Authorized inputs are copied into the run.

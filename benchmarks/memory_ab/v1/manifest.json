@@ -1,0 +1,24 @@
+{
+  "version": "memory-ab-v1",
+  "created": "2026-11-18",
+  "license": "CC0-1.0",
+  "provenance": "Original synthetic fixtures authored for AgentLab; not course Mid_Test or a private/hidden benchmark.",
+  "train_cases": 8,
+  "test_cases": 24,
+  "control_cases": 4,
+  "families": {
+    "word_frequency": 6,
+    "sentiment": 6,
+    "deduplication": 6,
+    "retrieval": 6
+  },
+  "memory_regime": "Frozen curated training-lesson bank; fresh DB copy per arm/case/repeat; no test-to-test learning.",
+  "sha256": {
+    "contracts.json": "47da35275efd774426d7fa758319c197c93293ac653284f80727a16a73b26f6e",
+    "seeds.json": "048d4c0994bd5536f95624b7a70340954e6b16984cffb60a6978a6a8633eb3e9",
+    "train.jsonl": "91b444a568ccbd749a31f50e5e0c1231adaacdfda97a1d67cb689e9b0f0aa3fc",
+    "test.jsonl": "21ada95313e010ab9c48d5597a322c987bbc250b44bf8bb3e483d2221b175173",
+    "gold.json": "6bc01ce0c2a39c54d1c96eebf78b47a6e3ef8aa02778030f51b59230d868f442",
+    "train_gold.json": "c05403aaf8b59ff99a154febb74a8fd10d89c80868c9ff6900aa630dff75ae97"
+  }
+}

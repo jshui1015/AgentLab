@@ -21,7 +21,7 @@ python3.13 scripts/role3_memory_demo.py
 
 详细接口、配置、数据边界和清理方式见 [记忆后端说明](docs/role3-memory.md)。固定的合成演示证据见 [role3-memory-backend.json](docs/evidence/role3-memory-backend.json)。
 
-当前 **485 项全量测试全部通过，0 失败、0 错误、0 跳过**，包含 21 项记忆后端、12 项主流程／网页业务、3 项测试配置与预算回归，以及 3 项真实 Docker 烟雾。测试使用默认 macOS 临时目录。历史 470 项修复证据保持不变，最新结果见[验证报告](docs/role3-validation.md)。
+当前 **497 项全量测试全部通过，0 失败、0 错误、0 跳过**，包含 21 项记忆后端、12 项主流程／网页业务、3 项测试配置与预算、12 项量化数据与批跑器回归，以及 3 项真实 Docker 烟雾。测试使用默认 macOS 临时目录。历史验收证据保持不变，最新结果见[验证报告](docs/role3-validation.md)。
 
 ## 阶段 2：Graph 主流程与网页接入
 
@@ -34,5 +34,7 @@ python3.13 scripts/role3_memory_demo.py
 已使用用户授权的 `nlp_test` DeepSeek 配置运行小型真实对照，保留规划失败及预算失败记录。密钥和 tracking ID 仅在本地忽略的 `.env`，普通聊天不读取该配置，每组限制 12 次请求及每次 2048 输出 token。最新脱敏结果见[真实对照](docs/evidence/role3-memory-real-comparison.json)。
 
 课程 `Mid_Test/`、HKGAI 固定配置的多任务实验及与岗位 4 的独立复核仍待进行。单次示例不证明普遍质量提升，也不是课程正式成绩。
+
+已提供 [memory-ab-v1](benchmarks/memory_ab/v1/README.md) 量化诊断集（24 测试、8 训练、8 条人工整理经验），独立答案键、评分器和 on/off 配对批跑脚本。该集的本轮验证不调用真实 API；实际模型得分需运行脚本后记录，不能把参考算法的离线测试当作记忆增益。
 
 每个阶段记录自己的测试证据；合成演示、历史参考运行和当前真实模型实验分别报告。

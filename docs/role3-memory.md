@@ -2,7 +2,7 @@
 
 基于上游 `ad83761` 开发，交付持久化 provider、Graph 生命周期接入和原 Gradio 的记忆实验面板。仓库边界见 [独立开发说明](../ROLE3_DEVELOPMENT.md)。
 
-当前 21 项后端、12 项运行时／网页业务、3 项测试配置与预算专项，以及 485 项全量回归全部通过，见[验证报告](role3-validation.md)。网页使用见 [Memory Lab](role3-memory-lab.md)。
+当前 21 项后端、12 项运行时／网页业务、3 项测试配置与预算、12 项量化数据专项，以及 497 项全量回归全部通过，见[验证报告](role3-validation.md)。网页使用见 [Memory Lab](role3-memory-lab.md)，量化数据与批跑见 [memory-ab-v1](../benchmarks/memory_ab/v1/README.md)。
 
 ## 配置与接口
 

@@ -2,7 +2,9 @@
 
 Based on upstream `ad83761`. Persistent private memory is now connected to the shared application/Graph lifecycle and the existing Gradio app. See the [development scope](../ROLE3_DEVELOPMENT.md), [Chinese API documentation](../docs/role3-memory.md), and [Memory Lab walkthrough](../docs/role3-memory-lab.md).
 
-The full 485-test suite passes with no failures, errors or skips, including 21 backend tests, 12 runtime/lab tests and 3 test-profile/budget tests. See [current evidence](../docs/evidence/role3-memory-runtime.json) and the [raw log](../docs/evidence/role3-memory-runtime-tests.log). Prior 470-test regression evidence remains unchanged. Work continues on `codex/role3-memory-v1`; main is not merged.
+The full 497-test suite passes with no failures, errors or skips, including 21 backend tests, 12 runtime/lab tests, 3 test-profile/budget tests and 12 benchmark tests. See [current evidence](../docs/evidence/role3-memory-benchmark-validation.json) and the [raw log](../docs/evidence/role3-memory-benchmark-tests.log). Prior regression evidence remains unchanged. Work continues on `codex/role3-memory-v1`; main is not merged.
+
+[memory-ab-v1](../benchmarks/memory_ab/v1/README.md) provides 24 public synthetic evaluation cases, 8 separate training fixtures, 8 curated lessons, host-only answer keys and a paired CSV/JSON runner. It covers word counts, explicit sentiment rules, sequence-sensitive deduplication and lexical retrieval. Default planning makes no API calls. No real-model scores on this new dataset have been measured yet.
 
 Gradio now supports isolated on/off comparisons with a human-provided example, visible memory events, and saved-result replay without API calls. The latest real DeepSeek pair succeeded in both modes: off had no memory I/O, on retrieved one example and recorded four experiences. It used 16 model requests. Three earlier failed development attempts are retained separately. One small pair does not establish a quality or speed gain; formal HKGAI/Mid_Test evaluation remains pending.
 

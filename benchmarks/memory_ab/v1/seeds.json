@@ -1,0 +1,66 @@
+[
+  {
+    "source_train_id": "train-word_frequency-01",
+    "family": "word_frequency",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "word_frequency: Normalize Unicode before counting, including composed accents and full-width characters; casefold is stronger than lower. Recompute counts on current text.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-word_frequency-02",
+    "family": "word_frequency",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "word_frequency: Use the exact token and stopword conventions; do not split internal apostrophes or forget deterministic frequency ties. Check zero-token results and sums.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-sentiment-01",
+    "family": "sentiment",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-sentiment-02",
+    "family": "sentiment",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-deduplication-01",
+    "family": "deduplication",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-deduplication-02",
+    "family": "deduplication",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "deduplication: Unicode-equivalent and token-empty records need consistent grouping. Preserve original IDs and include singleton groups; verify the duplicate-count invariant.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-retrieval-01",
+    "family": "retrieval",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "retrieval: Deduplicate query terms, while preserving document term multiplicities. Rank positive scores only, and sort exact document IDs to break ties.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  },
+  {
+    "source_train_id": "train-retrieval-02",
+    "family": "retrieval",
+    "actor_id": "coder",
+    "role": "coder",
+    "summary": "retrieval: Normalize both sides identically. Keep every document in the score table even when k is zero or all scores are zero; recompute scores for new documents.",
+    "provenance": "human_curated_training_lesson_not_observed_model_learning"
+  }
+]
