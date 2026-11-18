@@ -55,7 +55,7 @@ python3.13 scripts/run_memory_benchmark.py --execute \
   --family sentiment --max-cases 6 --repeats 3 --max-http-calls 432
 ```
 
-`--max-http-calls` 是预先核对的**最坏情况上限**，不是需要用满的配额。每次运行默认最多 12 个 HTTP 请求、每次 2048 个输出 token，底层重试也计入；全量计划输出 token 上限为 3,538,944。先看默认计划，再按时间和额度选子集。本次交付只做离线数据／评分器／模拟 Graph 验证，没有启动以上付费批跑。
+`--max-http-calls` 是预先核对的**最坏情况上限**，不是需要用满的配额。每次运行默认最多 12 个 HTTP 请求、每次 2048 个输出 token，底层重试也计入；全量计划输出 token 上限为 3,538,944。先看默认计划，再按时间和额度选子集。数据初次交付只做离线验证；后续经用户要求已完成 **24题×1次×双组** 的 DeepSeek 首轮，450 次 HTTP（上限576），详见 [真实结果和图表](../../../docs/evidence/memory-ab-real-20261118/README.md)。尚未执行上面的24题×3次计划。
 
 ## 公平对照条件
 

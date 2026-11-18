@@ -1,0 +1,24 @@
+{
+  "origin_experiment": "real-20261118-24pairs",
+  "real_model_calls": 450,
+  "planned_runs": 48,
+  "completed_records": 48,
+  "independent_grades_rechecked": true,
+  "summary_recomputed_and_matched": true,
+  "sha256": {
+    "case-matrix.png": "0cda907d10a7a730d22a2559f555c2903ca4c3cfa89307fee8c99f926455ce81",
+    "summary.json": "4939adfdad4173facefe7687d223cf3300e6e9555132387ffba933339c4f8b11",
+    "overview.svg": "f0d7c99b52458823751be0f29a3d9513bc4ec6dcee2e6731df58402037f3dc36",
+    "outcomes.png": "4fd53b98e0b35482c88fa49d5db67472ef06e6602c98bbb7f57f244edc0f57cc",
+    "outcomes.svg": "18140c377a31e802c3a601f11da02aab0cb23ac76aa2a2cb722dc248a657ae8d",
+    "config.json": "c075c2185e047a8fceed902ad238ffee9393c30cf0fc16fa35d86126fe8e1614",
+    "draft-audit.json": "77bea8c8735a00876594f22afe15077c169ea1ffb930afc825c5564a3b09a19c",
+    "overview.png": "147f4865a8128e8a64c95aa78057a705240f573b5c68fe32118820c7195e268c",
+    "paired-results.csv": "f09369cc51a3f80b6253fc0c770331473f3e6a1ca87b4c2160dfcedfb45f2ceb",
+    "case-matrix.svg": "1a4090468f53e6ee88b102e3d2e2003c0e65e2af677f3d0c9d5bac460e7c53bd",
+    "README.md": "e40abb862b3828b6f5b6dbcb591bad2bc62b9900cb533dd1baf1e8fb47c7ac1e",
+    "records.json": "5aea5e27cd802e294fc714aad59c886a68e71bcb2d982c1ba6edafe60a02c4b7",
+    "results.csv": "25464445c2ae2b57c6ca2624c909dacc086ed3ecbc6bbe2bd155b10c6ec764a3",
+    "outcome-counts.json": "6495036167df74816b024dede0d780c04791173d06aacebed7eee55347bf21b8"
+  }
+}

@@ -1,5 +1,7 @@
 # Memory Lab：网页中的新记忆过程
 
+后续在 memory-ab-v1 上完成的 24 对真实量化结果、总览图、逐题矩阵及 CSV，见 [2026-11-18 真实对照报告](evidence/memory-ab-real-20261118/README.md)。下文的单个词频演示为较早的独立烟雾测试，不与该批结果混算。
+
 本功能在分支 `codex/role3-memory-v1` 的原 Gradio 页面内，不是单独的模拟网页。两种对照都通过 `src.application.runs.start_run` 和真实 Graph／文件工具／检查点；区别是响应由离线脚本或 DeepSeek 生成。
 
 ## 启动与操作
