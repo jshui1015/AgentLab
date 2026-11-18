@@ -46,6 +46,8 @@ class GraphRevisionTests(unittest.TestCase):
         self.assertEqual(calls, {"prep": 1, "code": 2, "derived": 2, "independent": 1, "review": 2})
         self.assertEqual(feedbacks, ["修正内容"])
         self.assertEqual({x["subtask_id"] for x in result["invalidated_results"]}, {"code", "derived", "review"})
+        rejected_code = next(row for row in result["invalidated_results"] if row["subtask_id"] == "code")
+        self.assertEqual(rejected_code["revision_feedback"], "修正内容")
         self.assertEqual(result["results"]["code"]["version"], 2)
 
     def test_document_rework_then_final_cli_defect_routes_to_code_owner(self):

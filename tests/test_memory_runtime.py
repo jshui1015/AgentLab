@@ -60,6 +60,25 @@ class MemoryRuntimeTests(unittest.TestCase):
         self.assertTrue(all(row["memory_id"] for row in trace["writes"]))
         self.assertTrue(any("Scripted check" in row["feedback"] for row in trace["writes"]))
 
+    def test_invalidated_attempt_makes_actual_revision_feedback_retrievable(self):
+        prior = Task("Stable sorted text", self.root, memory_mode="on")
+        memory = GraphMemory(prior, RunClock(prior.id), self.backend, "src.memory")
+        accepted = {"id": "names", "assigned_agent_id": "coder", "attempt_count": 2,
+                    "goal": "Deduplicate Unicode text", "status": "SUCCEEDED"}
+        memory.finish({"status": "SUCCEEDED", "subtasks": [accepted], "results": {},
+                       "invalidated_results": [{
+                           "subtask_id": "names", "attempt": 1,
+                           "revision_feedback": "Use Unicode casefold keys and preserve first spelling.",
+                           "result": {"local_verification": {"success": True, "feedback": "Draft passed local checks."}},
+                       }]})
+        next_task = Task("Deduplicate Unicode text", self.root, memory_mode="on")
+        subsequent = GraphMemory(next_task, RunClock(next_task.id), self.backend, "src.memory")
+        payload = subsequent.context("coder", "coder", next_task.goal, node_id="labels")
+        failure = next(item for item in payload["memories"] if "INVALIDATED" in item["summary"])
+        self.assertEqual(failure["source_task_id"], prior.id)
+        self.assertIn("Unicode casefold keys", failure["summary"])
+        self.assertNotIn("Draft passed local checks", failure["summary"])
+
     def test_off_override_never_reads_or_writes_memory(self):
         seed(self.backend)
         before = self.database.read_bytes()
@@ -167,7 +186,7 @@ class MemoryRuntimeTests(unittest.TestCase):
         trace = memory_lab.memory_trace(result["run_id"])
         self.assertTrue(trace["errors"])
         self.assertNotIn("sk-secret", json.dumps(trace))
-        self.assertIn("不可当作有效", memory_lab.trace_markdown(trace))
+        self.assertIn("Exclude this run", memory_lab.trace_markdown(trace))
 
     def test_optional_ledger_receives_complete_repair_instructions(self):
         planning_calls = []
@@ -200,20 +219,20 @@ class MemoryLabTests(unittest.TestCase):
             self.assertEqual(study["execution"], "scripted_offline")
             self.assertEqual(study["runs"][0]["trace"]["retrievals"], [])
             self.assertTrue(study["runs"][1]["trace"]["retrievals"])
-            self.assertIn("不代表质量提升", phase)
-            self.assertIn("注入上下文", text)
-            self.assertIn("保存本轮经验", text)
+            self.assertIn("cannot establish a quality gain", phase)
+            self.assertIn("Injected memory into context", text)
+            self.assertIn("Saved experience", text)
             with patch.object(runs, "start_run", side_effect=AssertionError("Replay started a run")):
                 replay = memory_lab.load_comparison(study["study_id"])
             self.assertEqual(replay[1], rows)
             self.assertEqual(replay[3], study)
-            self.assertIn("不调用 API", replay[0])
+            self.assertIn("without API calls", replay[0])
             with self.assertRaises(ValueError):
                 memory_lab.load_comparison("../outside")
 
     def test_missing_real_model_configuration_does_not_start_a_run(self):
         with patch.object(memory_lab, "load_test_settings", return_value=Settings()), patch.object(runs, "start_run") as start:
-            with self.assertRaisesRegex(ValueError, "尚未配置"):
+            with self.assertRaisesRegex(ValueError, "NLP_TEST_API_KEY"):
                 memory_lab.run_configured_task("tasks/word_count.json", True)
             start.assert_not_called()
 

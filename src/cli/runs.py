@@ -12,7 +12,7 @@ from src.cli.formatting import print_metrics, print_status, show_run_result
 
 
 def add_run_commands(subparsers):
-    run = subparsers.add_parser("run", help="Run a multi-agent task with HKGAI")
+    run = subparsers.add_parser("run", help="Run a multi-agent task with the configured model")
     run.add_argument("--task", type=Path, default=PROJECT_ROOT / "tasks" / "word_count.json",
                      help="Task JSON path in the project (default: word count)")
     run.add_argument("--max-revisions", type=int, choices=range(4), default=1,

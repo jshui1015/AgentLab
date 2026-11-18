@@ -225,6 +225,7 @@ class ApplicationMessagingTests(unittest.TestCase):
         self.assertIsNone(clarification)
         definition = load_task_definition(path, self.root)
         self.assertEqual(definition.outputs, ("news_report.md", "channel_pack.txt", "sources.md"))
+        self.assertEqual(definition.memory_mode, "on")
         self.assertIn("at least two distinct", definition.goal)
         self.assertTrue(definition.planning["needs_research"])
         self.assertEqual(group_tasks._publication_outputs(

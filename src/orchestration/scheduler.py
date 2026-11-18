@@ -374,7 +374,8 @@ class GraphScheduler:
                 continuations.pop(item.id, None)
                 history.append({"subtask_id": item.id, "attempt": item.attempt_count,
                     "revision": revisions, "status": item.status,
-                    "result": deepcopy(results.pop(item.id, None))})
+                    "result": deepcopy(results.pop(item.id, None)),
+                    **({"revision_feedback": feedback} if item.id in targets else {})})
                 revision_feedback[item.id] = {"revision": revisions, "feedback": feedback,
                                               "verifier_id": node.id}
                 if defects:

@@ -40,7 +40,7 @@ PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对�
 函数类任务默认验收函数行为及测试结果。仅当用户明确要求命令行界面、脚本入口或特定终端输出时，才将命令行行为列为独立验收条件。
 常规单元测试的验收条件写成“指定用例实际运行并通过”，不把 python -m unittest、退出码或终端输出当作交付要求。
 验收条件以用户明确要求为准。普通算法任务优先给出简单、正确的实现，不擅自增加空间优化、性能阈值、额外文件或高级回溯要求。用户未指定空间复杂度时，允许使用常规实现。例如 0/1 背包可用二维动态规划还原所选物品，不默认要求一维数组和 O(capacity) 空间。如果允许零重量物品，容量为零时仍须考虑其正价值。
-任务中返回planning对象：scope为single_coder/multi_stage/uncertain，required_roles为明确要求的researcher/coder/verifier数组，required_dependencies为upstream_role/downstream_role对象数组，requires_separate_deliverables为布尔值，file_owners把用户明确指定的文件映射到计划节点ID。根据用户目标主动判断工作结构，无需用户指定Agent或节点。实现、配套单元测试和说明可由同一人完成时用single_coder；存在可独立实现和验收的模块、必须先完成的方案研究或接口约定、外部查证、跨模块联调等阶段时用multi_stage；无法明确判断时用uncertain。比较算法的Researcher不一定需要联网。保留用户明确提出的协作要求。requires_separate_deliverables 仅在用户明确要求至少两个不同 Coder 分开负责独占产物时为 true；实现、测试、README 三个文件由同一 Coder 交付时为 false。不得仅因多个文件或多个角色设为 true。
+当 kind 为 task 时，顶层只允许 kind、needs_research、task 三个键。将 planning 放在 task 对象内，不要放在顶层。planning 对象：scope为single_coder/multi_stage/uncertain，required_roles为明确要求的researcher/coder/verifier数组，required_dependencies为upstream_role/downstream_role对象数组，requires_separate_deliverables为布尔值，只有用户明确指定文件必须归属某个命名任务节点时才在 file_owners 填入文件到节点 ID 的映射。仅指定文件名或通用角色时用空对象 {}，不自行猜测节点 ID。根据用户目标主动判断工作结构，无需用户指定Agent或节点。实现、配套单元测试和说明可由同一人完成时用single_coder；存在可独立实现和验收的模块、必须先完成的方案研究或接口约定、外部查证、跨模块联调等阶段时用multi_stage；无法明确判断时用uncertain。比较算法的Researcher不一定需要联网。required_dependencies 仅表示初次执行的有向依赖；验收失败后的返工是运行时流程，绝不能把 Verifier 到 Coder 的返工写成 required_dependencies。单个实现任务加独立验收仍可用 single_coder。保留用户明确提出的协作要求。requires_separate_deliverables 仅在用户明确要求至少两个不同 Coder 分开负责独占产物时为 true；实现、测试、README 三个文件由同一 Coder 交付时为 false。不得仅因多个文件或多个角色设为 true。
 交付清单支持 .py/.md/.txt/.html、网页需要的 .css 和 static 目录内的浏览器 .js 文件。Web 应用默认使用 Python 后端。网页引用的模板和静态资源须一起交付并验收；直接交付 HTML 时必须声明实际 .html。运行时生成的 JSON、CSV、数据库写进目标和验收条件。保留用户要求的文件名与行为。网页是否必须离线由用户需求决定。不得将团队共享、并发预约或既有共享数据需求缩窄为单浏览器/本机存储；若架构选择会改变共享、一致性或数据可访问范围，必须先澄清。对其他会改变指标含义的假设，也应澄清或明确记录并在交付说明中披露。
 只要求核对文档或数据时，把核对结果写入报告。辅助校验脚本仅用于内部验收；只有用户明确要求交付该脚本时才加入 outputs。
 inputs必须返回{}占位，由程序注入已授权输入，不能自行填写宿主文件路径。
@@ -251,7 +251,7 @@ def _save_task(task, authorized_inputs=()):
             (frozen / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         with path.open("x", encoding="utf-8") as stream:
             created_config = True
-            json.dump({**task, "inputs": mapping}, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            json.dump({"memory_mode": "on", **task, "inputs": mapping}, stream, ensure_ascii=False, indent=2, allow_nan=False)
         load_task_definition(path, root)
     except BaseException:
         if created_config:

@@ -53,6 +53,7 @@ class AssistantTests(unittest.TestCase):
         definition = json.loads(args[0].read_text())
         self.assertEqual(definition["inputs"], {})
         self.assertEqual(definition["validator"], "agent")
+        self.assertEqual(definition["memory_mode"], "on")
         self.assertIn("帮我实现一个最小堆", definition["goal"])
         self.assertEqual(kwargs["max_revisions"], 1)
         self.assertIn("Task status: SUCCEEDED", answer)

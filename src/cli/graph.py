@@ -7,7 +7,7 @@ from src.cli.runs import result_exit_code
 
 
 def main():
-    parser = argparse.ArgumentParser(description="动态任务图调度（HKGAI）")
+    parser = argparse.ArgumentParser(description="动态任务图调度（使用当前配置的模型提供商）")
     parser.add_argument("--task", type=Path, default=None)
     parser.add_argument("--resume", help="已有运行目录ID")
     parser.add_argument("--max-revisions", type=int, choices=range(4), default=None)

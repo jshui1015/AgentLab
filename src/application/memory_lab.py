@@ -15,7 +15,7 @@ from src.application.test_model import RequestBudget, load_test_settings, test_a
 from src.memory import MemoryStore
 
 
-DEFAULT_LESSON = "先读取当前文本，统一大小写后统计重复词，并独立核对空输入和重复词。"
+DEFAULT_LESSON = "Read the current input. Count words case-insensitively and independently check empty inputs and repeated words."
 PLAN = {"subtasks": [
     {"id": "count", "goal": "Count words in the current text and write an English report.",
      "capability": "coder", "dependencies": [], "inputs": ["input.txt"], "outputs": ["report.md"],
@@ -112,24 +112,24 @@ def memory_trace(run_id):
 def trace_markdown(trace):
     lines = [f"**Memory: {trace['mode']} · run `{trace['run_id']}`**"]
     if trace["mode"] == "off":
-        lines.append("记忆关闭：本轮跳过检索和经验写入。")
+        lines.append("Memory is off. This run skipped retrieval and experience storage.")
     for row in trace["retrievals"]:
-        lines.append(f"\n**{escape(row['actor_id'])} · {escape(row['stage'])} · 检索 {len(row['items'])} 条**")
+        lines.append(f"\n**{escape(row['actor_id'])} · {escape(row['stage'])} · {len(row['items'])} experiences retrieved**")
         for item in row["items"]:
-            lines.append(f"- 来源 `{escape(item['source_task_id'])}`：{escape(item['summary'])}")
+            lines.append(f"- Source run `{escape(item['source_task_id'])}` — {escape(item['summary'])}")
     for row in trace["writes"]:
-        lines.append(f"- 写入经验：{escape(row['actor_id'])} / {escape(row['outcome'])} / `{row['memory_id'] or 'pending'}`")
-    labels = {"memory.retrieved": "检索经验", "memory.context.injected": "注入上下文",
-              "memory.decision.observed": "观测到执行动作", "memory.recorded": "保存本轮经验",
-              "memory.error": "记忆后端错误"}
+        lines.append(f"- Saved experience — {escape(row['actor_id'])} / {escape(row['outcome'])} / `{row['memory_id'] or 'pending'}`")
+    labels = {"memory.retrieved": "Retrieved experience", "memory.context.injected": "Injected memory into context",
+              "memory.decision.observed": "Observed actions", "memory.recorded": "Saved experience",
+              "memory.error": "Memory backend error"}
     if trace["events"]:
-        lines.append("\n**过程记录**")
+        lines.append("\n**Activity Log**")
         for event in trace["events"]:
             detail = ", ".join(event["data"].get("actions", []))
             lines.append(f"- {event['seq']} · {escape(event['actor_id'])} · "
                          f"{labels.get(event['event_type'], event['event_type'])} {escape(detail)}")
     if trace["errors"]:
-        lines.append("\n**记忆后端存在错误，本轮不可当作有效记忆效果实验。**")
+        lines.append("\n**The memory backend reported errors. Exclude this run when assessing memory effectiveness.**")
     return "\n".join(lines)
 
 
@@ -139,7 +139,7 @@ def compare_demo(lesson=DEFAULT_LESSON, execution="scripted_offline"):
         raise ValueError("Unknown comparison mode")
     settings = load_test_settings(runs.PROJECT_ROOT) if execution == "deepseek_test" else Settings()
     if execution == "deepseek_test" and not settings.api_key:
-        raise ValueError("请先在本地 .env 配置 NLP_TEST_API_KEY；不要在网页输入密钥。")
+        raise ValueError("Set NLP_TEST_API_KEY in your local .env file before running a live test.")
     study_id = uuid4().hex
     directory = runs.PROJECT_ROOT / "runs/memory-lab" / study_id
     directory.mkdir(parents=True)
@@ -171,7 +171,7 @@ def compare_demo(lesson=DEFAULT_LESSON, execution="scripted_offline"):
                           "team": ["supervisor", "coder", "verifier"]},
              "interpretation": "One paired example with a human-provided memory; it cannot establish a general performance gain."}
     rows = []
-    yield "① 已保存示例经验，冻结同一初始快照。即将运行关闭记忆组。", rows, "", study
+    yield "Step 1 of 3. Example experience saved and initial snapshot frozen. Running with memory off.", rows, "", study
     for mode in ("off", "on"):
         database = directory / (mode + ".sqlite")
         shutil.copyfile(seed, database)
@@ -199,15 +199,15 @@ def compare_demo(lesson=DEFAULT_LESSON, execution="scripted_offline"):
         entry["request_budget"] = budget.snapshot()
         study["real_model_calls"] += len(budget.calls)
         study["runs"].append(entry)
-        yield ("② 关闭记忆组完成；现在使用同一初始快照运行开启记忆组。" if mode == "off"
-               else "③ 两组已完成。下方展示真实记录的检索、注入、执行与经验写回；单次结果不代表质量提升。"), rows, trace_markdown(trace), study
+        yield ("Step 2 of 3. The memory-off run has finished. Running with memory on using the same initial snapshot." if mode == "off"
+               else "Step 3 of 3. Both runs have finished. Review retrieval, context injection, actions, and saved experiences below. One comparison cannot establish a quality gain."), rows, trace_markdown(trace), study
     (directory / "comparison.json").write_text(json.dumps(study, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def load_comparison(study_id):
     """Replay saved evidence without making model calls or resuming runs."""
     if not re.fullmatch(r"[0-9a-f]{32}", study_id.strip()):
-        raise ValueError("实验 ID 应为 32 位小写十六进制字符。")
+        raise ValueError("Enter a 32-character lowercase hexadecimal experiment ID.")
     study = json.loads((runs.PROJECT_ROOT / "runs/memory-lab" / study_id.strip() / "comparison.json").read_text())
     rows = []
     traces = []
@@ -217,16 +217,16 @@ def load_comparison(study_id):
                      metrics["execution_count"], sum(len(r["items"]) for r in trace["retrievals"]),
                      len(trace["writes"]), round(metrics["active_elapsed_seconds"] or 0, 3)])
         traces.append(trace_markdown(trace))
-    label = "DeepSeek 真实测试" if study["execution"] == "deepseek_test" else "离线脚本"
-    phase = (f"已加载 {label} · 模型 `{study['model']}` · 实际请求 {study['real_model_calls']} 次。"
-             "仅回放已有结果，不调用 API。状态和产物见下表；单次结果不代表质量提升。")
+    label = "Live DeepSeek Test" if study["execution"] == "deepseek_test" else "Offline Script"
+    phase = (f"Loaded {label} · Model `{study['model']}` · {study['real_model_calls']} recorded API requests. "
+             "Replay uses saved results without API calls. A single comparison cannot establish a quality gain.")
     return phase, rows, "\n\n---\n\n".join(traces), study
 
 
 def run_configured_task(task_path, enabled):
     settings = load_test_settings(runs.PROJECT_ROOT)
     if settings.provider not in {"hkgai", "deepseek"} or not settings.api_key:
-        raise ValueError("测试模型尚未配置。请在本地 .env 设置 NLP_TEST_API_KEY 后重试；普通聊天不读取此密钥。")
+        raise ValueError("Set NLP_TEST_API_KEY in your local .env file to run a live test. Regular chat uses separate credentials.")
     result = runs.start_run(task_path, memory_mode="on" if enabled else "off", _settings=settings,
                             _agent_factory=test_agent_factory(settings),
                             memory_path=runs.PROJECT_ROOT / "runs/memory-tests/experiences.sqlite")
