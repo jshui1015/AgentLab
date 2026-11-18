@@ -38,7 +38,7 @@ flowchart TD
 | src/sandbox/ | Workspaces, dependencies, code review, read-only snapshots, Docker/output collection |
 | src/hitl/ | Clarification, approvals, durable action execution records |
 | src/evaluation/ | Independent Verifier, validators, report checks |
-| src/memory/ | Placeholder; Graph connects to a trusted external role-3 module through retrieve_memory/record_experience |
+| src/memory/ | Actor-scoped SQLite experience persistence and retrieval, compatible with retrieve_memory/record_experience; adapter contract tested, application lifecycle wiring pending. See [memory backend](role3-memory.md). |
 
 ## Three entrances, one execution chain
 
@@ -86,4 +86,4 @@ Completion = successful/(successful+failed+cancelled); exclude waits, None for z
 
 ## Evidence/release boundaries
 
-Real HKGAI collaboration/short-path/approval/recovery evidence is in docs/evidence/, limited to its tasks/settings/version. DeepSeek shared wiring/text-vs-JSON has regressions and archived real group-task/Docker QA evidence; those runs do not establish a full rerun on the present checkout. Memory adaptation does not establish a completed backend/ablation experiment. This documentation update does not claim browser, full-regression or every team-size acceptance. Record task set/dependencies/model/environment per run.
+Real HKGAI collaboration/short-path/approval/recovery evidence is in docs/evidence/, limited to its tasks/settings/version. DeepSeek shared wiring/text-vs-JSON has regressions and archived real group-task/Docker QA evidence; those runs do not establish a full rerun on the present checkout. The memory provider and adapter contracts are tested; application wiring and real-model ablation are pending. This documentation update does not claim browser, full-regression or every team-size acceptance. Record task set/dependencies/model/environment per run.

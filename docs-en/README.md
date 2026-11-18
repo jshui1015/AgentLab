@@ -27,6 +27,7 @@ Reviewed 2026-11-18. English counterparts of the current Chinese documentation a
 - [Independent Agent verification](agent-verification.md) · [Bounded revision](graph-revision.md)
 - [Message routing](messaging.md) · [Run messaging](run-messaging.md)
 - [Shared protocol](public-protocol.md)
+- [Role-3 memory backend, stage 1](role3-memory.md): scoped persistence and retrieval; application lifecycle wiring pending.
 
 ## Human interaction, safety and recovery
 

@@ -35,7 +35,7 @@ flowchart TD
 | `src/sandbox/` | 独立工作区、依赖环境、代码审查、只读执行快照、Docker 与声明输出回收 |
 | `src/hitl/` | 人工澄清、审批决定和动作执行记录 |
 | `src/evaluation/` | 独立 Verifier、任务验证器及报告质量检查 |
-| `src/memory/` | 当前仅占位；Graph 通过可信外部模块的 `retrieve_memory` / `record_experience` 接口连接岗位 3 后端 |
+| `src/memory/` | SQLite 按 Agent 隔离的经验存储与检索；兼容 `retrieve_memory` / `record_experience`，已验证适配器契约，Graph 应用生命周期尚待接入；见[记忆后端](role3-memory.md) |
 
 ## 三条入口，共用一条执行主链路
 
@@ -85,5 +85,5 @@ Python 默认 `AGENTLAB_PYTHON_APPROVAL=risk`，代码审查发现风险才申�
 
 - HKGAI 协作、短流程、审批与恢复已有真实证据，见 `docs/evidence/`；证据只覆盖所记录的任务、配置和提交状态。
 - DeepSeek 是当前推荐的新任务提供商；共享入口、文本/JSON 分离及真实群聊任务记录已存在。历史报告不等于当前提交已重跑全部场景。HKGAI 保持兼容并有独立历史证据。
-- 记忆适配已存在，不等于岗位 3 后端和对照实验已完成。
+- 记忆后端和适配器契约测试已存在；Graph 主流程接入与真实模型对照实验仍待完成。
 - 当前文档更新不宣称浏览器交互、全量回归或所有人数团队均已真实验收。测试集、依赖、模型和运行环境需随验收记录注明。

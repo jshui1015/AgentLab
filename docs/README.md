@@ -29,6 +29,7 @@
 - [独立 Agent 验收](agent-verification.md) · [有限返工](graph-revision.md)
 - [消息路由](messaging.md) · [运行会话消息](run-messaging.md)
 - [公共数据协议](public-protocol.md)
+- [岗位 3 记忆后端（阶段 1）](role3-memory.md)：隔离存储、检索和离线契约测试；Graph 主流程接入待做。
 
 ## 人工交互、安全与恢复
 

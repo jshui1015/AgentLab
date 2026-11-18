@@ -1,0 +1,38 @@
+{
+  "scope": "synthetic_backend_and_adapter_contract_only",
+  "model_calls": 0,
+  "checks": {
+    "persistent_store_reopened": true,
+    "failure_and_fix_have_separate_ids": true,
+    "replay_returns_original_id": true,
+    "same_role_other_actor_sees_no_memory": true,
+    "source_task_is_preserved": true,
+    "adapter_injects_both_experiences": true,
+    "adapter_reports_no_errors": true,
+    "unrelated_query_returns_no_memory": true
+  },
+  "all_checks_passed": true,
+  "retrieved_memory": [
+    {
+      "id": "mem_48e2869e1c06505bf4c361ab55691101dd6384d6d013dd70fd2756158527d300",
+      "actor_id": "dev-a",
+      "source_task_id": "synthetic-task-a",
+      "summary": "[SUCCEEDED; validation_scope=final] Add an empty-input branch and verify it with an independent test. Feedback: Independent empty and non-empty input tests passed. Applies when: Statistics tasks; verify current acceptance conditions."
+    },
+    {
+      "id": "mem_31e9cd664f97a42b933cd2176a26f9b5c077ecd8588b612d70db76ebc3676bb0",
+      "actor_id": "dev-a",
+      "source_task_id": "synthetic-task-a",
+      "summary": "[FAILED; validation_scope=final] Handle empty input before computing averages. Feedback: Independent empty-input test raised a division error. Applies when: Statistics tasks; verify current acceptance conditions."
+    }
+  ],
+  "event_types": [
+    "task.started",
+    "memory.retrieved",
+    "memory.context.injected"
+  ],
+  "limitations": [
+    "Application Graph lifecycle is not wired to memory in this stage.",
+    "No real-model behavior or memory benefit is established by this demo."
+  ]
+}
