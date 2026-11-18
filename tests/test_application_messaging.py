@@ -1,5 +1,6 @@
 """Real checkpoint/Router tests, without models or external services."""
 import copy
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -410,6 +411,29 @@ class ApplicationMessagingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed since verification"):
                 grants, _ = group_tasks._previous_delivery(origin)
                 grants[0].read_snapshot()
+
+    @unittest.skipUnless(os.name == "posix", "requires directory symlinks")
+    def test_previous_delivery_accepts_symlinked_project_root(self):
+        from src.application import group_tasks
+
+        actual = self.root / "actual-project"
+        actual.mkdir()
+        alias = self.root / "project-alias"
+        alias.symlink_to(actual.resolve(), target_is_directory=True)
+        previous_id = "b" * 32
+        origin = {"source_run_id": self.run_id, "conversation_id": self.group.id,
+                  "previous_run_id": previous_id}
+        workspace = actual / "runs" / previous_id
+        store = CheckpointStore(workspace / "checkpoint.sqlite")
+        (workspace / "sort.py").write_text("pass\n", encoding="utf-8")
+        store.save({"phase": "safe", "task_id": previous_id, "nodes": [], "revisions": 0,
+                    "metadata": {"group_origin": origin, "task": {"output_files": ["sort.py"]}},
+                    "results": {"qa": {"success": True, "verified_artifacts": {"sort.py": "pass\n"}}}})
+        with patch.object(runs, "PROJECT_ROOT", alias), patch.object(
+                runs, "get_run_status", return_value={"status": "SUCCEEDED"}):
+            grants, _ = group_tasks._previous_delivery(origin)
+        self.assertEqual(grants[0].destination, "previous/sort.py")
+        self.assertEqual(grants[0].read_snapshot(), b"pass\n")
 
     def test_continuation_preserves_verified_templates_and_runtime_dependencies(self):
         from types import SimpleNamespace

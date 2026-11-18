@@ -55,7 +55,7 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(definition["validator"], "agent")
         self.assertIn("帮我实现一个最小堆", definition["goal"])
         self.assertEqual(kwargs["max_revisions"], 1)
-        self.assertIn("任务状态：SUCCEEDED", answer)
+        self.assertIn("Task status: SUCCEEDED", answer)
         self.assertIn(str(self.root / "runs" / self.run_id / "heap.py"), answer)
         event.assert_called_once_with(self.run_id)
         self.assertNotIn("pending_task", self.session.session.store.load())
@@ -177,14 +177,18 @@ class AssistantTests(unittest.TestCase):
              contextlib.redirect_stdout(out):
             self.assertEqual(main(["chat"]), 0)
         self.assertEqual(execute.call_count, 1)
-        self.assertIn("已启动任务", out.getvalue())
+        self.assertIn("Task started:", out.getvalue())
         self.assertIn("SUCCEEDED", out.getvalue())
 
     def test_generated_task_runs_through_real_graph_and_artifact_publication(self):
         intent = {"kind": "task", "task": {"name": "hello", "goal": "创建hello.md",
                   "inputs": {}, "outputs": ["hello.md"], "validator": "agent"}}
         self.client.complete.return_value = json.dumps(intent)
-        plan = json.dumps({"subtasks": [
+        plan = json.dumps({"requirement_ledger": [{
+            "id": "R1", "requirement": "Create and save the hello document.",
+            "origin": "user_request", "source_quote": "请生成hello文档并实际保存",
+            "critical": True, "acceptance_criteria": ["contains hello"], "material_assumption": False,
+        }], "subtasks": [
             {"id": "code", "goal": "创建hello.md", "capability": "coder", "dependencies": [],
              "inputs": [], "outputs": ["hello.md"], "acceptance_criteria": ["contains hello"]},
             {"id": "review", "goal": "检查内容", "capability": "verifier", "dependencies": ["code"],

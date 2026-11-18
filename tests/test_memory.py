@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -159,7 +160,7 @@ class MemoryStoreTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=8) as pool:
             ids = list(pool.map(write, range(16)))
         self.assertEqual(len(set(ids)), 1)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM experiences").fetchone()[0], 1)
 
     def test_concurrent_distinct_writes_are_not_lost(self):

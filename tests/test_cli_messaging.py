@@ -67,7 +67,7 @@ class CliMessagingTests(unittest.TestCase):
         code, out, err = self.invoke("send", "--run-id", self.run_id, "--conversation", self.direct.id,
                                       "--to", "coder", "--text", "请检查空堆")
         self.assertEqual(code, 0)
-        self.assertIn("消息已保存并投递", out)
+        self.assertIn("Message delivered:", out)
         code, out, err = self.invoke("messages", "--run-id", self.run_id, "--conversation", self.direct.id)
         self.assertEqual(code, 0)
         self.assertIn("human:user", out)
@@ -82,7 +82,7 @@ class CliMessagingTests(unittest.TestCase):
         self.assertEqual(before, (self.path.read_bytes(), self.path.stat().st_mtime_ns, sorted(p.name for p in self.path.parent.iterdir())))
 
     def test_empty_history_unknown_ids_and_unsafe_send_are_clear(self):
-        self.assertIn("当前没有可见消息", self.invoke("messages", "--run-id", self.run_id, "--conversation", self.group.id)[1])
+        self.assertIn("No visible messages.", self.invoke("messages", "--run-id", self.run_id, "--conversation", self.group.id)[1])
         self.assertNotEqual(self.invoke("messages", "--run-id", self.run_id, "--conversation", "unknown")[0], 0)
         self.assertNotEqual(self.invoke("conversations", "--run-id", "../outside")[0], 0)
         store = CheckpointStore(self.path)

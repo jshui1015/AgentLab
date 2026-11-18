@@ -54,7 +54,7 @@ class HumanRequestsTests(unittest.TestCase):
         self.assertEqual({r["id"] for r in human_requests.list_requests(self.run_id)}, {clarification["id"], approval["id"]})
         code, out, err = self.invoke("requests", "--run-id", self.run_id)
         self.assertEqual((code, err), (0, ""))
-        for text in (approval["id"], "approval", "clarification", "coder", "code", "轮次", "PENDING",
+        for text in (approval["id"], "approval", "clarification", "coder", "code", "Attempt", "PENDING",
                      "git_push", "origin", "main", "输出 Markdown"):
             self.assertIn(text, out)
         human_requests.decide_approval(self.run_id, approval["id"], "approve")
@@ -121,7 +121,7 @@ class HumanRequestsTests(unittest.TestCase):
                 code, out, err = self.invoke(command, "--run-id", self.run_id, "--request-id", request["id"], *extra)
                 self.assertEqual((code, err), (0, ""))
                 self.assertIn(expected, out)
-                self.assertIn("未执行工具", out)
+                self.assertIn("Decision saved. Use resume to continue execution.", out)
                 self.assertIn("resume --run-id", out)
         with self.service.store._connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM executions").fetchone()[0], 0)
@@ -191,7 +191,7 @@ class HumanRequestsTests(unittest.TestCase):
                 self.path.write_bytes(b"broken")
             else:
                 self.path.unlink()
-                with sqlite3.connect(self.path) as db:
+                with contextlib.closing(sqlite3.connect(self.path)) as db, db:
                     db.execute("CREATE TABLE unrelated(id TEXT)")
             before = self.disk_state()
             for command, extra in (("requests", []), ("answer", ["--request-id", "b" * 32, "--text", "reply"]),

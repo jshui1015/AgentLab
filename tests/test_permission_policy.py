@@ -124,12 +124,12 @@ class PermissionPolicyTests(unittest.TestCase):
     def test_combined_sensitive_and_permission_constraints_are_both_bound(self):
         from src.tools.approval_policy import bind
         action=Action('fetch_url',{'url':URL})
-        with patch('src.tools.executor.inspect_action',side_effect=lambda e,a,n:(bind(a,{'sensitive':'v1'}),True)):
+        with patch('src.tools.executor.inspect_action',side_effect=lambda e,a,n,*,review_findings=None:(bind(a,{'sensitive':'v1'}),True)):
             waiting=self.executor.execute_action(self.context,action)
             record=self.human.get_request('task',waiting.request_id)
             self.assertIn('permission_binding',record['action']);self.assertIn('runtime_binding',record['action'])
             self.human.decide_approval('task',waiting.request_id,'approve')
-        with patch('src.tools.executor.inspect_action',side_effect=lambda e,a,n:(bind(a,{'sensitive':'v2'}),True)):
+        with patch('src.tools.executor.inspect_action',side_effect=lambda e,a,n,*,review_findings=None:(bind(a,{'sensitive':'v2'}),True)):
             self.assertEqual(self.executor.execute_action(self.context,action,waiting.request_id).status,'MISMATCH')
         self.web.fetch_url.assert_not_called()
 
@@ -190,8 +190,8 @@ class CrossProcessPermissionTests(unittest.TestCase):
                 self.assertEqual(runs.get_run_status(rid)['status'],'WAITING_APPROVAL');self.assertEqual(count(),0)
                 request=list_requests(rid)[0];old=request['id']
                 shown=cli('requests','--run-id',rid)
-                self.assertIn('单次权限：fetch_url',shown)
-                self.assertIn('仅当前动作一次',shown)
+                self.assertIn('One-time permission: fetch_url',shown)
+                self.assertIn('/ one action only',shown)
                 self.assertIn(URL,shown)
                 initial=CheckpointStore(root/'runs'/rid/'checkpoint.sqlite',initialize=False).load()
                 self.assertNotIn('fetch_url', initial['continuations']['code']['context']['allowed_tools'])

@@ -2,7 +2,7 @@
 
 Based on upstream `ad83761`. This stage supplies persistent provider functions and tests against the existing GraphMemory adapter. Application lifecycle wiring and real-model comparisons are still pending. See the [local development scope](../ROLE3_DEVELOPMENT.md) and [full Chinese documentation](../docs/role3-memory.md).
 
-All 21 new memory tests pass. Full regression has the same failing signatures as the unchanged upstream and is not green. See the [comparison evidence](../docs/evidence/role3-regression-comparison.json) and [validation report](../docs/role3-validation.md). Work continues on `codex/role3-memory-v1`; main is not merged.
+All 21 memory tests and the full 470-test suite now pass, with no failures, errors or skips. Path canonicalization and outdated fixtures/assertions have been fixed without a temporary-directory override. See the [current evidence](../docs/evidence/role3-regression-fixed.json), [historical comparison](../docs/evidence/role3-regression-comparison.json) and [validation report](../docs/role3-validation.md). Work continues on `codex/role3-memory-v1`; main is not merged.
 
 ## Provider API
 

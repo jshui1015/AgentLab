@@ -21,7 +21,7 @@ python3.13 scripts/role3_memory_demo.py
 
 详细接口、配置、数据边界和清理方式见 [记忆后端说明](docs/role3-memory.md)。固定的合成演示证据见 [role3-memory-backend.json](docs/evidence/role3-memory-backend.json)。
 
-本轮 **21 项新增专项通过，8 项合成演示检查通过**。全量回归尚未通过：未改动基线为 446 项，新分支为 467 项，两者均报告相同的 51 条失败、6 条错误（包含子测试记录）。没有观察到新失败签名，仍需修复现有失败。详情见[验证报告](docs/role3-validation.md)。
+当前 **470 项全量测试全部通过，0 失败、0 错误、0 跳过**，包含 21 项记忆专项、3 项新增路径别名回归和 3 项真实 Docker 烟雾测试。测试使用默认 macOS 临时目录，没有路径绕过设置。初版与上游基线相同的失败已修复，历史记录保留。8 项合成演示检查也已通过。详情见[验证报告](docs/role3-validation.md)。
 
 ## 阶段 2：Graph 主流程接入（待做）
 

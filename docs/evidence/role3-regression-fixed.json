@@ -1,0 +1,64 @@
+{
+  "date": "2026-11-18",
+  "branch": "codex/role3-memory-v1",
+  "base_commit": "1aa16a2f84ba98ad1d5c32c3b7d2f1166ec94e0c",
+  "environment": {
+    "python": "3.13.9",
+    "system": "Darwin",
+    "machine": "arm64",
+    "docker_server": "29.7.2",
+    "docker_image": "python:3.13-slim",
+    "temporary_directory": "default macOS /var/folders/.../T; no TMPDIR override"
+  },
+  "command": "python3.13 -m unittest discover -s tests -v",
+  "result": {
+    "tests_run": 470,
+    "elapsed_seconds": 30.282,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "status": "OK",
+    "resource_warnings": 0
+  },
+  "memory_tests_passed": 21,
+  "new_path_alias_regressions": [
+    "test_previous_delivery_accepts_symlinked_project_root",
+    "test_symlinked_temp_base_keeps_entry_and_output_boundaries",
+    "test_independent_execution_accepts_a_symlinked_workspace"
+  ],
+  "docker_smoke_tests_passed": [
+    "test_mock_http_response_runs_through_real_docker",
+    "test_docker_execution_produces_expected_report",
+    "test_json_agent_executes_through_real_docker"
+  ],
+  "log_sha256": "6934d3290c2279e4684f4a7d1795a15d1c4c782707d47d4707ef9757c0dc44b7",
+  "tested_source_sha256": {
+    "src/application/group_tasks.py": "f165b645b4ebc79cf6df7fcbbd806470ef9a9236727693498edfe5ebec9e4f83",
+    "src/evaluation/verifier.py": "8a7e61fabdd25c59e631582e2a9a020bc479752e64e9a1da06bf552035f4bfb8",
+    "src/sandbox/execution_snapshot.py": "1d65890d33cd9b83a97fca50bad7c329ffa9629dc5224c6550525bb89756f955",
+    "tests/test_application_messaging.py": "b865e461fd3f4c4192027d7632ec4ac2030f90e188c0148d079c58ba2f69fcee",
+    "tests/test_assistant.py": "23d6cf914d2f86fc9ba2635305521ac3a9a3c4642a1d0a555686f90bd1ebcff2",
+    "tests/test_chat.py": "01a8ea6f22746090629e4d6d8949f6885a5fd676b29a0c4a994de00374db31ea",
+    "tests/test_chat_inputs.py": "f48f777264a683386a86a3d6e00d13daa352de6df0d938a02b1a1480890975ee",
+    "tests/test_cli_app.py": "aeca2a717f7375e4654c5c9a2c9d57ce15c4b6cb17d8d6d2f6c582a406372552",
+    "tests/test_cli_messaging.py": "a8e696b7e033bd08aad2ccd1da0e862588458aa6a0997e577c03c0789d514372",
+    "tests/test_execution_snapshot.py": "2a41d83dc14031de7317066246542258292bd133bab93baa69f56e39d51d99c7",
+    "tests/test_human_requests.py": "fafa9ad394891882dbcbef7a72ce1620a4dfe235fdcd9f8b407f8bc4d72c2e0b",
+    "tests/test_memory.py": "409820e8003aa35acb434f5797c77a20a9757534caa8a80a844a9ac530c76fc4",
+    "tests/test_permission_policy.py": "16b4c454954885ab35a86e69733caa6ec96690cba44460ef067451b388435b4d",
+    "tests/test_research.py": "59c208125f0e9ebf8a8485ce15b6438fb3160ec9023b1d1251662f04285b74cf",
+    "tests/test_verifier.py": "6a6e93583c6288c70e07f5198b18bce043700080e053a8c659336699bb327fd9"
+  },
+  "fixes": [
+    "Canonicalize snapshot, verifier and prior-delivery paths before boundary checks.",
+    "Update English CLI assertions and maintain all behavioral checks.",
+    "Supply valid requirement ledgers in the mocked Graph plans.",
+    "Update approval mock keyword signature and parse only structured history observations.",
+    "Explicitly close SQLite connections in test fixtures."
+  ],
+  "limitations": [
+    "Model responses are mocked; no paid real-model calls in this run.",
+    "Application Graph memory wiring and real-model on/off comparisons remain pending.",
+    "No merge or direct push to main."
+  ]
+}

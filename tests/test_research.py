@@ -297,7 +297,11 @@ class ResearchTests(unittest.TestCase):
         from src.agents.json_agent import JsonAgent
         from src.llm.scripted import ScriptedClient
         from src.config import Settings
-        plan = json.dumps({"subtasks": [
+        plan = json.dumps({"requirement_ledger": [{
+            "id": "R1", "requirement": "Research the requested weather and produce weather.md.",
+            "origin": "user_request", "source_quote": "查上海天气并生成weather.md", "critical": True,
+            "acceptance_criteria": ["结论有来源"], "material_assumption": False,
+        }], "subtasks": [
             {"id": "search", "goal": "查证天气", "capability": "coder", "dependencies": [],
              "inputs": [], "outputs": ["sources.md"], "acceptance_criteria": ["实际查询并保存来源"]},
             {"id": "write", "goal": "读取证据写报告", "capability": "coder", "dependencies": ["search"],

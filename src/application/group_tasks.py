@@ -72,10 +72,11 @@ def _previous_delivery(origin):
     if runs.get_run_status(previous_id)["status"] != "SUCCEEDED":
         raise ValueError("Previous run has no verified delivery")
     task = previous["metadata"]["task"]
-    workspace = runs.get_run_workspace(previous_id)
+    workspace = runs.get_run_workspace(previous_id).resolve()
+    project_root = runs.PROJECT_ROOT.resolve()
     grants = inputs.authorize_inputs(
-        runs.PROJECT_ROOT,
-        [(workspace / name).relative_to(runs.PROJECT_ROOT).as_posix() for name in task["output_files"]],
+        project_root,
+        [(workspace / name).relative_to(project_root).as_posix() for name in task["output_files"]],
         allowed_roots=(workspace,), allowed_suffixes=ARTIFACT_SUFFIXES, max_files=MAX_ARTIFACT_FILES,
     )
     verified = next((result["verified_artifacts"] for result in previous["results"].values()

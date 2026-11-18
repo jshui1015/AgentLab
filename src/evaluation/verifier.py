@@ -299,7 +299,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
     latest_binding = None
     latest_entry = None
     start_step = 0
-    sandbox = Path(verification_workspace) if verification_workspace else task.workspace / ".verification"
+    sandbox = (Path(verification_workspace) if verification_workspace else task.workspace / ".verification").resolve()
     if continuation:
         if Path(continuation["workspace"]).resolve() != sandbox.resolve():
             raise ValueError("Verifier检查点工作区不匹配")

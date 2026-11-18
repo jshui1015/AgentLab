@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,9 +35,15 @@ class Runner:
 
 
 class VerifierTests(unittest.TestCase):
-    def run_case(self, actions, success=True, goal="implement heap", *, max_steps=None, output="test result"):
+    def run_case(self, actions, success=True, goal="implement heap", *, max_steps=None, output="test result", workspace_alias=False):
         with tempfile.TemporaryDirectory() as folder:
             workspace = Path(folder)
+            if workspace_alias:
+                actual = workspace / "actual"
+                actual.mkdir()
+                alias = workspace / "alias"
+                alias.symlink_to(actual.resolve(), target_is_directory=True)
+                workspace = alias
             (workspace / "heap.py").write_text("original", encoding="utf-8")
             task = Task(goal, workspace, output_files=("heap.py",), validator="agent")
             client=Client(actions);runner=Runner(success, output)
@@ -148,6 +155,15 @@ class VerifierTests(unittest.TestCase):
             action("write_file", path="verification_tests/check.py", content="assert True"),
             action("run_python", path="verification_tests/check.py"),
             action("finish", passed=True, feedback="independent checks passed")])
+        self.assertTrue(result["success"])
+
+    @unittest.skipUnless(os.name == "posix", "requires directory symlinks")
+    def test_independent_execution_accepts_a_symlinked_workspace(self):
+        result = self.run_case([
+            action("write_file", path="verification_tests/check.py", content="assert True"),
+            action("run_python", path="verification_tests/check.py"),
+            action("finish", passed=True, feedback="Independent checks passed."),
+        ], workspace_alias=True)
         self.assertTrue(result["success"])
 
     def test_finish_is_available_after_the_last_tool_and_rejects_further_tools(self):

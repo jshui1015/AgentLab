@@ -33,8 +33,9 @@ class ExecutionSnapshot:
     def __init__(self, workspace, entry, runner, outputs=(), *, context=None, phase="coder"):
         self.workspace=Path(workspace).resolve()
         self.temp=tempfile.TemporaryDirectory(prefix='agentlab-approved-python-')
-        self.root=Path(self.temp.name)/'inputs';self.root.mkdir()
-        self.output_root=Path(self.temp.name)/'outputs';self.output_root.mkdir()
+        temp_root=Path(self.temp.name).resolve()
+        self.root=temp_root/'inputs';self.root.mkdir()
+        self.output_root=temp_root/'outputs';self.output_root.mkdir()
         self.outputs=tuple(sorted(outputs))
         self.output_state={}
         self.manifest=[];size=0

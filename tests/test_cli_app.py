@@ -90,13 +90,13 @@ class CliAppTests(unittest.TestCase):
                     code, out, err = self.invoke([command, "--run-id", run_id])
                     self.assertEqual(code, 0)
                     if command == "metrics":
-                        self.assertRegex(out, r"子任务完成率\s*\| N/A")
+                        self.assertRegex(out, r"Subtask completion rate\s*\| N/A")
             self.assertEqual(before, (report.read_bytes(), report.stat().st_mtime_ns, workspace.stat().st_mtime_ns))
             self.assertEqual(list(workspace.iterdir()), [report])
 
     def test_numeric_formatting(self):
         self.assertEqual(format_seconds(None), "N/A")
-        self.assertEqual(format_seconds(1.234), "1.23 秒")
+        self.assertEqual(format_seconds(1.234), "1.23 s")
         self.assertEqual(format_rate(None), "N/A")
         self.assertEqual(format_rate(1 / 3), "33.33%")
 

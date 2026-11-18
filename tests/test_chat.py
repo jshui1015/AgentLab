@@ -118,7 +118,7 @@ class ChatCliTests(unittest.TestCase):
         session.reply.side_effect = ["你好", "上次回复"]
         code, out, err, _ = self.invoke(["你好", "继续", "/exit"], session)
         self.assertEqual(code, 0)
-        self.assertIn("助手：你好", out)
+        self.assertIn("Assistant: 你好", out)
         self.assertEqual([c.args[0] for c in session.reply.call_args_list], ["你好", "继续"])
 
     def test_commands_blank_lines_and_unknown_command_do_not_call_model(self):
@@ -128,8 +128,8 @@ class ChatCliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         session.reply.assert_not_called()
         session.clear.assert_called_once()
-        self.assertIn("你：old", out)
-        self.assertIn("未知命令", err)
+        self.assertIn("You: old", out)
+        self.assertIn("Unknown command", err)
 
     def test_errors_do_not_exit_or_claim_success(self):
         session = Mock(session_id="a" * 32)
@@ -137,7 +137,7 @@ class ChatCliTests(unittest.TestCase):
         code, out, err, _ = self.invoke(["first", "retry", "/exit"], session)
         self.assertEqual(code, 0)
         self.assertIn("timeout", err)
-        self.assertIn("助手：ok", out)
+        self.assertIn("Assistant: ok", out)
 
     def test_eof_interrupt_and_resume(self):
         self.assertEqual(self.invoke([EOFError()])[0], 0)

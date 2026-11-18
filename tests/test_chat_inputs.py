@@ -264,7 +264,11 @@ class ChatInputTests(unittest.TestCase):
         self.assertFalse((self.root / "tasks").exists())
 
     def runtime(self, coder_actions, *, resume=False):
-        plan = json.dumps({"subtasks": [
+        plan = json.dumps({"requirement_ledger": [{
+            "id": "R1", "requirement": "Aggregate the authorized sales input and save the report.",
+            "origin": "user_request", "source_quote": REQUEST, "critical": True,
+            "acceptance_criteria": ["books=7,pens=2"], "material_assumption": False,
+        }], "subtasks": [
             {"id": "code", "goal": "读取销量文件，统计各品类销量", "capability": "coder", "dependencies": [],
              "inputs": ["data/sales.txt"], "outputs": ["report.md"], "acceptance_criteria": ["books=7,pens=2"]},
             {"id": "review", "goal": "核查报告与输入", "capability": "verifier", "dependencies": ["code"],
@@ -291,7 +295,8 @@ class ChatInputTests(unittest.TestCase):
             answer = self.session.reply(REQUEST)
         self.assertIn("SUCCEEDED", answer)
         self.assertNotIn("private canary", str(coder.history))
-        observations = [json.loads(m["content"]) for m in coder.history if m["role"] == "user"]
+        observations = [json.loads(m["content"]) for m in coder.history
+                        if m["role"] == "user" and m["content"].lstrip().startswith("{")]
         self.assertTrue(any(m.get("last_result", {}).get("output") == SALES for m in observations if m.get("last_result")))
         self.assertIn("只读", str(coder.history))
         self.assertEqual(self.source.read_text(), SALES)
