@@ -114,7 +114,7 @@ flowchart TD
     GRAPH -. Retrieve before execution / record after review .-> MEMORY[Configurable memory backend]
 ```
 
-Personal chat, saved JSON tasks and custom-team group messages share the application/Graph path; ordinary answers and controlled research do not require a task Graph. A group chat can launch multiple linked child runs. Member identity is separate from execution role, and only independent, workspace-isolated nodes run in parallel. The memory adapter exists, but a completed memory backend and comparison study are not implied.
+Personal chat, saved JSON tasks and custom-team group messages share the application/Graph path; ordinary answers and controlled research do not require a task Graph. A group chat can launch multiple linked child runs. Member identity is separate from execution role, and only independent, workspace-isolated nodes run in parallel. On the role-3 feature branch, private SQLite memory is connected to this path and Gradio includes a [Memory Lab](docs/role3-memory-lab.md) for isolated comparisons and saved-event replay. This does not establish a general performance gain or a formal course benchmark score.
 
 ## Task workflow
 

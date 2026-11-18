@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-18",
+  "branch": "codex/role3-memory-v1",
+  "base_commit": "47da1e51297c8f9fc5868fb28d26dd6d5631745f",
+  "command": "python3.13 -m unittest discover -s tests -v",
+  "environment": {
+    "python": "3.13.9",
+    "system": "Darwin",
+    "machine": "arm64",
+    "docker_server": "29.7.2",
+    "docker_image": "python:3.13-slim",
+    "gradio": "6.32.0",
+    "temporary_directory": "default macOS; no TMPDIR override"
+  },
+  "result": {
+    "tests_run": 485,
+    "elapsed_seconds": 31.145,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "resource_warnings": 0,
+    "status": "OK"
+  },
+  "new_runtime_tests": 12,
+  "new_test_configuration_budget_tests": 3,
+  "existing_memory_backend_tests": 21,
+  "real_model_calls_in_unittest": 0,
+  "log_sha256": "7680eb6cdda1b5615eb0c076e30974030abd0399fb88cc16bde3c7dfff8574f9",
+  "tested_source_sha256": {
+    "src/application/runs.py": "a9a9c4d150c9f0deb7ee42c3c8f0988368b795b7b546ccf84138bf92f4a7110a",
+    "src/application/memory_lab.py": "b3228072ef64cf5c3f73d36674359f8ccb44019d96f10c0122d51e8ccbf1af79",
+    "src/application/test_model.py": "071545e034228d2c4254c44dcb24d68f68903d890b04da803709d9e5e6e8c5e9",
+    "src/orchestration/graph_memory.py": "4a465a1ff482bd67e9ea22bdfbdb84baf89159e1973d525047108b367b3a0351",
+    "src/orchestration/run_events.py": "c6cee6b675d3975a684bdc47daf276a886405793558d00db968f6a5e7347b053",
+    "src/orchestration/scheduler.py": "28d707535099addfb041c63a87bca9b2ff037753a0cc5bd4b19ef47794821941",
+    "src/ui/memory_panel.py": "07b451c115168075a558cd25afab8a72f1224bb9722050bece476553aefd3d75",
+    "src/ui/gradio_app.py": "91c604a136d1520de4473133e7fbf668f1879470893dc061779cfee55800647a",
+    "tests/test_memory_runtime.py": "aaede52050fdcafd93653fb186884c20dca97b56a16a068ee6ac4b4509bc609e",
+    "tests/test_model_budget.py": "995a643d684b537091f58b83cbb4c48fb15b5f8258edf9e1b5db1776fc2b23ed"
+  },
+  "limitations": [
+    "Deterministic suite uses mocked model responses; real DeepSeek evidence is separate.",
+    "Not a formal HKGAI/Mid_Test score; no general quality-gain claim."
+  ]
+}

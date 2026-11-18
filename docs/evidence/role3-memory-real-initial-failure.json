@@ -1,0 +1,186 @@
+{
+  "study_id": "43592b8fee544ae2bfc09955e5f757ab",
+  "execution": "deepseek_test",
+  "real_model_calls": 4,
+  "model": "deepseek-flash",
+  "test_profile": "nlp_test",
+  "initial_snapshot_sha256": "fc5efa689358fbae5d47d21c0458b9986f910d54dda4174dde6137f615e49985",
+  "example_memory_id": "mem_254d0b4654766bccb0e6471002ca95eac85dff0e155810e6bac596526352edc0",
+  "runs": [
+    {
+      "run_id": "18873646f44242b2a1d489e786666052",
+      "mode": "off",
+      "status": "FAILED",
+      "trace": {
+        "run_id": "18873646f44242b2a1d489e786666052",
+        "mode": "off",
+        "retrievals": [],
+        "writes": [],
+        "errors": [],
+        "events": []
+      },
+      "metrics": {
+        "run_id": "18873646f44242b2a1d489e786666052",
+        "status": "FAILED",
+        "node_count": 0,
+        "node_status_counts": {},
+        "terminal_node_count": 0,
+        "succeeded_node_count": 0,
+        "completion_rate": null,
+        "execution_count": 0,
+        "node_execution_counts": {},
+        "revision_count": 0,
+        "process_elapsed_seconds": null,
+        "cumulative_elapsed_seconds": 6.05849904101342,
+        "total_elapsed_seconds": 6.058662,
+        "active_elapsed_seconds": 6.05849904101342,
+        "human_wait_elapsed_seconds": 0
+      },
+      "report": "规划错误：R2 必须关联计划中的至少一条精确验收条件",
+      "request_budget": {
+        "limit": 12,
+        "max_output_tokens": 2048,
+        "http_calls": 2,
+        "calls": [
+          {
+            "status": "ok",
+            "elapsed_seconds": 3.687,
+            "prompt_tokens": 1668,
+            "completion_tokens": 368
+          },
+          {
+            "status": "ok",
+            "elapsed_seconds": 2.364,
+            "prompt_tokens": 2552,
+            "completion_tokens": 408
+          }
+        ]
+      },
+      "failure_reasons": [
+        "规划错误：R2 必须关联计划中的至少一条精确验收条件"
+      ]
+    },
+    {
+      "run_id": "788dc70c01494caf8f2997c753ba5aac",
+      "mode": "on",
+      "status": "FAILED",
+      "trace": {
+        "run_id": "788dc70c01494caf8f2997c753ba5aac",
+        "mode": "on",
+        "retrievals": [
+          {
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "stage": "planning",
+            "attempt": 1,
+            "items": []
+          }
+        ],
+        "writes": [
+          {
+            "actor_id": "supervisor",
+            "memory_id": "mem_b5eb26ddfab7282d85516413f469c3a45b8bd0288340cb4591b23973c3d82462",
+            "outcome": "FAILED",
+            "summary": "此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。",
+            "feedback": "未验收成功"
+          }
+        ],
+        "errors": [],
+        "events": [
+          {
+            "task_id": "788dc70c01494caf8f2997c753ba5aac",
+            "event_type": "memory.retrieved",
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "data": {
+              "memory_ids": [],
+              "count": 0,
+              "mode": "on",
+              "stage": "planning",
+              "attempt": 1
+            },
+            "id": "a6fe6e64434d4e9c915e229963ef3941",
+            "created_at": "2026-11-18T05:23:38.328487+00:00",
+            "schema_version": "1.0",
+            "seq": 2
+          },
+          {
+            "task_id": "788dc70c01494caf8f2997c753ba5aac",
+            "event_type": "memory.context.injected",
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "data": {
+              "memory_ids": [],
+              "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "stage": "planning",
+              "attempt": 1
+            },
+            "id": "05d63ae47fe3478eb9c34a0b69f935de",
+            "created_at": "2026-11-18T05:23:38.328526+00:00",
+            "schema_version": "1.0",
+            "seq": 3
+          },
+          {
+            "task_id": "788dc70c01494caf8f2997c753ba5aac",
+            "event_type": "memory.recorded",
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "data": {
+              "memory_id": "mem_b5eb26ddfab7282d85516413f469c3a45b8bd0288340cb4591b23973c3d82462",
+              "outcome": "FAILED",
+              "attempt": 1,
+              "mode": "on"
+            },
+            "id": "2e42b76ae6b446b7a6d41b03b82a1172",
+            "created_at": "2026-11-18T05:23:45.563715+00:00",
+            "schema_version": "1.0",
+            "seq": 4
+          }
+        ]
+      },
+      "metrics": {
+        "run_id": "788dc70c01494caf8f2997c753ba5aac",
+        "status": "FAILED",
+        "node_count": 0,
+        "node_status_counts": {},
+        "terminal_node_count": 0,
+        "succeeded_node_count": 0,
+        "completion_rate": null,
+        "execution_count": 0,
+        "node_execution_counts": {},
+        "revision_count": 0,
+        "process_elapsed_seconds": null,
+        "cumulative_elapsed_seconds": 7.237423915998079,
+        "total_elapsed_seconds": 7.23761,
+        "active_elapsed_seconds": 7.237423915998079,
+        "human_wait_elapsed_seconds": 0
+      },
+      "report": "规划错误：R1 必须关联计划中的至少一条精确验收条件",
+      "request_budget": {
+        "limit": 12,
+        "max_output_tokens": 2048,
+        "http_calls": 2,
+        "calls": [
+          {
+            "status": "ok",
+            "elapsed_seconds": 3.027,
+            "prompt_tokens": 1713,
+            "completion_tokens": 447
+          },
+          {
+            "status": "ok",
+            "elapsed_seconds": 4.199,
+            "prompt_tokens": 2720,
+            "completion_tokens": 470
+          }
+        ]
+      },
+      "failure_reasons": [
+        "规划错误：R1 必须关联计划中的至少一条精确验收条件"
+      ]
+    }
+  ],
+  "interpretation": "One paired example with a human-provided memory; it cannot establish a general performance gain.",
+  "development_attempt": "initial",
+  "comparability_note": "Development attempts changed planning guidance and/or the task fixture; do not aggregate them as repeated trials of one frozen benchmark."
+}

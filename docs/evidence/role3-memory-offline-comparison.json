@@ -1,0 +1,398 @@
+{
+  "study_id": "d0309a495cfd432f9f108974d8850ee4",
+  "execution": "scripted_offline",
+  "real_model_calls": 0,
+  "model": "scripted",
+  "test_profile": null,
+  "initial_snapshot_sha256": "3a2cf270ef14c3b9a44b7f530dd3abb15d54af3eee3942ed77164a78d4c76ac4",
+  "example_memory_id": "mem_26b79694964ba74e74741403243afe95ed39f078ee0309c8213ab5314c4b5da5",
+  "runs": [
+    {
+      "run_id": "a8d23a696a14442a884f1ae3ce5e4565",
+      "mode": "off",
+      "status": "SUCCEEDED",
+      "trace": {
+        "run_id": "a8d23a696a14442a884f1ae3ce5e4565",
+        "mode": "off",
+        "retrievals": [],
+        "writes": [],
+        "errors": [],
+        "events": []
+      },
+      "metrics": {
+        "run_id": "a8d23a696a14442a884f1ae3ce5e4565",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "count": 1,
+          "review": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 0.06921587500255555,
+        "cumulative_elapsed_seconds": 0.0692064999602735,
+        "total_elapsed_seconds": 0.069203,
+        "active_elapsed_seconds": 0.0692064999602735,
+        "human_wait_elapsed_seconds": 0
+      },
+      "report": "# Word counts\n\nagent: 2\nmemory: 1\n\nMemory context received: 0.\n",
+      "failure_reasons": [],
+      "request_budget": {
+        "limit": 12,
+        "max_output_tokens": 2048,
+        "http_calls": 0,
+        "calls": []
+      }
+    },
+    {
+      "run_id": "b9eaad607bbf4094aab24a98788cecf0",
+      "mode": "on",
+      "status": "SUCCEEDED",
+      "trace": {
+        "run_id": "b9eaad607bbf4094aab24a98788cecf0",
+        "mode": "on",
+        "retrievals": [
+          {
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "stage": "planning",
+            "attempt": 1,
+            "items": []
+          },
+          {
+            "actor_id": "coder",
+            "subtask_id": "count",
+            "stage": "execution",
+            "attempt": 1,
+            "items": [
+              {
+                "id": "mem_26b79694964ba74e74741403243afe95ed39f078ee0309c8213ab5314c4b5da5",
+                "actor_id": "coder",
+                "source_task_id": "human-example-d0309a495cfd432f9f108974d8850ee4",
+                "summary": "[FAILED; validation_scope=unverified] 网页测试：先读取当前文本，统一大小写统计词频，并检查空输入与重复词。 Feedback: Human-provided example for an isolated wiring test; not an automatically learned experience."
+              }
+            ]
+          },
+          {
+            "actor_id": "verifier",
+            "subtask_id": "count",
+            "stage": "local_verifier",
+            "attempt": 1,
+            "items": []
+          },
+          {
+            "actor_id": "verifier",
+            "subtask_id": "review",
+            "stage": "final_verifier",
+            "attempt": 1,
+            "items": []
+          }
+        ],
+        "writes": [
+          {
+            "actor_id": "coder",
+            "memory_id": "mem_7dafc39f2c25e54e5e9234198b4fd0331de3d018e8a9c6688ae994da4d2d4e44",
+            "outcome": "SUCCEEDED",
+            "summary": "先读取当前任务声明输入，按实际内容处理，不沿用历史任务的数据或答案。",
+            "feedback": "Scripted check compared report counts with the current input."
+          },
+          {
+            "actor_id": "verifier",
+            "memory_id": "mem_749e933aec8568b976c1a6c8223ca497175ddc5e8908237523f025dd2dcf3793",
+            "outcome": "SUCCEEDED",
+            "summary": "独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+            "feedback": "Scripted check compared report counts with the current input."
+          },
+          {
+            "actor_id": "verifier",
+            "memory_id": "mem_16fe845dab44f5e24c80d8360ec45cc0cf60a84d2e8ddd0dbf20caed15e9c4f7",
+            "outcome": "SUCCEEDED",
+            "summary": "独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+            "feedback": "Scripted check compared report counts with the current input."
+          },
+          {
+            "actor_id": "supervisor",
+            "memory_id": "mem_68d2f56dda38e607daaf83a938907e33795d04c863fbbc95d16312e7f4c3da9f",
+            "outcome": "SUCCEEDED",
+            "summary": "按本节点声明的输入输出和验收条件执行，成功结论以独立验收为准。",
+            "feedback": "已验收"
+          }
+        ],
+        "errors": [],
+        "events": [
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.retrieved",
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "data": {
+              "memory_ids": [],
+              "count": 0,
+              "mode": "on",
+              "stage": "planning",
+              "attempt": 1
+            },
+            "id": "4bd838247bee4cb1a771ba9dc857b0ae",
+            "created_at": "2026-11-18T05:36:01.013444+00:00",
+            "schema_version": "1.0",
+            "seq": 2
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.context.injected",
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "data": {
+              "memory_ids": [],
+              "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "stage": "planning",
+              "attempt": 1
+            },
+            "id": "5d627368173f4de5bbbe9d79c247163d",
+            "created_at": "2026-11-18T05:36:01.013464+00:00",
+            "schema_version": "1.0",
+            "seq": 3
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.retrieved",
+            "actor_id": "coder",
+            "subtask_id": "count",
+            "data": {
+              "memory_ids": [
+                "mem_26b79694964ba74e74741403243afe95ed39f078ee0309c8213ab5314c4b5da5"
+              ],
+              "count": 1,
+              "mode": "on",
+              "stage": "execution",
+              "attempt": 1
+            },
+            "id": "09c5983e03e34222a7982f1b41e7708a",
+            "created_at": "2026-11-18T05:36:01.017659+00:00",
+            "schema_version": "1.0",
+            "seq": 5
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.context.injected",
+            "actor_id": "coder",
+            "subtask_id": "count",
+            "data": {
+              "memory_ids": [
+                "mem_26b79694964ba74e74741403243afe95ed39f078ee0309c8213ab5314c4b5da5"
+              ],
+              "context_hash": "dede4ca7a5a62ad09b74e7c86759ea225eef7ea0f3c44c0fc2b2ec9e6e910712",
+              "stage": "execution",
+              "attempt": 1
+            },
+            "id": "d7820c9c134d48338bbeebc60a3f9737",
+            "created_at": "2026-11-18T05:36:01.017678+00:00",
+            "schema_version": "1.0",
+            "seq": 6
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.decision.observed",
+            "actor_id": "coder",
+            "subtask_id": "count",
+            "data": {
+              "memory_ids": [
+                "mem_26b79694964ba74e74741403243afe95ed39f078ee0309c8213ab5314c4b5da5"
+              ],
+              "actions": [
+                "read_file",
+                "write_file",
+                "finish"
+              ],
+              "stage": "execution",
+              "attempt": 1,
+              "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+            },
+            "id": "1322c76504bb47e1b4d6f322bcec4260",
+            "created_at": "2026-11-18T05:36:01.051527+00:00",
+            "schema_version": "1.0",
+            "seq": 7
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.retrieved",
+            "actor_id": "verifier",
+            "subtask_id": "count",
+            "data": {
+              "memory_ids": [],
+              "count": 0,
+              "mode": "on",
+              "stage": "local_verifier",
+              "attempt": 1
+            },
+            "id": "c3251241c3714712a785e5dfd969015d",
+            "created_at": "2026-11-18T05:36:01.053127+00:00",
+            "schema_version": "1.0",
+            "seq": 8
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.context.injected",
+            "actor_id": "verifier",
+            "subtask_id": "count",
+            "data": {
+              "memory_ids": [],
+              "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "stage": "local_verifier",
+              "attempt": 1
+            },
+            "id": "b6e80a542bd74490a8773dfb07048f31",
+            "created_at": "2026-11-18T05:36:01.053151+00:00",
+            "schema_version": "1.0",
+            "seq": 9
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.retrieved",
+            "actor_id": "verifier",
+            "subtask_id": "review",
+            "data": {
+              "memory_ids": [],
+              "count": 0,
+              "mode": "on",
+              "stage": "final_verifier",
+              "attempt": 1
+            },
+            "id": "b5b43931127c4d839902ec77d0732c55",
+            "created_at": "2026-11-18T05:36:01.059111+00:00",
+            "schema_version": "1.0",
+            "seq": 12
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.context.injected",
+            "actor_id": "verifier",
+            "subtask_id": "review",
+            "data": {
+              "memory_ids": [],
+              "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "stage": "final_verifier",
+              "attempt": 1
+            },
+            "id": "5cb22551591849a29d34f916f64b05de",
+            "created_at": "2026-11-18T05:36:01.059128+00:00",
+            "schema_version": "1.0",
+            "seq": 13
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.recorded",
+            "actor_id": "coder",
+            "subtask_id": "count",
+            "data": {
+              "memory_id": "mem_7dafc39f2c25e54e5e9234198b4fd0331de3d018e8a9c6688ae994da4d2d4e44",
+              "outcome": "SUCCEEDED",
+              "attempt": 1,
+              "mode": "on"
+            },
+            "id": "a8197a9fa8114e9fbec96254984a7207",
+            "created_at": "2026-11-18T05:36:01.062535+00:00",
+            "schema_version": "1.0",
+            "seq": 15
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.recorded",
+            "actor_id": "verifier",
+            "subtask_id": "count",
+            "data": {
+              "memory_id": "mem_749e933aec8568b976c1a6c8223ca497175ddc5e8908237523f025dd2dcf3793",
+              "outcome": "SUCCEEDED",
+              "attempt": 1,
+              "mode": "on"
+            },
+            "id": "bb31e01fd88643338fd8eac10fee7cca",
+            "created_at": "2026-11-18T05:36:01.063803+00:00",
+            "schema_version": "1.0",
+            "seq": 16
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.recorded",
+            "actor_id": "verifier",
+            "subtask_id": "review",
+            "data": {
+              "memory_id": "mem_16fe845dab44f5e24c80d8360ec45cc0cf60a84d2e8ddd0dbf20caed15e9c4f7",
+              "outcome": "SUCCEEDED",
+              "attempt": 1,
+              "mode": "on"
+            },
+            "id": "32d5b8ae1f784598ae6beefb3f9b8697",
+            "created_at": "2026-11-18T05:36:01.065374+00:00",
+            "schema_version": "1.0",
+            "seq": 17
+          },
+          {
+            "task_id": "b9eaad607bbf4094aab24a98788cecf0",
+            "event_type": "memory.recorded",
+            "actor_id": "supervisor",
+            "subtask_id": "__planning__",
+            "data": {
+              "memory_id": "mem_68d2f56dda38e607daaf83a938907e33795d04c863fbbc95d16312e7f4c3da9f",
+              "outcome": "SUCCEEDED",
+              "attempt": 1,
+              "mode": "on"
+            },
+            "id": "591e84d62f164b8ea0014ff9fe002402",
+            "created_at": "2026-11-18T05:36:01.066641+00:00",
+            "schema_version": "1.0",
+            "seq": 18
+          }
+        ]
+      },
+      "metrics": {
+        "run_id": "b9eaad607bbf4094aab24a98788cecf0",
+        "status": "SUCCEEDED",
+        "node_count": 2,
+        "node_status_counts": {
+          "SUCCEEDED": 2
+        },
+        "terminal_node_count": 2,
+        "succeeded_node_count": 2,
+        "completion_rate": 1.0,
+        "execution_count": 2,
+        "node_execution_counts": {
+          "count": 1,
+          "review": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 0.048780084005557,
+        "cumulative_elapsed_seconds": 0.054807708016596735,
+        "total_elapsed_seconds": 0.05481,
+        "active_elapsed_seconds": 0.054807708016596735,
+        "human_wait_elapsed_seconds": 0
+      },
+      "report": "# Word counts\n\nagent: 2\nmemory: 1\n\nMemory context received: 1.\n",
+      "failure_reasons": [],
+      "request_budget": {
+        "limit": 12,
+        "max_output_tokens": 2048,
+        "http_calls": 0,
+        "calls": []
+      }
+    }
+  ],
+  "controls": {
+    "max_workers": 1,
+    "max_revisions": 0,
+    "request_limit_per_group": 12,
+    "output_token_limit_per_call": 2048,
+    "team": [
+      "supervisor",
+      "coder",
+      "verifier"
+    ]
+  },
+  "interpretation": "One paired example with a human-provided memory; it cannot establish a general performance gain."
+}

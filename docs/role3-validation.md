@@ -1,6 +1,12 @@
 # 岗位 3 验证与回归修复报告
 
-日期：2026-11-18。当前功能分支 `codex/role3-memory-v1` 的 **470 项全量测试全部通过：0 failure、0 error、0 skip**。运行使用默认 macOS 临时目录，没有设置 TMPDIR 绕过。当前机器可读结果见 [role3-regression-fixed.json](evidence/role3-regression-fixed.json)。本轮不合并 main。
+日期：2026-11-18。当前功能分支 `codex/role3-memory-v1` 的 **485 项全量测试全部通过：0 failure、0 error、0 skip**，约 31.145 秒。运行使用默认 macOS 临时目录，没有设置 TMPDIR 绕过。当前机器可读结果见 [role3-memory-runtime.json](evidence/role3-memory-runtime.json)，[原始日志](evidence/role3-memory-runtime-tests.log)。本轮不合并 main。
+
+## 主流程、网页与测试配置
+
+已接通任务 memory_mode、默认 SQLite provider、实际 Agent 身份、规划／执行／验收上下文、终态经验、独立验收反馈与检查点恢复。新增 12 项运行时／网页业务测试覆盖 on/off、同角色身份隔离、终态恢复去重、人工暂停恢复、数据库固定、后端错误可见、词频匹配、可选需求台账修复、并发事件序号、隔离对照及无 API 的保存结果回放。另有 3 项测试配置与请求预算测试，确认普通运行不会读取 NLP_TEST_* 密钥。
+
+Gradio Memory Lab 的离线新记忆输入和真实结果回放均已在浏览器操作验证。DeepSeek 最新真实对照两组均成功，on 命中 1 条并写回 4 条，off 无读写，16 次模型请求。此前三轮失败记录全部保留；这一小型样例不证明普遍质量提升，细节、预算、失败原因和操作见 [网页验证说明](role3-memory-lab.md)。
 
 ## 本轮修复
 
@@ -24,11 +30,12 @@
 | --- | ---: | ---: | ---: | --- |
 | 未修改上游 ad83761 | 446 | 51 | 6 | 历史基线失败 |
 | 记忆后端首版 1aa16a2 | 467 | 51 | 6 | 历史失败签名与基线一致 |
-| 本轮修复 | 470 | 0 | 0 | 全部通过 |
+| 回归修复 47da1e5 | 470 | 0 | 0 | 全部通过 |
+| 主流程与 Memory Lab | 485 | 0 | 0 | 全部通过 |
 
 历史失败包含一个父用例中的多条子测试记录，不能简单相减计算通过用例数。原始 [role3-regression-comparison.json](evidence/role3-regression-comparison.json) 保持不变，以保留初版结果。当前结果记录 Python、平台、耗时、测试源码 SHA-256 及日志摘要 SHA-256，避免将历史记录冒充本次验收。
 
-当前环境为 macOS arm64、Python 3.13.9、Docker 29.7.2、`python:3.13-slim`，全量耗时约 30.28 秒。没有过滤失败项或跳过测试。
+当前环境为 macOS arm64、Python 3.13.9、Docker 29.7.2、`python:3.13-slim`。旧 470 项修复的 [JSON](evidence/role3-regression-fixed.json) 保持不变，补充其 [原始日志](evidence/role3-regression-fixed.log) 便于复核。没有过滤失败项或跳过测试。
 
 ## 已覆盖的关键验证
 
@@ -48,8 +55,8 @@ python3.13 scripts/role3_memory_demo.py
 python3.13 -m unittest discover -s tests -v
 ```
 
-本轮未安装额外 Python 包。测试期间不设置 TMPDIR 来规避路径检查，不关闭审批、需求追踪或只读策略。
+核心测试未增加 Python 包；网页使用独立 `.venv` 安装 `requirements-ui.txt`，本机 Gradio 6.32.0。测试期间不设置 TMPDIR 来规避路径检查，不关闭审批、需求追踪或只读策略。
 
 ## 后续验收边界
 
-全量确定性回归通过，验证的是现有自动化用例；本次没有调用真实模型，不是课程 Mid_Test 或最终数据集成绩。CLI/Gradio 的完整记忆生命周期、真实身份接入、终态经验总结、检查点集成以及真实模型 on/off 对照仍待实现和验证。继续在功能分支推进，完成后再决定合并 main。
+全量确定性回归使用模拟模型响应；真实 DeepSeek 小型对照另行报告，不混入单元测试通过数。Graph 与原 Gradio 已接通记忆生命周期，经验摘要仍为保守模板及实际验收反馈。正式课程 HKGAI／Mid_Test、多任务重复实验、跨平台复跑和岗位 4 独立复核仍待进行。当前均在功能分支，尚未合并 main。

@@ -1,8 +1,12 @@
-# Role-3 memory backend: stage 1
+# Role-3 memory backend and runtime
 
-Based on upstream `ad83761`. This stage supplies persistent provider functions and tests against the existing GraphMemory adapter. Application lifecycle wiring and real-model comparisons are still pending. See the [local development scope](../ROLE3_DEVELOPMENT.md) and [full Chinese documentation](../docs/role3-memory.md).
+Based on upstream `ad83761`. Persistent private memory is now connected to the shared application/Graph lifecycle and the existing Gradio app. See the [development scope](../ROLE3_DEVELOPMENT.md), [Chinese API documentation](../docs/role3-memory.md), and [Memory Lab walkthrough](../docs/role3-memory-lab.md).
 
-All 21 memory tests and the full 470-test suite now pass, with no failures, errors or skips. Path canonicalization and outdated fixtures/assertions have been fixed without a temporary-directory override. See the [current evidence](../docs/evidence/role3-regression-fixed.json), [historical comparison](../docs/evidence/role3-regression-comparison.json) and [validation report](../docs/role3-validation.md). Work continues on `codex/role3-memory-v1`; main is not merged.
+The full 485-test suite passes with no failures, errors or skips, including 21 backend tests, 12 runtime/lab tests and 3 test-profile/budget tests. See [current evidence](../docs/evidence/role3-memory-runtime.json) and the [raw log](../docs/evidence/role3-memory-runtime-tests.log). Prior 470-test regression evidence remains unchanged. Work continues on `codex/role3-memory-v1`; main is not merged.
+
+Gradio now supports isolated on/off comparisons with a human-provided example, visible memory events, and saved-result replay without API calls. The latest real DeepSeek pair succeeded in both modes: off had no memory I/O, on retrieved one example and recorded four experiences. It used 16 model requests. Three earlier failed development attempts are retained separately. One small pair does not establish a quality or speed gain; formal HKGAI/Mid_Test evaluation remains pending.
+
+Only explicit test entry points read local `NLP_TEST_*` credentials. Ordinary chat ignores that profile. Each test group shares a 12-request budget and a 2048-output-token cap per HTTP request, including retries. No real keys are committed.
 
 ## Provider API
 
@@ -13,7 +17,7 @@ record_experience(actor_id, experience)  # stable string ID
 retrieve_memory(actor_id, role, query, limit=3)  # list of scoped summaries
 ```
 
-Use `AGENTLAB_MEMORY_PROVIDER=src.memory`. `AGENTLAB_MEMORY_DB` optionally selects a separate database for an experiment. Its default is `runs/memory/experiences.sqlite`; relative paths resolve against the repository root. The implementation uses only the Python standard library. Reads of a missing store do not create files.
+Set `memory_mode` to `on` in task JSON (default off). The built-in provider defaults to `src.memory`; `AGENTLAB_MEMORY_PROVIDER` can select a trusted alternative. `AGENTLAB_MEMORY_DB` optionally selects a separate database for an experiment. Its default is `runs/memory/experiences.sqlite`; relative paths resolve against the repository root. Restore pins the original database and deduplicates writes. Off skips retrieval and recording. The provider uses only the Python standard library. Reads of a missing store do not create files.
 
 Required experience fields: `task_id`, `subtask_id`, `attempt`, `role`, `outcome`, `summary`. Optional fields: `validation_scope` (defaults to `unverified`), `topics`, `feedback_summary`, `applicability`, and the legacy `idempotency_key`. Allowed outcomes are `SUCCEEDED/FAILED/CANCELLED/INVALIDATED`; scope is `final/local/local_or_failed/unverified`.
 
@@ -27,7 +31,7 @@ Retrieval uses English keywords and Chinese bigrams, with weights of 3 for tags,
 
 The provider accepts only curated summary fields and rejects raw transcript/approval/credential fields. Recognizable credentials are redacted before storage, and remaining sensitive markers are rejected. Pattern matching cannot identify arbitrary private prose or unmarked secrets; callers must curate summaries first. Runtime-bound actor identity is required; this API is not user authentication. Keep the database outside agent tool workspaces and Docker mounts.
 
-Summary, feedback and applicability limits are 1200, 400 and 200 characters. Tags accept up to 16 labels of at most 64 characters. Experience validity and feedback summarization will be connected to independent verification in the next stage.
+Summary, feedback and applicability limits are 1200, 400 and 200 characters. Tags accept up to 16 labels of at most 64 characters. Runtime summaries use conservative action templates plus curated independent-verification feedback; they do not rewrite agent policies or prove causal use of a memory.
 
 ## Offline acceptance
 

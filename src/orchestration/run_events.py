@@ -1,6 +1,7 @@
 """Checkpoint-owned events and clocks. Counts remain scheduler-owned."""
 from datetime import datetime, timezone
 import time
+from threading import RLock
 
 from src.orchestration.models import RunEvent, to_record
 from src.orchestration.activity import activity
@@ -16,6 +17,7 @@ def seconds(start, end):
 
 class RunClock:
     def __init__(self, task_id, saved=None, *, coordinator="supervisor"):
+        self._lock = RLock()
         self.task_id = task_id
         self.coordinator = coordinator
         self.events = list((saved or {}).get("run_events", []))
@@ -29,12 +31,14 @@ class RunClock:
                            "total_elapsed_seconds": None}
             self.emit("task.started", created_at=self.timing["started_at"])
 
-    def emit(self, event_type, node=None, data=None, created_at=None):
-        self.seq += 1
-        event = RunEvent(self.task_id, event_type, node.assigned_agent_id if node else self.coordinator,
-                         subtask_id=node.id if node else None, data=data or {}, seq=self.seq,
-                         created_at=created_at or utc_now())
-        self.events.append(to_record(event))
+    def emit(self, event_type, node=None, data=None, created_at=None, *, actor_id=None, subtask_id=None):
+        with self._lock:
+            self.seq += 1
+            event = RunEvent(self.task_id, event_type,
+                             actor_id or (node.assigned_agent_id if node else self.coordinator),
+                             subtask_id=subtask_id if subtask_id is not None else node.id if node else None,
+                             data=data or {}, seq=self.seq, created_at=created_at or utc_now())
+            self.events.append(to_record(event))
         key = ("subtask", event.subtask_id)
         label = f"{event.actor_id} · {event.subtask_id}"
         if event_type == "subtask.attempt.started":
@@ -55,8 +59,8 @@ class RunClock:
             self.emit("human.requested", node, {"request_id": request_id,
                 "request_type": "clarification" if result["status"] == "WAITING_HUMAN" else "approval",
                 "status": "PENDING", "attempt": node.attempt_count,
-                "execution_phase": result.get("continuation", {}).get("stage", "coder")})
-            self.events[-1]["actor_id"] = result.get("approval_actor_id", node.assigned_agent_id)
+                "execution_phase": result.get("continuation", {}).get("stage", "coder")},
+                actor_id=result.get("approval_actor_id", node.assigned_agent_id))
 
     def resolve(self, store):
         if store is None or not (store.path.parent / "approval.sqlite").is_file():
@@ -75,9 +79,8 @@ class RunClock:
                 raise ValueError("人工请求与运行事件身份不匹配")
             if request["status"] in {"ANSWERED", "APPROVED", "REJECTED"}:
                 self.emit("human.resolved", data={**data, "status": request["status"],
-                    "resolved_at": request["resolved_at"]}, created_at=request["resolved_at"])
-                self.events[-1]["subtask_id"] = event["subtask_id"]
-                self.events[-1]["actor_id"] = event["actor_id"]
+                    "resolved_at": request["resolved_at"]}, created_at=request["resolved_at"],
+                    actor_id=event["actor_id"], subtask_id=event["subtask_id"])
                 resolved.add(data["request_id"])
 
     def finish(self, status):
@@ -91,7 +94,7 @@ class RunClock:
 
     def snapshot(self):
         if not self.timing:
-            return {"run_events": self.events, "timing": None}
+            return {"run_events": list(self.events), "timing": None}
         timing = dict(self.timing)
         if not timing["finished_at"]:
             timing["active_elapsed_seconds"] = self.base + max(0, time.monotonic() - self.process_start)
@@ -100,4 +103,4 @@ class RunClock:
         now = timing["finished_at"] or utc_now()
         timing["human_wait_elapsed_seconds"] = sum(seconds(e["created_at"], resolved.get(e["data"]["request_id"], now))
             for e in self.events if e["event_type"] == "human.requested")
-        return {"run_events": self.events, "timing": timing}
+        return {"run_events": list(self.events), "timing": timing}

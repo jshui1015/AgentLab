@@ -1040,6 +1040,8 @@ def build_app():
                          [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden",
                          api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
+        from src.ui.memory_panel import add_memory_panel
+        add_memory_panel(gr, run_id, history, handle_errors(refresh), run_outputs)
     return demo
 
 

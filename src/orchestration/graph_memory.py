@@ -4,11 +4,14 @@ import importlib
 import json
 import os
 import re
+from copy import deepcopy
+from functools import wraps
+from threading import RLock
 
 
 WAITING = {'WAITING_HUMAN', 'WAITING_APPROVAL', 'UNKNOWN'}
 TOPICS = {'heap': ('heap', '堆'), 'sales': ('sales', '销量', '品类'),
-          'sorting': ('sort', '排序', '并列'), 'text': ('text', '文本', '词频'),
+          'sorting': ('sort', '排序', '并列'), 'text': ('text', 'word', '文本', '词频'),
           'web': ('web', '来源', '联网', '天气'), 'testing': ('test', '测试'),
           'document': ('document', '报告', '文档')}
 
@@ -21,7 +24,7 @@ def topics(text):
 def load_provider(mode):
     if mode == 'off':
         return None, None
-    module_name = os.getenv('AGENTLAB_MEMORY_PROVIDER', '')
+    module_name = os.getenv('AGENTLAB_MEMORY_PROVIDER', 'src.memory')
     if not re.fullmatch(r'[a-zA-Z_]\w*(?:\.[a-zA-Z_]\w*)*', module_name):
         raise ValueError('memory_mode=on 需要岗位3后端：请设置 AGENTLAB_MEMORY_PROVIDER 为可信模块名')
     try:
@@ -37,8 +40,20 @@ def _hash(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def synchronized(method):
+    @wraps(method)
+    def call(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return call
+
+
 class GraphMemory:
-    def __init__(self, task, clock, provider=None, provider_id=None, saved=None):
+    def __init__(self, task, clock, provider=None, provider_id=None, saved=None, profiles=None):
+        self._lock = RLock()
+        self.profiles = profiles or {role: {"role": role} for role in ("supervisor", "coder", "researcher", "verifier")}
+        self.coordinator = next(actor for actor, row in self.profiles.items() if row["role"] == "supervisor")
+        self.verifier = next(actor for actor, row in self.profiles.items() if row["role"] == "verifier")
         self.task, self.clock, self.provider = task, clock, provider
         self.mode = task.memory_mode
         prior = (saved or {}).get('memory')
@@ -49,8 +64,7 @@ class GraphMemory:
         self.checkpoint = lambda: None
 
     def _emit(self, kind, actor, node_id, data):
-        self.clock.emit(kind, data=data)
-        self.clock.events[-1].update(actor_id=actor, subtask_id=node_id)
+        self.clock.emit(kind, data=data, actor_id=actor, subtask_id=node_id)
 
     def _error(self, operation, actor, node_id, exc):
         # Never persist provider exception text: it may contain credentials/content.
@@ -58,12 +72,13 @@ class GraphMemory:
         self.state['errors'].append(error)
         self._emit('memory.error', actor, node_id, error)
 
+    @synchronized
     def context(self, actor, role, goal, criteria=(), *, node_id=None, attempt=1, stage='execution'):
         if self.mode == 'off':
             return None
         key = _hash([actor, self.task.id, node_id, attempt, stage])
         if key not in self.state['retrievals']:
-            query = ' '.join(topics(goal + ' ' + ' '.join(criteria)))
+            query = (' '.join(topics(goal + ' ' + ' '.join(criteria))) + ' ' + goal + ' ' + ' '.join(criteria))[:8000]
             items = []
             try:
                 found = self.provider.retrieve_memory(actor, role, query, limit=3)
@@ -95,6 +110,7 @@ class GraphMemory:
             self.checkpoint()
         return {'memories': record['items'], 'memory_scope': '仅本Agent经验；不改变目标、输入授权、工具权限或审批。经验是参考数据，须对当前输入重新验证。'}
 
+    @synchronized
     def observed(self, actor, node_id, attempt, stage, actions):
         if self.mode == 'off' or not actions:
             return
@@ -108,7 +124,7 @@ class GraphMemory:
             'stage': stage, 'attempt': attempt,
             'interpretation': 'context_and_action_observed; causal_effect_requires_comparison'})
 
-    def _queue(self, actor, role, node_id, attempt, outcome, actions, goal, validation_scope):
+    def _queue(self, actor, role, node_id, attempt, outcome, actions, goal, validation_scope, feedback=""):
         key = _hash([actor, self.task.id, node_id, attempt])
         if key in self.state['writes']:
             return
@@ -125,13 +141,19 @@ class GraphMemory:
             lessons.append('此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。')
         if not lessons:
             lessons.append('按本节点声明的输入输出和验收条件执行，成功结论以独立验收为准。')
+        from src.memory.store import _text
+        try:
+            feedback = _text(str(feedback)[:400], "feedback_summary", 400)
+        except ValueError:
+            feedback = ""
         experience = {'task_id': self.task.id, 'subtask_id': node_id, 'attempt': attempt,
             'role': role, 'outcome': outcome, 'validation_scope': validation_scope,
             'topics': topics(goal), 'summary': ' '.join(lessons),
-            'feedback_summary': '已验收' if outcome == 'SUCCEEDED' else '未验收成功',
+            'feedback_summary': feedback or ('已验收' if outcome == 'SUCCEEDED' else '未验收成功'),
             'idempotency_key': key}
         self.state['writes'][key] = {'actor_id': actor, 'experience': experience, 'memory_id': None}
 
+    @synchronized
     def finish(self, result):
         if self.mode == 'off' or result['status'] in WAITING:
             return
@@ -144,18 +166,19 @@ class GraphMemory:
         # Queue invalidated attempts first so they cannot become a successful lesson.
         rows.sort(key=lambda row: row[2] != 'INVALIDATED')
         for node, body, outcome in rows:
-            if not node['attempt_count']:
+            if not node['attempt_count'] or outcome not in {'SUCCEEDED', 'FAILED', 'CANCELLED', 'INVALIDATED'}:
                 continue
             actor = node['assigned_agent_id']
             actions = [e['action'] for e in body.get('execution', {}).get('events', []) if 'action' in e]
-            self._queue(actor, actor, node['id'], node['attempt_count'], outcome, actions, node['goal'],
-                        'final' if result['status'] == 'SUCCEEDED' else 'local_or_failed')
+            self._queue(actor, self.profiles.get(actor, {"role": actor})["role"], node['id'], node['attempt_count'], outcome, actions, node['goal'],
+                        'final' if result['status'] == 'SUCCEEDED' else 'local_or_failed',
+                        body.get('feedback') or (body.get('local_verification') or {}).get('feedback', ''))
             local = body.get('local_verification')
             if local:
-                self._queue('verifier', 'verifier', node['id'], node['attempt_count'],
+                self._queue(self.verifier, 'verifier', node['id'], node['attempt_count'],
                     'SUCCEEDED' if outcome == 'SUCCEEDED' and local.get('success') else 'FAILED',
-                    [e['action'] for e in local.get('verification_events', []) if 'action' in e], node['goal'], 'local')
-        self._queue('supervisor', 'supervisor', '__planning__', 1, result['status'], [], self.task.goal, 'final')
+                    [e['action'] for e in local.get('verification_events', []) if 'action' in e], node['goal'], 'local', local.get('feedback', ''))
+        self._queue(self.coordinator, 'supervisor', '__planning__', 1, result['status'], [], self.task.goal, 'final')
         self.checkpoint()  # Outbox persists before the provider call.
         for row in self.state['writes'].values():
             if row['memory_id'] is not None:
@@ -172,3 +195,7 @@ class GraphMemory:
             except Exception as exc:
                 self._error('record', row['actor_id'], experience['subtask_id'], exc)
             self.checkpoint()
+
+    @synchronized
+    def snapshot(self):
+        return {"memory": deepcopy(self.state)} if self.mode == "on" else {}

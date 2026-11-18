@@ -103,7 +103,7 @@ class GraphScheduler:
         self.parallel_eligible = parallel_eligible or (lambda node: False)
         self.skip_negotiation = skip_negotiation
 
-    def run(self, response, task_id, checkpoint_store=None, resume=False, metadata=None, run_clock=None, defer_finish=False):
+    def run(self, response, task_id, checkpoint_store=None, resume=False, metadata=None, run_clock=None, defer_finish=False, checkpoint_extra=None):
         nodes = parse_plan(response, task_id, self.registry, self.max_tasks)
         # Validate all bindings before executing any side effects.
         if any(n.assigned_agent_id not in self.handlers for n in nodes):
@@ -158,6 +158,7 @@ class GraphScheduler:
                 "results": results, "events": events, "children": children,
                 "history": history, "feedback": revision_feedback, "revisions": revisions,
                 "continuations": continuations, **clock.snapshot(),
+                **(checkpoint_extra() if checkpoint_extra else {}),
                 "negotiation": self.negotiator.snapshot() if self.negotiator else None})
         if self.negotiator is not None:
             self.negotiator.checkpoint = save

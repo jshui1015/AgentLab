@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-18",
+  "url": "http://127.0.0.1:7861",
+  "browser": "ego-browser",
+  "steps": [
+    {
+      "action": "Enter a new Chinese lesson and run the offline comparison through the browser",
+      "study_id": "d0309a495cfd432f9f108974d8850ee4",
+      "assertions": [
+        "Both groups SUCCEEDED",
+        "off retrievals/writes: 0/0",
+        "on retrieval hits/writes: 1/4",
+        "Read/inject/action/record events visible",
+        "No real API calls"
+      ]
+    },
+    {
+      "action": "Load saved real-model comparison through the browser",
+      "study_id": "40064b0ab5aa4ff7b013f250e0ea4ba4",
+      "assertions": [
+        "Both groups SUCCEEDED",
+        "Displayed actual historical request count: 16",
+        "off hits/writes: 0/0; on: 1/4",
+        "Seed provenance and event timeline visible",
+        "Replay makes no model requests"
+      ]
+    }
+  ],
+  "screenshot": "role3-memory-ui.png",
+  "screenshot_sha256": "fe16acde076b4499be47aa01ad376fa93c6235731572d1e51e7c463dcc8ee3f6",
+  "visual_review": "Screenshot inspected: comparison table and memory timeline readable; no credentials shown."
+}
