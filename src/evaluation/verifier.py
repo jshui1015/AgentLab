@@ -468,7 +468,15 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                         if outcome.status in {"WAITING_APPROVAL","UNKNOWN"}:
                             return pause(outcome,action,step)
                         result=outcome.result
-                        empty_suite = result.success and bool(_NO_TESTS.search(result.output + "\n" + result.error))
+                        test_log = result.output + "\n" + result.error
+                        # Imported suites may emit an empty discovery result before
+                        # the entry point runs its actual suite.
+                        counts = re.findall(r"(?im)^\s*Ran (\d+) tests?\b", test_log)
+                        empty_suite = result.success and bool(_NO_TESTS.search(test_log)) and not (
+                            counts and int(counts[-1]) > 0
+                            and re.search(r"(?m)^OK(?:\s|$)", test_log)
+                            and not re.search(r"(?m)^FAILED\b|^ERROR:|^FAIL:", test_log)
+                        )
                         if empty_suite:
                             result = replace(result, success=False,
                                              error="此脚本没有运行任何测试，不能作为验收证据。\n" + result.error)
