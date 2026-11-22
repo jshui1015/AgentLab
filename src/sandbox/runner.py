@@ -10,6 +10,7 @@ from uuid import uuid4
 from src.orchestration.models import ToolResult
 from src.tools.files import FileTools
 from src.orchestration.activity import activity
+from src.sandbox.docker_errors import DockerEnvironmentError, inspect_error
 
 
 BASE_IMAGE = "python:3.13-slim"
@@ -70,11 +71,27 @@ class DockerRunner:
 
     def execution_config(self):
         try:
-            inspected=subprocess.run(['docker','image','inspect','--format','{{.Id}}',self.image],capture_output=True,text=True,timeout=10)
+            inspected = subprocess.run(
+                ["docker","image","inspect","--format","{{.Id}}",self.image],
+                capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=10)
+        except FileNotFoundError as exc:
+            raise DockerEnvironmentError("docker_cli_missing","Docker CLI was not found.",
+                "Install Docker Desktop or restore docker to PATH, then restart the terminal.") from exc
+        except PermissionError as exc:
+            raise DockerEnvironmentError("docker_access_denied","Docker CLI access was denied.",
+                "Check local Docker execution permissions without disabling sandbox protections.",str(exc)) from exc
+        except subprocess.TimeoutExpired as exc:
+            raise DockerEnvironmentError("docker_inspect_timeout","Docker image inspection timed out.",
+                "Check that Docker Desktop has finished starting and docker info responds, then retry.") from exc
         except (OSError, subprocess.SubprocessError) as exc:
-            raise ValueError('无法检查受控 Docker 镜像：' + str(exc)) from exc
-        if inspected.returncode or not inspected.stdout.strip().startswith('sha256:'):
-            raise ValueError('无法解析受控镜像的不可变ID')
+            raise DockerEnvironmentError("docker_inspect_failed","Docker image inspection could not run.",
+                "Check Docker Desktop, docker info and local execution permissions.",str(exc)) from exc
+        if inspected.returncode:
+            raise inspect_error(self.image,inspected.stderr or inspected.stdout)
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}",inspected.stdout.strip()):
+            raise DockerEnvironmentError("docker_image_id_invalid","Docker returned an invalid immutable image ID.",
+                "Check docker image inspect and the active Docker context.",
+                inspected.stdout)
         return {'image':inspected.stdout.strip(),'timeout':self.timeout,'network':'none','cpus':1,
                 'memory':'256m','pids':64,'cap_drop':'ALL','no_new_privileges':True,
                 'root_readonly':True,'tmpfs':'/tmp:rw,nosuid,size=64m',

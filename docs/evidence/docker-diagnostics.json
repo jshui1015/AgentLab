@@ -1,0 +1,23 @@
+{
+  "diagnostic_tests": {
+    "run": 8,
+    "result": "OK"
+  },
+  "related_regression": {
+    "run": 82,
+    "skipped": 1,
+    "errors": 1,
+    "known_platform_error": "Windows symlink creation requires privileges (WinError 1314); reproduced previously on base commit."
+  },
+  "live_health": {
+    "engine": "linux",
+    "base_image_id": "sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f"
+  },
+  "booking_task_rerun": false,
+  "changes": [
+    "Classified Docker CLI/engine/permission/image/timeout/ID errors",
+    "Preserved bounded credential-redacted details and actionable advice",
+    "Did not build a dependency image when cached-image inspection fails due to engine or access errors",
+    "Exposed setup error reason and category in root task trace"
+  ]
+}

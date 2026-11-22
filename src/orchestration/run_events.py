@@ -39,6 +39,8 @@ class RunClock:
                              subtask_id=subtask_id if subtask_id is not None else node.id if node else None,
                              data=data or {}, seq=self.seq, created_at=created_at or utc_now())
             self.events.append(to_record(event))
+        from src.observability.recorder import record_event
+        record_event(to_record(event))
         key = ("subtask", event.subtask_id)
         label = f"{event.actor_id} · {event.subtask_id}"
         if event_type == "subtask.attempt.started":

@@ -1,0 +1,11 @@
+All records are fictional test data. Energy is measured in kWh.
+record_id|site|date|kwh
+E001|Library|2026-11-01|100
+E002|Library|2026-11-02|120
+E002|Library|2026-11-02|120
+E003|Sports Hall|2026-11-01|80
+E004|Sports Hall|2026-11-02|
+E005|Lab|2026-11-01|-20
+E006|Lab|2026-11-02|50
+E007|Library|2026-11-03|90
+E007|Library|2026-11-03|95

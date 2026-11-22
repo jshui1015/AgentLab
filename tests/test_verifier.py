@@ -187,6 +187,22 @@ class VerifierTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertFalse(result["verification_events"][1]["result"]["success"])
 
+    def test_empty_imported_suite_then_real_tests_can_pass(self):
+        result = self.run_case([
+            action("write_file", path="verification_tests/check.py", content="assert True"),
+            action("run_python", path="verification_tests/check.py"),
+            action("finish", passed=True, feedback="The independent suite passed."),
+        ], max_steps=2, output="Ran 0 tests in 0.000s\n\nNO TESTS RAN\nRan 10 tests in 0.349s\n\nOK")
+        self.assertTrue(result["success"])
+
+    def test_failed_suite_is_not_hidden_by_a_later_success(self):
+        result = self.run_case([
+            action("write_file", path="verification_tests/check.py", content="assert True"),
+            action("run_python", path="verification_tests/check.py"),
+            action("finish", passed=True, feedback="The last suite passed."),
+        ], max_steps=2, output="Ran 0 tests\nNO TESTS RAN\nFAIL: earlier\nFAILED (failures=1)\nRan 10 tests\nOK")
+        self.assertFalse(result["success"])
+
     def test_failed_test_cannot_be_overridden(self):
         result = self.run_case([
             action("write_file", path="verification_tests/check.py", content="assert False"),

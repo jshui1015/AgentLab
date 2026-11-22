@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Lock
 
 from src.sandbox.runner import BASE_IMAGE, DockerRunner
+from src.sandbox.docker_errors import DockerEnvironmentError
 
 
 def validate_dependencies(value):
@@ -41,8 +42,9 @@ def prepare_image(base, dependencies):
     runner = DockerRunner(tag)
     try:
         return runner.execution_config()["image"]
-    except ValueError:
-        pass
+    except DockerEnvironmentError as exc:
+        if exc.code != "docker_image_missing":
+            raise
     pip = ["python", "-m", "pip", "--isolated"]
     download = [*pip, "download", "--only-binary=:all:", "--dest", "/wheels",
                 "--constraint", "/agentlab-base-lock.txt", *specs]

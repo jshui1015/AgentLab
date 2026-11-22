@@ -1,0 +1,66 @@
+{
+  "original_run": "354e5ea55db840aeb67fb032ef712ff6",
+  "original_status": "FAILED",
+  "original_cause": "Local QA incorrectly required the downstream final report from the intermediate analysis node. Analysis totals were correct in all three attempts.",
+  "rerun": "03539b0540df4d60a9db1907d11aba87",
+  "provider": "deepseek",
+  "status": "SUCCEEDED",
+  "metrics": {
+    "run_id": "03539b0540df4d60a9db1907d11aba87",
+    "status": "SUCCEEDED",
+    "node_count": 3,
+    "node_status_counts": {
+      "SUCCEEDED": 3
+    },
+    "terminal_node_count": 3,
+    "succeeded_node_count": 3,
+    "completion_rate": 1.0,
+    "execution_count": 3,
+    "node_execution_counts": {
+      "analyze_records": 1,
+      "write_report": 1,
+      "verify_report": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 54.71018200000981,
+    "cumulative_elapsed_seconds": 54.79542899999069,
+    "total_elapsed_seconds": 54.795429,
+    "active_elapsed_seconds": 54.79542899999069,
+    "human_wait_elapsed_seconds": 0
+  },
+  "nodes": [
+    {
+      "id": "analyze_records",
+      "assigned_agent_id": "data_specialist",
+      "status": "SUCCEEDED",
+      "attempt_count": 1
+    },
+    {
+      "id": "write_report",
+      "assigned_agent_id": "report_author",
+      "status": "SUCCEEDED",
+      "attempt_count": 1
+    },
+    {
+      "id": "verify_report",
+      "assigned_agent_id": "quality_auditor",
+      "status": "SUCCEEDED",
+      "attempt_count": 1
+    }
+  ],
+  "local_analysis_review": {
+    "success": true,
+    "revision_required": false,
+    "feedback": "evidence_notes.md is in English and traceable to energy_records.txt. Verified: 9 data rows, 7 distinct IDs. Exact duplicate group listed once: `E002|Library|2026-11-02|120` ×2. Missing: E004 (empty kwh). Negative: E005 (-20). Conflict: E007 with 90 vs 95. Exclusions E004/E005/E007 each with reason. Included records E001 100, E002 120 (duplicate counted once), E003 80, E006 50. Site totals: Library 220 (E001,E002), Sports Hall 80 (E003), Lab 50 (E006); overall 350 = 100+120+80+50. Record IDs used are shown and resolution needs are stated. All five node acceptance criteria are met. Note: this is the intermediate evidence file; the final audit_report.md is a downstream deliverable and is not assessed here.",
+    "verification_events": []
+  },
+  "final_qa": "Independently recomputed from energy_records.txt: 9 data rows, 7 distinct IDs (E001–E007). Exact duplicate group: `E002|Library|2026-11-02|120` appears 2 times — report lists it once with occurrences=2 and counts it once in totals. Missing: E004 (empty kWh) — listed. Negative: E005 (-20) — listed. Conflict: E007 same ID/site/date with 90 vs 95 — listed. Exclusions E004/E005/E007 each individually listed with reasons. Included records E001=100, E002=120, E003=80, E006=50; by site Library=220 (E001,E002), Sports Hall=80 (E003), Lab=50 (E006); overall=350 with record IDs E001,E002,E003,E006 — all match recomputation. No invented records/values; source table reproduces the file exactly. Report is English, headed, tabular, and Section 8 lists specific information needed (E004 reading, E005 correction, E007 correct value, E002 duplicate confirmation). All acceptance criteria met; no defects found.",
+  "same_original_request": true,
+  "same_input_sha256": {
+    "energy_records.txt": true
+  },
+  "limitations": [
+    "Replayed the saved parsed task with the same configured roles and inputs; not a new browser chat interaction.",
+    "One real successful rerun does not imply all future tasks will succeed."
+  ]
+}

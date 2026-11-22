@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from src.observability.recorder import tool_execution
+
 import hashlib
 import json
 import re
@@ -153,6 +155,7 @@ class ToolExecutor:
             # path determines approval again for the replacement snapshot.
             return self._execute_action(context, action, **options)
 
+    @tool_execution
     def _execute_action(
         self,
         context: ExecutionContext,

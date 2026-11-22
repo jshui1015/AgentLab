@@ -1,0 +1,5 @@
+All corrections are fictional test data, authorized for the follow-up task.
+E004: confirmed energy value is 70 kWh.
+E005: meter sign was recorded incorrectly; the correct value is 20 kWh.
+E007: 95 kWh is the confirmed final reading. The 90 kWh row is superseded.
+Keep all source rows unchanged. Document these corrections separately in the updated report.

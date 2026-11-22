@@ -1,3 +1,4 @@
+from src.observability.recorder import protocol_action, record_protocol_failure
 import json
 import re
 from dataclasses import asdict
@@ -61,6 +62,7 @@ class JsonAgent:
             )
         self.history[0] = {"role": "system", "content": "\n".join(lines)}
 
+    @protocol_action
     def next_action(self, task: Task, last_result: ToolResult | None) -> Action:
         if self._task_id is not None and self._task_id != task.id:
             raise ValueError("一个 JsonAgent 实例只能用于一个任务，防止上下文混用")
@@ -113,6 +115,7 @@ class JsonAgent:
                     raise ActionParseError(f"本节点未获授权的动作：{action.name}")
                 return action
             except ActionParseError as exc:
+                record_protocol_failure(response, exc, len(format_failures))
                 format_failures.append(str(exc))
                 if len(format_failures) > self.max_format_retries:
                     details = "；".join(dict.fromkeys(format_failures))

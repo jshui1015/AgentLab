@@ -15,6 +15,8 @@ def build_parser():
     add_chat_commands(subparsers)
     add_human_request_commands(subparsers)
     add_messaging_commands(subparsers)
+    from src.cli.traces import add_trace_commands
+    add_trace_commands(subparsers)
     return parser
 
 
