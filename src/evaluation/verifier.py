@@ -91,8 +91,40 @@ def _check_test_source(content):
             )
 
 
+def _verification_scope_contract(task, scope):
+    if scope not in {"local", "final"}:
+        raise ValueError("verification_scope must be local or final")
+    identity = json.dumps({"scope":scope, "assigned_outputs":task.output_files,
+                           "declared_inputs":task.input_files, "assigned_goal":task.goal},ensure_ascii=False)
+    if scope == "local":
+        rule = (
+            "RUNTIME VERIFICATION SCOPE: LOCAL SUBTASK, not whole-task completion. "
+            "The original request and human answers remain authoritative facts and constraints, "
+            "but evaluate their application to this node's assigned goal, inputs and outputs only. "
+            "A correct intermediate analysis or source log may pass before the downstream report exists. "
+            "Do not fail or demand rework because a final report, README, UI or other deliverable assigned "
+            "to another node is absent or because an intermediate file is not framed as the final report. "
+            "Still independently verify the current artifacts' arithmetic, evidence, interfaces and "
+            "acceptance criteria. Reject incorrect content or concrete relevant upstream defects. "
+            "Passing this stage does not approve the overall task or waive any final requirement. "
+            "This specific runtime scope takes precedence over general instructions to review all deliverables."
+        )
+    else:
+        rule = (
+            "RUNTIME VERIFICATION SCOPE: FINAL DELIVERY. Check the complete original user request, "
+            "human answers and all required user-facing artifacts. Missing requested reports or other "
+            "final outputs must fail. Intermediate notes or local passes cannot substitute for the final "
+            "deliverables. Do not reduce this final review to only one producer's criteria."
+        )
+    return "\n" + rule + "\n" + identity
+
+
+from src.observability.recorder import verification_execution
+
+@verification_execution
 def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *, executor=None, context=None,
-                      continuation=None, verification_workspace=None, upstream_revision_files=()):
+                      continuation=None, verification_workspace=None, upstream_revision_files=(), verification_scope="final"):
+    scope_contract = _verification_scope_contract(task, verification_scope)
     if evidence is None:
         evidence = {
             "original_user_request": task.original_user_request or task.goal,
@@ -307,6 +339,11 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
         latest_test=continuation["latest_test"];format_errors=continuation["format_errors"]
         start_step=continuation["step"]
         latest_binding=continuation.get("latest_binding");latest_entry=continuation.get("latest_entry")
+    if continuation and continuation.get("verification_scope",verification_scope) != verification_scope:
+        raise ValueError("Verifier scope changed during resume")
+    # Reapply the runtime rule after restoring old histories, including legacy continuations.
+    if scope_contract not in history[0]["content"]:
+        history[0]["content"] += scope_contract
     with nullcontext(str(sandbox)) as folder:
         sandbox = Path(folder)
         sandbox.mkdir(parents=True,exist_ok=True)
@@ -334,6 +371,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
             return {"success":False,"status":outcome.status,"request_id":outcome.request_id,
                 "error":outcome.result.error,"verification_events":events,
                 "continuation":{"workspace":str(sandbox.resolve()),"context":identity,"history":history,
+                  "verification_scope":verification_scope,
                   "events":events,"latest_test":latest_test,"format_errors":format_errors,"step":step,
                   "latest_binding":latest_binding,"latest_entry":latest_entry,
                   "pending":{"action":serialize(action),"request_id":outcome.request_id}}}

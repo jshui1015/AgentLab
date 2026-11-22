@@ -11,7 +11,7 @@ from queue import Empty, Queue
 from time import monotonic
 from uuid import uuid4
 
-from src.application import group_tasks, human_requests, messaging, runs, scenarios
+from src.application import group_tasks, human_requests, messaging, runs, scenarios, local_files
 from src.application.assistant import create_assistant, resume_assistant
 from src.application.chat import delete_chat, list_recent_sessions
 from src.application.workspace import pending_code, read_preview, workspace_view
@@ -680,6 +680,22 @@ def build_app():
                 gr.Code(value=content, language=language),
                 gr.Markdown(value=workspace_message, visible=bool(workspace_message)))
 
+    def local_file_buttons(run_id, selected):
+        available, can_reveal = local_files.availability(run_id, selected)
+        return gr.Row(visible=available), gr.Button(interactive=can_reveal)
+
+    def open_output_folder(run_id, request: gr.Request):
+        try:
+            return local_files.reveal_delivery(run_id, client_host=getattr(request.client, "host", None), folder=True)
+        except (OSError, ValueError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    def reveal_selected_file(run_id, selected, request: gr.Request):
+        try:
+            return local_files.reveal_delivery(run_id, selected, client_host=getattr(request.client, "host", None))
+        except (OSError, ValueError) as exc:
+            raise gr.Error(str(exc)) from exc
+
     def open_artifact(run_id, payload):
         from urllib.parse import unquote
 
@@ -944,6 +960,10 @@ def build_app():
                 with gr.Accordion("Workspace", open=True, visible=False, elem_id="task-workspace") as workspace_panel:
                     workspace_note = gr.Markdown()
                     artifact = gr.Dropdown(label="File", interactive=True, visible=False)
+                    with gr.Row(visible=False) as local_file_actions:
+                        open_folder_button = gr.Button("Open output folder", size="sm")
+                        reveal_file_button = gr.Button("Show file in folder", size="sm", interactive=False)
+                    local_file_notice = gr.Markdown(value="")
                     html_preview = gr.HTML(visible=False, container=False)
                     with gr.Accordion("File content", visible=False, open=True) as source_panel:
                         preview = gr.Code(label="File preview", lines=16, max_lines=24, interactive=False,
@@ -958,6 +978,15 @@ def build_app():
                        chat_task_toolbar, conversation_heading, *request_outputs]
         file_inputs = [run_id, artifact]
         file_outputs = [workspace_panel, artifact, html_preview, source_panel, preview, workspace_note]
+        run_id.change(local_file_buttons, file_inputs, [local_file_actions, reveal_file_button],
+                      queue=False, api_visibility="private")
+        artifact.change(local_file_buttons, file_inputs, [local_file_actions, reveal_file_button],
+                        queue=False, api_visibility="private")
+        run_id.change(lambda: "", outputs=local_file_notice, queue=False, api_visibility="private")
+        open_folder_button.click(open_output_folder, run_id, local_file_notice,
+                                 queue=False, api_visibility="private")
+        reveal_file_button.click(reveal_selected_file, file_inputs, local_file_notice,
+                                 queue=False, api_visibility="private")
         workspace_link.input(handle_errors(open_artifact), [run_id, workspace_link], file_outputs,
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
@@ -1040,6 +1069,8 @@ def build_app():
                          [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden",
                          api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
+        from src.ui.trace_panel import add_trace_panel
+        add_trace_panel(gr, run_id)
         from src.ui.memory_panel import add_memory_panel
         add_memory_panel(gr, run_id, history, handle_errors(refresh), run_outputs)
     return demo

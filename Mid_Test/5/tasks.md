@@ -1,0 +1,5 @@
+Task 1 — Event Communication Package
+Our student society is organising the workshop described in the attached event_notes.txt. Prepare an announcement for students and staff, a short email invitation, and three social posts suitable for different stages of registration. Help readers understand who can attend, what they can bring, and what they should do next. Use only the supplied notes. Clearly identify any missing information needed before publication, and do not invent a registration link or contact details. You can discuss editorial choices with me.
+
+Task 2 — Update the Publication Package
+The workshop has moved to Room 310. Capacity is now 20 participants, and registration closes on 6 December instead of 8 December. The other arrangements remain in place. Update all publication materials so that the information is consistent. Also prepare a short correction message for people who saw the earlier announcement and a publication checklist for the organisers. Use the previous delivery and these updates only. No web research is required.

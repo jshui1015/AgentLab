@@ -1,3 +1,4 @@
+from src.observability.recorder import model_request
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -58,6 +59,7 @@ class DeepSeekClient:
         with activity_step("Retrying DeepSeek with a larger output budget", category="model"):
             return self._complete(messages, json_mode=True, max_tokens=16384)
 
+    @model_request('deepseek')
     def _read_response(self, request, timeout):
         with self._opener.open(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))

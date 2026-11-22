@@ -1,0 +1,14 @@
+{
+  "tests_run": 41,
+  "result": "OK",
+  "layout_components": 115,
+  "existing_real_trace": "73d84d533ccf485dbab3b970502713cf",
+  "new_model_calls": 0,
+  "browser_acceptance": "Not performed in this presentation-only refinement",
+  "changes": [
+    "planning scope normalization",
+    "evidence-based HTTP retry recovery",
+    "concise error summaries with recorded-output disclosure",
+    "non-underlined SVG node cards with hover and focus"
+  ]
+}

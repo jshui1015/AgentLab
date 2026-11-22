@@ -1,4 +1,5 @@
 """Bounded model negotiation over runtime-bound actor identities."""
+from src.observability.recorder import negotiation_execution
 import json
 
 from src.orchestration.models import Message, to_record
@@ -71,6 +72,7 @@ class Negotiator:
         self._send(self.coordinator, node.assigned_agent_id,
                    "旧结果已失效，必须重新执行。返工意见：" + feedback, node, "text")
 
+    @negotiation_execution
     def __call__(self, node, dependencies):
         session = self.sessions.setdefault(node.id, {"round": 0, "started": False})
         if "decision" in session:

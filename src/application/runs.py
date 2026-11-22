@@ -151,6 +151,9 @@ def _coder_step_limit(output_count, web_limits=None, input_count=0):
     return max(16, 8 + 4 * output_count + 2 * input_count)
 
 
+from src.observability.recorder import graph_run, node_execution
+
+@graph_run
 def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=None, origin=None, scenario_roles=None,
              allow_report_correction=False, memory_path=None, _agent_factory=None):
     make_agent = _agent_factory or create_agent
@@ -585,6 +588,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             final_review_nodes.add(final_review_only)
         nodes_by_id = {node.id: node for node in nodes}
         files = FileTools(task.workspace)
+        @node_execution
         def handler(node, dependencies):
             evidence = {"original_goal": task.goal, "subtask": node.goal,
                 "original_user_request": task.original_user_request,
@@ -738,7 +742,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 review=verify_with_agent(replace(reviewed_task,workspace=directory),review_client,review_evidence,
                     executor=verifier_executor,context=verification_context,
                     verification_workspace=directory,continuation=prior.get("verifier") if prior else None,
-                    upstream_revision_files=upstream_revision_files)
+                    upstream_revision_files=upstream_revision_files,
+                    verification_scope="local" if stage == "local_verifier" else "final")
                 memory.observed(verifier, node.id, node.attempt_count, stage,
                     [event["action"] for event in review.get("verification_events", []) if "action" in event])
                 if review.get("status") in {"WAITING_APPROVAL","UNKNOWN"}:
@@ -982,6 +987,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     except (ValueError, TypeError, OSError) as exc:
         result["status"] = "FAILED"
         result["error"] = str(exc)
+        if getattr(exc, "code", None):
+            result["error_kind"] = exc.code
     result["elapsed"] = time.monotonic() - started
     if saved and (saved.get("timing") or {}).get("finished_at"):
         result["elapsed"] = saved.get("process_elapsed_seconds", result["elapsed"])

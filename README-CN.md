@@ -160,3 +160,7 @@ python -m unittest discover -s tests -v
 本地运行记录和产物保存在 `runs/<run-id>/`。分享评测证据时可以引用运行 ID、任务图、测试结果和指标。
 
 更多说明见 [英文 README](README.md)、[网页使用指南](docs/gradio-ui.md)、[任务图](docs/graph.md)、[审批与恢复](docs/graph-hitl.md) 和 [结构化规划验收记录](docs/evidence/structured-planning-real.json)。
+
+## 执行可观测性
+
+Graph 默认记录模型请求、API Token、Agent 轮次、工具、审批和失败。网页展开 **Execution details**，或运行 `python -m src.cli.app trace --run-id <ID>`。可选导出至 Langfuse，不参与任务调度和恢复决策。详见[监控使用说明](docs/observability.md)。

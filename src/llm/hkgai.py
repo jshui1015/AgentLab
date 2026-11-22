@@ -1,4 +1,5 @@
 """HKGAI teacher gateway: Bearer-authenticated Chat Completions adapter."""
+from src.observability.recorder import model_request
 import json
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -44,6 +45,11 @@ class HKGAIClient:
         with activity_step(f"Retrying HKGAI · Output budget {budget} tokens", category="model"):
             return self._complete(messages, json_mode=True, max_tokens=budget)
 
+    @model_request('hkgai')
+    def _read_response(self, request):
+        with self._opener.open(request, timeout=self.timeout) as response:
+            return json.loads(response.read().decode('utf-8'))
+
     def _complete(self, messages, json_mode=False, *, max_tokens=None):
         # Keep the legacy payload by default; structured callers explicitly opt into JSON mode.
         payload = {"model": self.model, "messages": messages, "stream": False,
@@ -55,8 +61,7 @@ class HKGAIClient:
                           headers={"Authorization": "Bearer " + self._api_key,
                                    "Content-Type": "application/json"}, method="POST")
         try:
-            with self._opener.open(request, timeout=self.timeout) as response:
-                data = json.loads(response.read().decode("utf-8"))
+            data = self._read_response(request)
         except HTTPError as exc:
             code = exc.code
             exc.close()

@@ -1,0 +1,51 @@
+{
+  "snapshot_date": "2026-11-22",
+  "branch": "agent-observability",
+  "base_commit": "2412da2",
+  "scope": [
+    "Local execution tracing with optional Langfuse OTLP export",
+    "Visual run summary, failure cards, DAG and grouped calls",
+    "Verified local-delivery Explorer actions",
+    "Explicit local/final verifier scope",
+    "Docker inspection diagnostics and actionable setup errors",
+    "Role configuration examples, tests and bilingual documentation"
+  ],
+  "validation": {
+    "feature_workspace_checks": {
+      "tests": 66,
+      "result": "OK"
+    },
+    "verification_scope_checks": {
+      "tests": 66,
+      "skipped": 1,
+      "result": "OK"
+    },
+    "docker_diagnostic_checks": {
+      "tests": 8,
+      "result": "OK"
+    },
+    "related_docker_regression": {
+      "tests": 82,
+      "skipped": 1,
+      "errors": 1,
+      "known_error": "Windows symlink privilege (WinError 1314)"
+    },
+    "real_deepseek_runs": [
+      "73d84d533ccf485dbab3b970502713cf",
+      "03539b0540df4d60a9db1907d11aba87"
+    ],
+    "live_docker_health": "Linux engine and python:3.13-slim image inspected successfully"
+  },
+  "known_limits": [
+    "Langfuse Cloud has not been configured or accepted; actual loopback OTLP protocol test passed.",
+    "Gradio layout construction and presentation tests passed; full browser interaction acceptance is incomplete.",
+    "Existing failed task runs are preserved and are not automatically rerun.",
+    "Audit Task 2 record contains an arithmetic inconsistency (20+50 shown as 90, overall 555 versus sample expected 535); requires separate verification."
+  ],
+  "excluded": [
+    ".env and credentials",
+    "runs/ and local runtime databases",
+    "Optional packages installed under runs/"
+  ],
+  "remote_push": false
+}

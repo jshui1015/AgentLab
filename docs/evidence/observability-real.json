@@ -1,0 +1,106 @@
+{
+  "run_id": "73d84d533ccf485dbab3b970502713cf",
+  "provider": "deepseek",
+  "status": "SUCCEEDED",
+  "trace_id": "b0564b66c01701f5d2077a5e64d72c8d",
+  "model_calls": 10,
+  "input_tokens": {
+    "known": 36602,
+    "unknown_calls": 0
+  },
+  "output_tokens": {
+    "known": 2727,
+    "unknown_calls": 0
+  },
+  "metrics": {
+    "run_id": "73d84d533ccf485dbab3b970502713cf",
+    "status": "SUCCEEDED",
+    "node_count": 2,
+    "node_status_counts": {
+      "SUCCEEDED": 2
+    },
+    "terminal_node_count": 2,
+    "succeeded_node_count": 2,
+    "completion_rate": 1.0,
+    "execution_count": 2,
+    "node_execution_counts": {
+      "implement": 1,
+      "verify": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 35.308506799978204,
+    "cumulative_elapsed_seconds": 35.30851760000223,
+    "total_elapsed_seconds": 35.30852,
+    "active_elapsed_seconds": 35.30851760000223,
+    "human_wait_elapsed_seconds": 0
+  },
+  "operation_counts": {
+    "generation": 10,
+    "tool": 6,
+    "agent": 2,
+    "verification": 1,
+    "segment": 1
+  },
+  "operation_counts_after_terminal_resume": {
+    "generation": 10,
+    "tool": 6,
+    "agent": 2,
+    "verification": 1,
+    "segment": 1
+  },
+  "models": [
+    "deepseek-flash"
+  ],
+  "node_dependencies": {
+    "implement": [],
+    "verify": [
+      "implement"
+    ]
+  },
+  "content_mode": "metadata",
+  "trace_contains_input_output_bodies": false,
+  "tests": {
+    "new_monitoring_tests": 20,
+    "new_monitoring_result": "OK including actual loopback OTLP/protobuf receiver",
+    "related_regression": {
+      "run": 86,
+      "skipped": 1,
+      "result": "OK; optional OTLP test skipped in that invocation without its path"
+    },
+    "full_regression": {
+      "run": 518,
+      "skipped": 9,
+      "failures": 3,
+      "errors": 3,
+      "seconds": 182.054
+    },
+    "baseline_reproduction": {
+      "base_commit": "2412da2",
+      "tests_run": 6,
+      "failures": 3,
+      "errors": 3,
+      "causes": [
+        "Windows hidden Git marker overwrite permission",
+        "CRLF benchmark fixture and manifest byte differences",
+        "Windows symlink privilege",
+        "Windows executable-mode behavior"
+      ]
+    }
+  },
+  "ui_validation": "Gradio app built: 112 components, 56 event dependencies; no manual browser acceptance claimed",
+  "limitations": [
+    "Langfuse cloud not configured or verified; OTLP validated against an actual local receiver.",
+    "External trace-export smoke command blocked by automatic approval review; no external export performed.",
+    "Only Graph execution is traced; earlier chat intent parsing is outside this trace.",
+    "Token values are API usage, not estimated currency cost.",
+    "No performance improvement or exactly-once cross-system guarantee is claimed."
+  ],
+  "sha256": {
+    "src/observability/recorder.py": "4af3cab6a2965a16b8190dbdd5d00fa8d69668cea7697f34a09e139dcdefb20f",
+    "src/observability/store.py": "43f5d3b0a227b6d6bb6bf7e185010d55802df066e4df677f522f97c482051ade",
+    "src/observability/langfuse_sink.py": "284c0c32f57392825fd1cadbb3cbce13a2265fc549523c8b46c24179f0fcf0a6",
+    "src/observability/redaction.py": "8e56c38a66b09a9003076ba912972fc42d2259aa6bb1c59e58f7405f31f031dd",
+    "src/application/traces.py": "629c8076eea468c7b495a82bd9a54f2dd7fbf8b1d6b8603f78612ffa86067228",
+    "src/ui/trace_panel.py": "80b08243bbda22acb6f7c8dffbe8aba481bc92717e5a144b2a1ced3ea33bb424"
+  }
+}
