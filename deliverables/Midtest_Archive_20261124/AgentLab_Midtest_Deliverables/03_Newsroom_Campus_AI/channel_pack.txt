@@ -1,0 +1,74 @@
+CHANNEL PACK — HKUST "ASD Super Agent" AI Platform
+Story: HKUST announces Asia's first integrated AI platform for autism support (announced 11 November 2026)
+Audience: HKUST students and faculty
+All versions below cover the same story and the same verified facts. Each is ready to publish as-is.
+
+=====================================================================
+VERSION 1 — CAMPUS NEWSLETTER / EMAIL BULLETIN (long-form, ~450 words)
+Channel: HKUST internal newsletter or faculty-student email digest
+Tone: Informative, institutional, campus-focused
+=====================================================================
+
+Subject: HKUST researchers unveil AI platform for autism support
+
+HKUST has announced the development of the "ASD Super Agent," which the university describes as Asia's first integrated AI platform for autism support. The announcement was published on HKUST's official newsroom on 11 November 2026.
+
+The platform combines three functions in one place: early screening, personalized intervention, and continuous family follow-up. According to HKUST, parents can record short videos of a child's daily activities on a smartphone, complete standardized questionnaires, and provide basic developmental information. The system then generates a risk assessment and an analytical report families can use when seeking professional evaluation.
+
+The research team is led by Prof. Kani CHEN, Professor of the Department of Mathematics and Department of Industrial Engineering and Decision Analytics. The announcement also names two postgraduate students on the team: CHEN Xingze (Individualized Interdisciplinary Program) and WANG Xianfei (Department of Computer Science and Engineering).
+
+HKUST says the team visited special education institutions, child development centers, and psychiatric hospitals across Hong Kong, the Greater Bay Area, and Beijing, and engaged with nearly 500 parents of children with autism during development. In preliminary testing, HKUST reports the system achieved an area under the curve (AUC) score of 0.92.
+
+Why it matters on campus: for students in AI, data science, mathematics, and engineering, this is a concrete case of machine learning applied to a sensitive, real-world problem where data is scarce and privacy is paramount. For faculty, it illustrates the interdisciplinary collaboration HKUST highlights, combining artificial intelligence, data science, and health. HKUST notes that autism spectrum disorder affects approximately one in every 100 children worldwide, and that many families face lengthy waits for assessment and intervention.
+
+Prof. Chen said: "Many families struggle to access timely assessment and sustained support for children with autism. Delays in diagnosis can mean missed opportunities during the most effective period for intervention. By leveraging HKUST's strengths in artificial intelligence, data science and interdisciplinary research, we hope ASD Super Agent can bridge this gap, empowering parents and caregivers with practical, evidence-based support and helping more children receive timely intervention."
+
+What is not yet confirmed: HKUST says the platform "remains under testing and development," with further clinical studies and real-world validation planned before deployment. It is not described as clinically deployed, approved, or publicly available. The "Asia's first" characterization is HKUST's own; no independent corroboration was reviewed. The 0.92 AUC figure comes from preliminary testing, and sample size and study design are not disclosed. No physical launch venue is stated in the source.
+
+Read the full report and evidence notes in news_report.md and sources.md.
+
+=====================================================================
+VERSION 2 — SOCIAL MEDIA POST (short-form, ~120 words)
+Channel: HKUST official social media accounts (X / LinkedIn / Instagram caption)
+Tone: Punchy, shareable, link-driven
+=====================================================================
+
+HKUST researchers have developed the "ASD Super Agent" — described by the university as Asia's first integrated AI platform for autism support. Announced 11 Nov 2026.
+
+What it does:
+- Early screening from short home videos and questionnaires
+- Personalized intervention suggestions
+- Continuous family follow-up
+
+Led by Prof. Kani CHEN, with postgraduate students CHEN Xingze and WANG Xianfei. HKUST reports a preliminary AUC of 0.92 and engagement with nearly 500 parents during development.
+
+Status: still under testing and development — not yet clinically deployed or publicly available. "Asia's first" is HKUST's own description.
+
+Why it matters: AI research with real public-health impact, built across disciplines. Full story: news_report.md
+
+#HKUST #AI #AutismSupport #Research
+
+=====================================================================
+VERSION 3 — CAMPUS RADIO / PODCAST SCRIPT (spoken, ~90 seconds)
+Channel: Campus radio bulletin or podcast segment
+Tone: Conversational, spoken-word, clear
+=====================================================================
+
+[READER]
+Here's a story from HKUST's own newsroom, dated the eleventh of November, 2026.
+
+University researchers have developed what HKUST calls Asia's first integrated AI platform for autism support — the "ASD Super Agent." It brings together three things: early screening, personalized intervention, and continuous family follow-up.
+
+Here's how it works. Parents record short videos of a child's daily activities on a smartphone, answer standardized questionnaires, and share basic developmental information. The system then produces a risk assessment and an analytical report they can take to a professional.
+
+The team is led by Professor Kani Chen of the Department of Mathematics and the Department of Industrial Engineering and Decision Analytics. Two postgraduate students, Chen Xingze and Wang Xianfei, are also named on the team.
+
+HKUST says the team worked with nearly 500 parents of children with autism during development, and reports a preliminary AUC score of 0.92.
+
+A note of caution: the university says the platform remains under testing and development, with more clinical studies planned before deployment. It is not yet clinically deployed or publicly available, and the "Asia's first" description is HKUST's own.
+
+For students and faculty, it's a concrete example of AI research aimed at a real public-health need. That's your campus update.
+
+=====================================================================
+EDITORIAL NOTE
+All three versions are derived from the same verified story in news_report.md and share the same facts, quotations, and limitations. Version 1 is long-form for internal channels; Version 2 is short-form for social platforms; Version 3 is a spoken script for audio. No version adds claims beyond those documented in sources.md.

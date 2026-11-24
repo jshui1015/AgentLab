@@ -1,0 +1,186 @@
+{
+  "scope": "Six selected successful DeepSeek reference runs, not all attempts and not a fresh rerun on the current checkout. Data derived from local graph.json and published output files.",
+  "file_count": 20,
+  "files": [
+    {
+      "archive_path": "01_Software_Booking/app.py",
+      "scenario": "software",
+      "task_number": 1,
+      "run_id": "27027b43197042a4992c800ca979f553",
+      "published_path": "app.py",
+      "bytes": 8947,
+      "sha256": "6fd934c1b600d6de8d7259db4dc3f1fb756366bdde5a615c6227165a508d153f"
+    },
+    {
+      "archive_path": "01_Software_Booking/templates/index.html",
+      "scenario": "software",
+      "task_number": 1,
+      "run_id": "27027b43197042a4992c800ca979f553",
+      "published_path": "templates/index.html",
+      "bytes": 11613,
+      "sha256": "ef170d180540850a2386cf566b9bce5243db3c1d7f93bc3f1cd2b474036743b1"
+    },
+    {
+      "archive_path": "01_Software_Booking/requirements.txt",
+      "scenario": "software",
+      "task_number": 1,
+      "run_id": "27027b43197042a4992c800ca979f553",
+      "published_path": "requirements.txt",
+      "bytes": 11,
+      "sha256": "d2eaa345eec408e0cc882f7f0973af5d04cf3b6da531e3e50d6579e82e0d2c6a"
+    },
+    {
+      "archive_path": "01_Software_Booking/README.md",
+      "scenario": "software",
+      "task_number": 1,
+      "run_id": "27027b43197042a4992c800ca979f553",
+      "published_path": "README.md",
+      "bytes": 4112,
+      "sha256": "c8408d0fcf1d42c3735f5b018f8e5215e74d5a0f3f3d0a0bb6483f08248c4b73"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/app.py",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "app.py",
+      "bytes": 16684,
+      "sha256": "9cabb7888ece5b655580aa7320e1af0712a5cc5fa4a3e157d719d2b127686727"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/templates/index.html",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "templates/index.html",
+      "bytes": 11698,
+      "sha256": "29b68b954ebbb15b1956b4d42560a7a419abed6f9ff31c7f25ad9a4505c9ed8d"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/templates/dashboard.html",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "templates/dashboard.html",
+      "bytes": 5239,
+      "sha256": "96fd775536cdac52577dbe7d9bb14a50a34258291d0bf275315fea0667dceb95"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/static/dashboard.css",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "static/dashboard.css",
+      "bytes": 2709,
+      "sha256": "c7faca52a14f5defcdfa419aff08c16abc2a31b4ab1ba0fe0adfdbb347ea4a67"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/static/dashboard.js",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "static/dashboard.js",
+      "bytes": 2607,
+      "sha256": "4ba1c6ca00fedc29eac30d53e5f57a071825ce79573c4e587d28d8e6e5e2af57"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/requirements.txt",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "requirements.txt",
+      "bytes": 11,
+      "sha256": "d2eaa345eec408e0cc882f7f0973af5d04cf3b6da531e3e50d6579e82e0d2c6a"
+    },
+    {
+      "archive_path": "02_Software_Dashboard/README.md",
+      "scenario": "software",
+      "task_number": 2,
+      "run_id": "f4a23f177b7f40de8a69d37f0129571a",
+      "published_path": "README.md",
+      "bytes": 6248,
+      "sha256": "2820b0fd90e40fe88b4ea91e39fac48fb2b66297d64ddcb62d858a63927511d8"
+    },
+    {
+      "archive_path": "03_Newsroom_Campus_AI/news_report.md",
+      "scenario": "newsroom",
+      "task_number": 1,
+      "run_id": "959589bb41c54a34a250dfbd90da0f66",
+      "published_path": "news_report.md",
+      "bytes": 6096,
+      "sha256": "2bc662b1bfab506bdf1cb40443402e58d49e57e00572d0dd5e65d13063f5e1d5"
+    },
+    {
+      "archive_path": "03_Newsroom_Campus_AI/channel_pack.txt",
+      "scenario": "newsroom",
+      "task_number": 1,
+      "run_id": "959589bb41c54a34a250dfbd90da0f66",
+      "published_path": "channel_pack.txt",
+      "bytes": 6859,
+      "sha256": "ae66860e374a050c90a4029bbe20cb2a1787f46e458e404aeedc6b9950cfd246"
+    },
+    {
+      "archive_path": "03_Newsroom_Campus_AI/sources.md",
+      "scenario": "newsroom",
+      "task_number": 1,
+      "run_id": "959589bb41c54a34a250dfbd90da0f66",
+      "published_path": "sources.md",
+      "bytes": 7931,
+      "sha256": "bdaa4c53f7a008966eb81dc7d0100c3566778a5f3cf608c8dc998d3556635f6d"
+    },
+    {
+      "archive_path": "04_Newsroom_Fact_Check/ai_detector_fact_check.md",
+      "scenario": "newsroom",
+      "task_number": 2,
+      "run_id": "7d81fc0e56ad49edb24f3d132bf2143c",
+      "published_path": "ai_detector_fact_check.md",
+      "bytes": 11316,
+      "sha256": "ea03fb37039b4c38b58648d1e214480561e26607d05a6b489604f9379b05de80"
+    },
+    {
+      "archive_path": "04_Newsroom_Fact_Check/sources.md",
+      "scenario": "newsroom",
+      "task_number": 2,
+      "run_id": "7d81fc0e56ad49edb24f3d132bf2143c",
+      "published_path": "sources.md",
+      "bytes": 8124,
+      "sha256": "bd86e6ccc3bf789a0b8b2691d43485ccfffddc0cc889fbe546f7c281b884b300"
+    },
+    {
+      "archive_path": "05_Fund_Investment_Proposal/proposal.md",
+      "scenario": "fund",
+      "task_number": 1,
+      "run_id": "50576913d3d34594a1037c2698aa54cb",
+      "published_path": "proposal.md",
+      "bytes": 8451,
+      "sha256": "f1610b41b008cfe218a64db98372f0f465bad549577522ce4ce56f9fb3d7b3c3"
+    },
+    {
+      "archive_path": "06_Fund_Semiconductor_Deck/semiconductor_deck.html",
+      "scenario": "fund",
+      "task_number": 2,
+      "run_id": "3324f9b15682423289754c0c75b658c7",
+      "published_path": "semiconductor_deck.html",
+      "bytes": 33236,
+      "sha256": "9d58f262e52cb0e6c24eca252dd95a1550b1d92d05e516cf00fd7cd1542dfb27"
+    },
+    {
+      "archive_path": "06_Fund_Semiconductor_Deck/sources.md",
+      "scenario": "fund",
+      "task_number": 2,
+      "run_id": "3324f9b15682423289754c0c75b658c7",
+      "published_path": "sources.md",
+      "bytes": 10582,
+      "sha256": "659de2a785c8a2f2dc6a88864ef0a0f878165b49e10e4873b6e4cd659a2c85e7"
+    },
+    {
+      "archive_path": "06_Fund_Semiconductor_Deck/deck_summary.md",
+      "scenario": "fund",
+      "task_number": 2,
+      "run_id": "3324f9b15682423289754c0c75b658c7",
+      "published_path": "deck_summary.md",
+      "bytes": 10294,
+      "sha256": "2ed221f0981541de7b39e3e2034cac4dd4ecc453c5701549bc24f8e04e062982"
+    }
+  ]
+}

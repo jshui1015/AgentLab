@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Room Booking</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --line:#d9dee3; --accent:#2563eb; --ok:#15803d; --err:#b91c1c; --muted:#6b7280; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:#111827; }
+  header { background:#1f2937; color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; color:#cbd5e1; font-size:13px; }
+  header a { color:#93c5fd; }
+  main { max-width:1000px; margin:0 auto; padding:20px; display:grid; gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .card h2 { margin:0 0 14px; font-size:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:.03em; }
+  input, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:14px; background:#fff; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+  button { padding:9px 16px; border-radius:6px; border:1px solid transparent; font-size:14px; font-weight:600; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; }
+  button.secondary { background:#fff; color:var(--accent); border-color:var(--accent); }
+  button.danger { background:#fff; color:var(--err); border-color:var(--err); padding:5px 10px; font-size:12px; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .msg { margin-top:14px; padding:10px 12px; border-radius:6px; font-size:14px; display:none; }
+  .msg.show { display:block; }
+  .msg.ok { background:#ecfdf5; color:var(--ok); border:1px solid #a7f3d0; }
+  .msg.err { background:#fef2f2; color:var(--err); border:1px solid #fecaca; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:12px; text-transform:uppercase; color:var(--muted); letter-spacing:.03em; }
+  tr.cancelled td { color:var(--muted); text-decoration:line-through; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; text-transform:uppercase; }
+  .badge.active { background:#dcfce7; color:var(--ok); }
+  .badge.cancelled { background:#f3f4f6; color:var(--muted); }
+  .empty { color:var(--muted); font-size:14px; padding:10px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeting Room Booking</h1>
+  <p>Check availability, book a room, and cancel bookings. Overlapping active bookings are rejected. <a href="/dashboard">Open manager dashboard &rarr;</a></p>
+</header>
+<main>
+  <section class="card">
+    <h2>Book a room</h2>
+    <div class="grid">
+      <div>
+        <label for="room">Room</label>
+        <select id="room"></select>
+      </div>
+      <div>
+        <label for="date">Date</label>
+        <input type="date" id="date">
+      </div>
+      <div>
+        <label for="start">Start time</label>
+        <input type="time" id="start" value="09:00">
+      </div>
+      <div>
+        <label for="end">End time</label>
+        <input type="time" id="end" value="10:00">
+      </div>
+      <div>
+        <label for="title">Title (optional)</label>
+        <input type="text" id="title" placeholder="e.g. Sprint planning">
+      </div>
+      <div>
+        <label for="bookedBy">Booked by (optional)</label>
+        <input type="text" id="bookedBy" placeholder="Your name">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="secondary" id="checkBtn">Check availability</button>
+      <button class="primary" id="bookBtn">Book room</button>
+    </div>
+    <div class="msg" id="formMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Bookings for selected room</h2>
+    <div class="actions" style="margin-top:0;margin-bottom:12px">
+      <button class="secondary" id="refreshBtn">Refresh list</button>
+    </div>
+    <div id="listMsg" class="msg"></div>
+    <div id="bookingsWrap"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var API_ROOMS = "/api/rooms";
+  var API_AVAILABILITY = "/api/availability";
+  var API_BOOKINGS = "/api/bookings";
+
+  var roomEl = document.getElementById("room");
+  var dateEl = document.getElementById("date");
+  var startEl = document.getElementById("start");
+  var endEl = document.getElementById("end");
+  var titleEl = document.getElementById("title");
+  var bookedByEl = document.getElementById("bookedBy");
+  var formMsg = document.getElementById("formMsg");
+  var listMsg = document.getElementById("listMsg");
+  var bookingsWrap = document.getElementById("bookingsWrap");
+
+  function showMsg(el, text, kind) {
+    el.textContent = text;
+    el.className = "msg show " + (kind === "ok" ? "ok" : "err");
+  }
+
+  function clearMsg(el) {
+    el.textContent = "";
+    el.className = "msg";
+  }
+
+  function todayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function slotParams() {
+    return {
+      room_id: roomEl.value,
+      date: dateEl.value,
+      start_time: startEl.value,
+      end_time: endEl.value
+    };
+  }
+
+  function validateForm() {
+    if (!roomEl.value) { showMsg(formMsg, "Please select a room.", "err"); return false; }
+    if (!dateEl.value) { showMsg(formMsg, "Please choose a date.", "err"); return false; }
+    if (!startEl.value || !endEl.value) { showMsg(formMsg, "Please set start and end times.", "err"); return false; }
+    if (endEl.value <= startEl.value) { showMsg(formMsg, "End time must be later than start time.", "err"); return false; }
+    return true;
+  }
+
+  function loadRooms() {
+    return fetch(API_ROOMS)
+      .then(function (r) { return r.json(); })
+      .then(function (rooms) {
+        roomEl.innerHTML = "";
+        rooms.forEach(function (room) {
+          var opt = document.createElement("option");
+          opt.value = room.id;
+          opt.textContent = room.name + " (seats " + room.capacity + ")";
+          roomEl.appendChild(opt);
+        });
+        if (rooms.length) { loadBookings(); }
+      })
+      .catch(function () { showMsg(formMsg, "Could not load rooms from the server.", "err"); });
+  }
+
+  function checkAvailability() {
+    if (!validateForm()) { return; }
+    clearMsg(formMsg);
+    var qs = new URLSearchParams(slotParams()).toString();
+    fetch(API_AVAILABILITY + "?" + qs)
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      .then(function (res) {
+        if (!res.ok) { showMsg(formMsg, res.body.error || "Availability check failed.", "err"); return; }
+        if (res.body.available) {
+          showMsg(formMsg, "Available: the room is free for this time range.", "ok");
+        } else {
+          var c = res.body.conflict || {};
+          showMsg(formMsg, "Not available: conflicts with " + (c.start_time || "?") + "-" + (c.end_time || "?") +
+            (c.title ? " (" + c.title + ")" : "") + ".", "err");
+        }
+      })
+      .catch(function () { showMsg(formMsg, "Network error during availability check.", "err"); });
+  }
+
+  function bookRoom() {
+    if (!validateForm()) { return; }
+    clearMsg(formMsg);
+    var payload = slotParams();
+    payload.title = titleEl.value;
+    payload.booked_by = bookedByEl.value;
+    fetch(API_BOOKINGS, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); })
+      .then(function (res) {
+        if (res.status === 409) {
+          showMsg(formMsg, res.body.error || "Conflict: this slot is already booked.", "err");
+          return;
+        }
+        if (!res.ok) {
+          showMsg(formMsg, res.body.error || "Booking failed.", "err");
+          return;
+        }
+        showMsg(formMsg, "Booked: " + res.body.room_name + " on " + res.body.date + " " +
+          res.body.start_time + "-" + res.body.end_time + ".", "ok");
+        titleEl.value = "";
+        loadBookings();
+      })
+      .catch(function () { showMsg(formMsg, "Network error while booking.", "err"); });
+  }
+
+  function loadBookings() {
+    clearMsg(listMsg);
+    var roomId = roomEl.value;
+    if (!roomId) { bookingsWrap.innerHTML = ""; return; }
+    fetch(API_BOOKINGS + "?room_id=" + encodeURIComponent(roomId))
+      .then(function (r) { return r.json(); })
+      .then(function (rows) { renderBookings(rows); })
+      .catch(function () { showMsg(listMsg, "Could not load bookings.", "err"); });
+  }
+
+  function renderBookings(rows) {
+    if (!rows.length) {
+      bookingsWrap.innerHTML = '<div class="empty">No bookings for this room yet.</div>';
+      return;
+    }
+    var table = document.createElement("table");
+    var thead = document.createElement("thead");
+    thead.innerHTML = "<tr><th>Date</th><th>Time</th><th>Title</th><th>Booked by</th><th>Status</th><th></th></tr>";
+    table.appendChild(thead);
+    var tbody = document.createElement("tbody");
+    rows.forEach(function (b) {
+      var tr = document.createElement("tr");
+      if (b.status === "cancelled") { tr.className = "cancelled"; }
+      var cells = [b.date, b.start_time + "-" + b.end_time, b.title || "-", b.booked_by || "-"];
+      cells.forEach(function (text) {
+        var td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      });
+      var statusTd = document.createElement("td");
+      var badge = document.createElement("span");
+      badge.className = "badge " + (b.status === "cancelled" ? "cancelled" : "active");
+      badge.textContent = b.status;
+      statusTd.appendChild(badge);
+      tr.appendChild(statusTd);
+
+      var actionTd = document.createElement("td");
+      if (b.status !== "cancelled") {
+        var btn = document.createElement("button");
+        btn.className = "danger";
+        btn.textContent = "Cancel";
+        btn.addEventListener("click", function () { cancelBooking(b); });
+        actionTd.appendChild(btn);
+      }
+      tr.appendChild(actionTd);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    bookingsWrap.innerHTML = "";
+    bookingsWrap.appendChild(table);
+  }
+
+  function cancelBooking(b) {
+    var label = b.room_name + " on " + b.date + " " + b.start_time + "-" + b.end_time;
+    if (!window.confirm("Cancel this booking?\n" + label)) { return; }
+    clearMsg(listMsg);
+    fetch(API_BOOKINGS + "/" + b.id + "/cancel", { method: "POST" })
+      .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+      .then(function (res) {
+        if (!res.ok) { showMsg(listMsg, res.body.error || "Cancel failed.", "err"); return; }
+        showMsg(listMsg, "Booking cancelled. The slot is now free.", "ok");
+        loadBookings();
+      })
+      .catch(function () { showMsg(listMsg, "Network error while cancelling.", "err"); });
+  }
+
+  document.getElementById("checkBtn").addEventListener("click", checkAvailability);
+  document.getElementById("bookBtn").addEventListener("click", bookRoom);
+  document.getElementById("refreshBtn").addEventListener("click", loadBookings);
+  roomEl.addEventListener("change", loadBookings);
+
+  dateEl.value = todayISO();
+  loadRooms();
+})();
+</script>
+</body>
+</html>

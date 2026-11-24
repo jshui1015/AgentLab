@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manager Dashboard - Meeting Room Booking</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+<header>
+  <h1>Manager Dashboard</h1>
+  <p>Room utilization and cancellation insights from actual booking records. <a href="/">Back to booking page</a></p>
+</header>
+<main>
+  <section class="card">
+    <h2>Date range</h2>
+    <form method="get" action="/dashboard" class="range-form" id="rangeForm">
+      <div>
+        <label for="start">Start date</label>
+        <input type="date" id="start" name="start" value="{{ start_date }}" required>
+      </div>
+      <div>
+        <label for="end">End date</label>
+        <input type="date" id="end" name="end" value="{{ end_date }}" required>
+      </div>
+      <div class="range-actions">
+        <button type="submit" class="primary">Apply range</button>
+      </div>
+    </form>
+    <p class="hint">Defaults to the last 30 days. Start date must be on or before the end date.</p>
+    {% if error %}
+    <div class="msg err show" role="alert">{{ error }}</div>
+    {% endif %}
+  </section>
+
+  {% if metrics %}
+  <section class="card">
+    <h2>Metric definitions</h2>
+    <p class="hint">
+      <strong>Cancelled bookings are excluded from utilization metrics</strong>
+      (booking count, reserved time, busiest days and times) but are
+      <strong>counted in cancellation metrics</strong> (cancelled count and cancellation rate).
+      Cancellation rate = cancelled bookings / all bookings (active + cancelled) in the range.
+      Reserved time is the sum of (end time &minus; start time) for active bookings.
+    </p>
+  </section>
+
+  {% if not metrics.has_data %}
+  <section class="card zero-state" id="zeroState">
+    <h2>No bookings in this range</h2>
+    <p>There are no booking records between <strong>{{ metrics.start_date }}</strong> and
+      <strong>{{ metrics.end_date }}</strong>. Choose a wider date range to see charts and summaries.</p>
+  </section>
+  {% else %}
+  <section class="card">
+    <h2>Highlights</h2>
+    <ul class="highlights" id="highlights">
+      {% for item in metrics.highlights %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Overall totals</h2>
+    <div class="stat-grid" id="totals">
+      <div class="stat"><span class="stat-value">{{ metrics.totals.active_bookings }}</span><span class="stat-label">Active bookings</span></div>
+      <div class="stat"><span class="stat-value">{{ metrics.totals.reserved_hours }}</span><span class="stat-label">Reserved hours</span></div>
+      <div class="stat"><span class="stat-value">{{ metrics.totals.cancelled_bookings }}</span><span class="stat-label">Cancelled bookings</span></div>
+      <div class="stat"><span class="stat-value">{{ metrics.totals.cancellation_rate }}%</span><span class="stat-label">Cancellation rate</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Bookings per room</h2>
+    <div class="chart" id="chartBookings" data-chart="bookings"></div>
+  </section>
+
+  <section class="card">
+    <h2>Reserved time per room (hours)</h2>
+    <div class="chart" id="chartHours" data-chart="hours"></div>
+  </section>
+
+  <section class="card">
+    <h2>Busiest days of week</h2>
+    <div class="chart" id="chartDays" data-chart="days"></div>
+  </section>
+
+  <section class="card">
+    <h2>Busiest time-of-day buckets</h2>
+    <div class="chart" id="chartBuckets" data-chart="buckets"></div>
+  </section>
+
+  <section class="card">
+    <h2>Room summary</h2>
+    <table id="roomTable">
+      <thead>
+        <tr>
+          <th>Room</th><th>Capacity</th><th>Active bookings</th><th>Reserved hours</th>
+          <th>Cancelled</th><th>Total bookings</th><th>Cancellation rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for room in metrics.rooms %}
+        <tr>
+          <td>{{ room.room_name }}</td>
+          <td>{{ room.capacity }}</td>
+          <td>{{ room.booking_count }}</td>
+          <td>{{ room.reserved_hours }}</td>
+          <td>{{ room.cancelled_count }}</td>
+          <td>{{ room.total_count }}</td>
+          <td>{{ room.cancellation_rate }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Busiest days and times</h2>
+    <div class="two-col">
+      <table id="dayTable">
+        <thead><tr><th>Day of week</th><th>Active bookings</th></tr></thead>
+        <tbody>
+          {% for d in metrics.days_of_week %}<tr><td>{{ d.day }}</td><td>{{ d.count }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      <table id="bucketTable">
+        <thead><tr><th>Time bucket</th><th>Active bookings</th></tr></thead>
+        <tbody>
+          {% for b in metrics.time_buckets %}<tr><td>{{ b.bucket }}</td><td>{{ b.count }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+</main>
+
+{% if metrics and metrics.has_data %}
+<script id="dashboard-data" type="application/json">{{ metrics | tojson }}</script>
+{% endif %}
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>
