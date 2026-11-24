@@ -43,6 +43,7 @@ class JsonAgent:
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
         self._task_id = None
         self.allowed_actions = None
+        self.compact_observations = False
 
     def set_action_scope(self, tools):
         self.allowed_actions = frozenset(tools) | {"finish"}
@@ -66,12 +67,18 @@ class JsonAgent:
     def next_action(self, task: Task, last_result: ToolResult | None) -> Action:
         if self._task_id is not None and self._task_id != task.id:
             raise ValueError("一个 JsonAgent 实例只能用于一个任务，防止上下文混用")
+        first_observation = self._task_id is None
         self._task_id = task.id
         observation = {
             "task_id": task.id, "goal": task.goal, "status": task.status,
             "input_files": task.input_files, "output_files": task.output_files,
             "last_result": asdict(last_result) if last_result is not None else None,
         }
+        if self.compact_observations and not first_observation:
+            # First observation remains in speaker history. Keep each later tool
+            # result intact without re-sending unchanged goals and path arrays.
+            for field in ("goal", "input_files", "output_files"):
+                del observation[field]
         self.history.append({"role": "user", "content": json.dumps(observation, ensure_ascii=False)})
         history_window = min(32, max(8, 2 * (len(task.input_files) + len(task.output_files) + 2)))
         format_failures = []

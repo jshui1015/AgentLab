@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from src.application.test_model import BoundedTestClient, RequestBudget, TestSettings, load_test_settings
 from src.config import load_settings
-from src.llm.deepseek import DeepSeekClient, ModelAPIError
+from src.llm.deepseek import DeepSeekClient, ModelAPIError, ModelBudgetExceeded
+from src.orchestration.activity import in_model_call_phase
 
 
 class TestModelBudgetTests(unittest.TestCase):
@@ -49,3 +50,32 @@ class TestModelBudgetTests(unittest.TestCase):
             Path(folder, ".env").write_text("NLP_TEST_PROVIDER=unsupported\n")
             with self.assertRaises(ValueError):
                 load_test_settings(Path(folder))
+
+    def test_byte_cap_stops_before_network_and_stays_a_local_budget_error(self):
+        budget = RequestBudget(limit=3, max_output_tokens=128, byte_cap=32)
+        client = BoundedTestClient(TestSettings(api_key="test-only-secret", model="deepseek-flash",
+                                                base_url="https://api.deepseek.com"), budget)
+        with patch.object(DeepSeekClient, "_read_response") as network:
+            with self.assertRaisesRegex(ModelBudgetExceeded, "本地测试请求体字节预算"):
+                client.complete_json([{"role": "user", "content": "Return JSON"}])
+            network.assert_not_called()
+        self.assertEqual(budget.snapshot()["rejected_before_http"], 1)
+        self.assertEqual(budget.snapshot()["input_bytes"], 0)
+
+    def test_only_final_qa_may_spend_the_reserved_request_and_bytes(self):
+        budget = RequestBudget(limit=3, byte_cap=100, reserve_final_requests=1, reserve_final_bytes=30)
+        budget.claim(60)
+        with in_model_call_phase("local_verifier"):
+            with self.assertRaisesRegex(ModelBudgetExceeded, "字节已为最终验收保留"):
+                budget.claim(11)
+        budget.claim(10)
+        with self.assertRaisesRegex(ModelBudgetExceeded, "请求已为最终验收保留"):
+            budget.claim(1)
+        with in_model_call_phase("final_verifier"):
+            self.assertEqual(budget.claim(30)["phase"], "final_verifier")
+            with self.assertRaisesRegex(ModelBudgetExceeded, "预算已用完"):
+                budget.claim(1)
+        snapshot = budget.snapshot()
+        self.assertEqual(snapshot["input_bytes"], 100)
+        self.assertEqual(snapshot["http_calls"], 3)
+        self.assertEqual(snapshot["rejected_before_http"], 3)

@@ -9,6 +9,7 @@ from uuid import uuid4
 from src.application import chat, runs, research
 from src.application import inputs as input_access
 from src.config import load_settings, web_tool_options
+from src.llm.deepseek import ModelEmptyResponse, ModelResponseTruncated
 from src.orchestration.artifacts import MAX_ARTIFACT_FILES, artifact_paths
 from src.orchestration.tasks import load_task_definition
 
@@ -353,17 +354,37 @@ class AssistantSession:
             from src.orchestration.source_policy import validate_source_counts
 
             prompts[0]["content"] += "\nDo not invent a numerical source requirement."
+            used_empty_retry = False
             for attempt in range(2):
                 client = self.session.client
                 complete = client.complete_json if callable(getattr(type(client), 'complete_json', None)) else client.complete
-                from src.llm.deepseek import ModelResponseTruncated
                 try:
-                    raw = complete(prompts)
-                except ModelResponseTruncated:
-                    retry = getattr(client, 'retry_truncated_json', None)
-                    if not callable(retry):
+                    try:
+                        raw = complete(prompts)
+                    except ModelResponseTruncated:
+                        retry = getattr(client, 'retry_truncated_json', None)
+                        if not callable(retry):
+                            raise
+                        raw = retry(prompts)
+                except ModelEmptyResponse:
+                    if used_empty_retry:
                         raise
-                    raw = retry(prompts)
+                    used_empty_retry = True
+                    # Preserve the original request and history on disk. Remind the
+                    # model that "reply only with X" applies inside the JSON envelope.
+                    retry_prompts = [message.copy() for message in prompts]
+                    retry_prompts[0]["content"] += (
+                        "\nYour previous response was empty. Return exactly one non-empty JSON object using the "
+                        "existing intent schema. For ordinary conversation use "
+                        '{"kind":"answer","content":"..."}; user-facing wording and requests for an exact '
+                        "short reply constrain content, not the envelope. Do not change the requested intent."
+                    )
+                    last_user = max(i for i, message in enumerate(retry_prompts) if message["role"] == "user")
+                    retry_prompts[last_user]["content"] += (
+                        "\n\n[Output format only: return the appropriate valid JSON object. "
+                        "For a conversational answer, place the requested reply inside its content field.]"
+                    )
+                    raw = complete(retry_prompts)
                 try:
                     intent = parse_intent(raw, [item.destination for item in authorized])
                     if authorized and intent["kind"] not in {"task", "clarify"}:

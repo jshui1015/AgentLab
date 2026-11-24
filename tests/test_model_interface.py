@@ -49,6 +49,26 @@ class ActionParserTests(unittest.TestCase):
 
 
 class JsonAgentTests(unittest.TestCase):
+    def test_compact_document_followup_retains_constraints_and_latest_tool_result(self):
+        client = Mock()
+        client.complete.side_effect = [
+            '{"name":"read_file","arguments":{"path":"previous/bulletin.md"}}',
+            '{"name":"finish","arguments":{}}',
+        ]
+        task = Task("Retain the prior notice and correct only the capacity.", Path("unused"),
+                    input_files=("previous/bulletin.md",), output_files=("bulletin_v2.md",))
+        agent = JsonAgent(client)
+        agent.compact_observations = True
+        agent.next_action(task, None)
+        agent.next_action(task, ToolResult(True, output="N3: capacity 24."))
+        messages = client.complete.call_args.args[0]
+        first, latest = json.loads(messages[1]["content"]), json.loads(messages[-1]["content"])
+        self.assertEqual(first["goal"], task.goal)
+        self.assertEqual(first["input_files"], ["previous/bulletin.md"])
+        self.assertNotIn("goal", latest)
+        self.assertNotIn("input_files", latest)
+        self.assertEqual(latest["last_result"]["output"], "N3: capacity 24.")
+
     def test_agent_unwraps_one_fenced_action_without_relaxing_validation(self):
         task = Task("example", Path("unused"))
         client = ScriptedClient(['```json\n{"name":"finish","arguments":{}}\n```'])

@@ -20,6 +20,10 @@ class ModelEmptyResponse(ModelAPIError):
     """Successful API response without usable content."""
 
 
+class ModelBudgetExceeded(ModelAPIError):
+    """The local safety budget stopped the request before it reached the provider."""
+
+
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         # Do not forward an Authorization header to a redirected destination.
@@ -105,6 +109,9 @@ class DeepSeekClient:
             raise ModelAPIError(f"DeepSeek HTTP {exc.code}：{message}") from None
         except (TimeoutError, URLError, OSError):
             raise ModelAPIError("DeepSeek 连接失败或超时，请检查网络后重试") from None
+        except ModelAPIError:
+            # Local preflight rejection is not a provider JSON or transport failure.
+            raise
         except (ValueError, UnicodeError):
             raise ModelAPIError("DeepSeek 返回了无法读取的 JSON 响应") from None
 

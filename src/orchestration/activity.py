@@ -6,6 +6,16 @@ from time import monotonic
 
 
 _observer = ContextVar("activity_observer", default=None)
+model_call_phase = ContextVar("model_call_phase", default=None)
+
+
+@contextmanager
+def in_model_call_phase(phase):
+    token = model_call_phase.set(phase)
+    try:
+        yield
+    finally:
+        model_call_phase.reset(token)
 
 
 @contextmanager
