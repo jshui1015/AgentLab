@@ -41,6 +41,10 @@ from src.orchestration.source_policy import (drop_implicit_source_counts, origin
                                               research_limits, validate_source_counts)
 from src.orchestration.delivery_language import expected_language
 from src.orchestration.context import dependency_summary, relevant_messages, parallel_node
+from src.orchestration.activity import in_model_call_phase
+from src.orchestration.input_limits import (collect_input_limits, input_limit_prompt, is_resource_decision,
+                                            validate_input_limit_plan)
+from src.agents.json_agent import JsonAgent
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -217,6 +221,11 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     extra_metadata["llm_provider"] = provider
     if getattr(settings, "test_only", False):
         extra_metadata["test_profile"] = settings.test_name
+    compact_document_followup = bool(
+        origin and origin.get("previous_run_id") and 1 <= len(task.output_files) <= 3
+        and all(Path(path).suffix.lower() in {".txt", ".md"} for path in task.output_files)
+        and not (task.planning or {}).get("needs_research")
+    )
     clients = {actor: make_agent(getattr(settings, "provider", "hkgai"), settings).client for actor in profiles}
     registry.register_human("human:user")
     router = MessageRouter(registry)
@@ -361,6 +370,25 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             if remembered:
                 planning_messages.insert(-1, {"role": "user", "content": json.dumps(
                     {"memory_context": remembered}, ensure_ascii=False)})
+        grounded_limits = []
+        if not saved and not fast_plan and is_resource_decision(task.original_user_request):
+            workspace_files = FileTools(task.workspace)
+            grounded_limits = collect_input_limits(
+                (path, read_text(workspace_files, path)) for path in task.input_files
+                if not path.startswith("previous/")
+                and Path(path).suffix.lower() in {".txt", ".md"}
+            )
+            if grounded_limits:
+                planning_messages.insert(-1, {"role": "system", "content": input_limit_prompt(grounded_limits)})
+        if compact_document_followup:
+            planning_messages.insert(-1, {"role": "system", "content": (
+                "This is a small local document follow-up. Prefer one node per assigned writer and one final "
+                "verifier. Assign the changed output and supporting notes to existing writers rather than "
+                "splitting a writer across extra nodes. Use a direct dependency only where needed. "
+                "Declare only the previous/ inputs each node truly needs, without omitting any authoritative "
+                "evidence the final verifier needs. Keep each criterion concise. Do not create intermediate "
+                "copies of previous artifacts or repeat unchanged context as a new deliverable."
+            )})
         planning_client = clients[coordinator]
         complete_plan = (planning_client.complete_json
                          if callable(getattr(type(planning_client), 'complete_json', None))
@@ -391,6 +419,12 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
         def validate_graph_contracts(nodes, candidate, task):
             payload = json.loads(candidate)
             validated_candidate = candidate
+            if grounded_limits:
+                statements = [text for node in nodes for text in (node.goal, *node.acceptance_criteria)]
+                ledger_rows = payload.get("requirement_ledger")
+                if isinstance(ledger_rows, list):
+                    statements.extend(row.get("requirement") for row in ledger_rows if isinstance(row, dict))
+                validate_input_limit_plan(grounded_limits, statements, task.original_user_request, task.clarifications)
             if task.requirement_tracking or "requirement_ledger" in payload:
                 from src.orchestration.requirements import validate_requirement_ledger
                 task.requirement_ledger = validate_requirement_ledger(
@@ -667,7 +701,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             if node_role(node) == "verifier":
                 if task.requirement_ledger:
                     evidence["requirement_ledger"] = task.requirement_ledger
-                return verify_with_agent(task, clients[verifier], evidence)
+                with in_model_call_phase("final_verifier"):
+                    return verify_with_agent(task, clients[verifier], evidence)
             if not scoped:
                 evidence["files"] = {path: read_text(files, path) for path in task.input_files}
             from src.llm.hkgai import HKGAIResponseTruncated
@@ -739,11 +774,12 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     review_evidence["upstream_evidence_file"] = "sources.md"
                 if roles:
                     review_evidence["scenario_role"] = role_prompts[verifier]
-                review=verify_with_agent(replace(reviewed_task,workspace=directory),review_client,review_evidence,
-                    executor=verifier_executor,context=verification_context,
-                    verification_workspace=directory,continuation=prior.get("verifier") if prior else None,
-                    upstream_revision_files=upstream_revision_files,
-                    verification_scope="local" if stage == "local_verifier" else "final")
+                with in_model_call_phase(stage):
+                    review=verify_with_agent(replace(reviewed_task,workspace=directory),review_client,review_evidence,
+                        executor=verifier_executor,context=verification_context,
+                        verification_workspace=directory,continuation=prior.get("verifier") if prior else None,
+                        upstream_revision_files=upstream_revision_files,
+                        verification_scope="local" if stage == "local_verifier" else "final")
                 memory.observed(verifier, node.id, node.attempt_count, stage,
                     [event["action"] for event in review.get("verification_events", []) if "action" in event])
                 if review.get("status") in {"WAITING_APPROVAL","UNKNOWN"}:
@@ -799,6 +835,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 id=task.id + "-" + node.id, goal=goal, input_files=node.input_files,
                 output_files=node.output_files)
             agent = make_agent(getattr(settings, "provider", "hkgai"), settings)
+            if compact_document_followup and isinstance(agent, JsonAgent):
+                agent.compact_observations = True
             tools = registry.get(node.assigned_agent_id).allowed_tools
             if report_only_tools:
                 tools = tuple(tool for tool in tools if tool != "run_python")
