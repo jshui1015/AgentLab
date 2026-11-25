@@ -10,23 +10,29 @@ from threading import Lock
 
 from src.sandbox.runner import BASE_IMAGE, DockerRunner
 from src.sandbox.docker_errors import DockerEnvironmentError
+from src.orchestration.plan_validation import raise_validation_errors
 
 
 def validate_dependencies(value):
     if not isinstance(value, dict) or set(value) != {"runtime", "test"}:
         raise ValueError("python_dependencies must contain runtime and test arrays")
     normalized = {}
+    errors = []
     for scope in ("runtime", "test"):
         specs = value[scope]
         if not isinstance(specs, list) or len(specs) > 8:
-            raise ValueError(f"python_dependencies.{scope} must contain at most eight packages")
+            errors.append(f"python_dependencies.{scope} must contain at most eight packages")
+            continue
         packages = set()
-        for spec in specs:
+        for index, spec in enumerate(specs, 1):
             match = re.fullmatch(r"([a-zA-Z0-9][a-zA-Z0-9._-]{0,63})(==[0-9][a-zA-Z0-9.]{0,31})?", spec) if isinstance(spec, str) else None
             if not match:
-                raise ValueError("Use package names or exact versions from the package index. URLs and install options are unsupported.")
+                errors.append(f"python_dependencies.{scope}[{index}]: Use package names or exact versions "
+                              "from the package index. URLs and install options are unsupported.")
+                continue
             packages.add(re.sub(r"[-_.]+", "-", match[1]).lower() + (match[2] or ""))
         normalized[scope] = sorted(packages)
+    raise_validation_errors(errors)
     return normalized
 
 

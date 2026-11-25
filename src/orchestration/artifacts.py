@@ -4,6 +4,7 @@ import re
 
 from src.tools.files import DEFAULT_ALLOWED_EXTENSIONS, FileTools
 from src.sandbox.execution_snapshot import is_test_entry
+from src.orchestration.plan_validation import raise_validation_errors
 
 
 ARTIFACT_SUFFIXES = DEFAULT_ALLOWED_EXTENSIONS
@@ -48,23 +49,28 @@ def _is_reserved_windows_name(part):
 
 
 def artifact_paths(values):
+    errors = []
+    seen = set()
     for path in values:
         if (not isinstance(path, str) or not path
                 or path.endswith(("/", "\\"))
                 or PureWindowsPath(path).suffix.lower() not in ARTIFACT_SUFFIXES):
-            raise ValueError(
+            errors.append(
                 f"无效的子任务文件路径：{path}；必须是带支持扩展名的文件路径，不能是目录。"
             )
+            continue
         parts = path.split("/")
         if PureWindowsPath(path).suffix.lower() == ".js" and "static" not in parts[:-1]:
-            raise ValueError(f"无效的子任务文件路径：{path}；浏览器 JavaScript 资源须位于 static 目录，后端使用 Python。")
+            errors.append(f"无效的子任务文件路径：{path}；浏览器 JavaScript 资源须位于 static 目录，后端使用 Python。")
         if (not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", part)
                     and not part.endswith(".") and not _is_reserved_windows_name(part)
                     for part in parts)
                 or parts[0].lower() == "verification_tests"):
-            raise ValueError(f"无效的子任务文件路径：{path}")
-    if len({path.lower() for path in values}) != len(values):
-        raise ValueError("子任务文件路径重复")
+            errors.append(f"无效的子任务文件路径：{path}")
+        if path.lower() in seen:
+            errors.append(f"子任务文件路径重复：{path}")
+        seen.add(path.lower())
+    raise_validation_errors(errors)
     return tuple(values)
 
 
@@ -112,24 +118,30 @@ def complete_planned_inputs(nodes, *, coder_ids):
 
 
 def validate_contracts(task, nodes, final, *, coder_ids=("coder",)):
+    errors = []
     producers = {}
     nodes_by_id = {node.id: node for node in nodes}
+    original_names = {path.lower() for path in task.input_files}
     for node in nodes:
         if node.assigned_agent_id in coder_ids and not node.output_files:
-            raise ValueError(f"Coder {node.id} 必须声明产物")
+            errors.append(f"Coder {node.id} 必须声明产物")
         if node.assigned_agent_id not in coder_ids and node.output_files:
-            raise ValueError("只有 Coder 节点可以声明文件产物")
+            errors.append(f"只有 Coder 节点可以声明文件产物：{node.id}")
         for path in node.output_files:
-            if path.lower() in producers or path.lower() in {p.lower() for p in task.input_files}:
-                raise ValueError(f"产物路径只能由一个节点拥有，且不能覆盖原始输入：{path}")
-            producers[path.lower()] = (path, node.id)
-    if not set(task.output_files) <= set(final.input_files):
-        raise ValueError("最终 Verifier 必须声明所有总任务交付物为输入")
-    if not set(task.output_files) <= {path for path, _ in producers.values()}:
-        raise ValueError("总任务交付物缺少生产节点")
-    paths = [path.lower() for path in task.input_files] + list(producers)
+            owners = producers.setdefault(path.lower(), [])
+            if owners or path.lower() in original_names:
+                errors.append(f"产物路径只能由一个节点拥有，且不能覆盖原始输入：{path}")
+            owners.append((path, node.id))
+    if final is not None:
+        missing_inputs = sorted(set(task.output_files) - set(final.input_files))
+        if missing_inputs:
+            errors.append("最终 Verifier 必须声明所有总任务交付物为输入：" + ", ".join(missing_inputs))
+    missing_outputs = sorted(set(task.output_files) - {path for owners in producers.values() for path, _ in owners})
+    if missing_outputs:
+        errors.append("总任务交付物缺少生产节点：" + ", ".join(missing_outputs))
+    paths = sorted(original_names | producers.keys())
     if any(path.startswith(other + "/") for path in paths for other in paths):
-        raise ValueError("文件路径与目录路径冲突")
+        errors.append("文件路径与目录路径冲突")
     for node in nodes:
         missing_web_inputs = sorted(
             "previous/" + path for path in node.output_files
@@ -138,19 +150,20 @@ def validate_contracts(task, nodes, final, *, coder_ids=("coder",)):
             and "previous/" + path in task.input_files and "previous/" + path not in node.input_files
         )
         if missing_web_inputs:
-            raise ValueError(f"节点 {node.id} 必须声明继承的模板或静态资源输入："
+            errors.append(f"节点 {node.id} 必须声明继承的模板或静态资源输入："
                              + ", ".join(missing_web_inputs))
         for path in node.input_files:
             if path not in task.input_files:
-                producer = producers.get(path.lower())
-                if producer is None or producer[0] != path or producer[1] not in node.dependencies:
-                    raise ValueError(f"节点 {node.id} 的输入没有声明直接生产依赖：{path}")
+                if not any(produced == path and owner in node.dependencies
+                           for produced, owner in producers.get(path.lower(), ())):
+                    errors.append(f"节点 {node.id} 的输入没有声明直接生产依赖：{path}")
         missing_inputs = sorted(_documentation_inputs(node, nodes_by_id, coder_ids) - set(node.input_files))
         if missing_inputs:
-            raise ValueError(
+            errors.append(
                 f"文档节点 {node.id} 必须将直接依赖的实现产物列为 inputs："
                 + ", ".join(missing_inputs)
             )
+    raise_validation_errors(errors)
 
 
 def read_text(files, path):

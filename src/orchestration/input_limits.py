@@ -7,6 +7,8 @@ from collections import defaultdict
 import json
 import re
 
+from src.orchestration.plan_validation import raise_validation_errors
+
 
 _LABELS = {
     "staff": r"staff(?:ing)?[ -]limit",
@@ -117,6 +119,7 @@ def validate_input_limit_plan(records, plan_statements, user_request, clarificat
     answer = _resolution(clarifications)
     answered = _values(answer)
     request = _values(user_request)
+    errors = []
     explicit_count = (values.get("station_count") or request["station_count"] or answered["station_count"]
                       or _ADDITIONAL_COUNT.search(user_request+"\n"+answer))
     for statement in plan_statements:
@@ -130,9 +133,10 @@ def validate_input_limit_plan(records, plan_statements, user_request, clarificat
                     # Merely reporting the count as a statistic is fine.
                     suffix = statement[match.end():match.end()+35]
                     if re.search(r"(?:limit|ceiling|\bcap\b|maximum)", match[0], re.I) or re.match(r"\s*(?:≤|<=)", suffix):
-                        raise ValueError("Use the attachment's declared cost limit; the source does not give a station-count limit.")
+                        errors.append("Use the attachment's declared cost limit; the source does not give a station-count limit.")
         proposed = _values(statement)
         for name, found in values.items():
             valid = answered[name] or found
             if len(valid) == 1 and proposed[name] - valid:
-                raise ValueError(f"Use the authorized {_TITLES[name]} ({next(iter(valid))}); the plan changes its value.")
+                errors.append(f"Use the authorized {_TITLES[name]} ({next(iter(valid))}); the plan changes its value.")
+    raise_validation_errors(errors)
