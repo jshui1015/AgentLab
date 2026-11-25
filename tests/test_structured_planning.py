@@ -298,3 +298,54 @@ class StructuredPlanningTests(unittest.TestCase):
             self.assertIn('subtasks',repair[-1]['content'])
             trace=json.loads((Path(result['workspace'])/'planning_trace.json').read_text())
             self.assertIn('实际顶层字段',trace[-1]['error'])
+
+    def test_repair_reports_node_schema_and_both_bad_quotes_in_one_request(self):
+        import json
+        import tempfile
+        from unittest.mock import Mock, patch
+        from src.application import runs
+
+        plan = {
+            "subtasks": [
+                {"id": "write", "goal": "Write the fact-check", "capability": "coder",
+                 "dependencies": [], "inputs": [], "outputs": ["report.md"],
+                 "acceptance_criteria": ["Evaluate the claim."], "material_assumption": False},
+                {"id": "qa", "goal": "Check the fact-check", "capability": "verifier",
+                 "dependencies": [], "inputs": ["report.md"], "outputs": [],
+                 "acceptance_criteria": ["Check the evidence."]},
+            ],
+            "requirement_ledger": [
+                {"id": identity, "requirement": "Evaluate the claim.", "origin": "user_request",
+                 "source_quote": quote, "critical": True, "material_assumption": False,
+                 "acceptance_criteria": ["Evaluate the claim."]}
+                for identity, quote in (("R10", "Write a Markdown article"),
+                                        ("R11", "The headline is misleading"))
+            ],
+        }
+        client = Mock()
+        client.complete.return_value = json.dumps(plan)
+        agent = Mock(client=client)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "task.json"
+            path.write_text(json.dumps({
+                "name": "fact_check", "goal": "Fact-check the headline using mock evidence.",
+                "original_user_request": "Fact-check the headline using mock evidence.",
+                "inputs": {}, "outputs": ["report.md"], "validator": "agent",
+                "requirement_tracking": True,
+            }), encoding="utf-8")
+            with patch.object(runs, "PROJECT_ROOT", root), \
+                 patch.object(runs, "load_settings", return_value=object()), \
+                 patch.object(runs, "create_agent", return_value=agent), \
+                 patch.object(runs, "run_tool_loop") as execute:
+                result = runs.start_run(path)
+
+            self.assertEqual(result["status"], "FAILED")
+            execute.assert_not_called()
+            self.assertEqual(client.complete.call_count, 4)
+            retry_feedback = client.complete.call_args_list[1].args[0][-1]["content"]
+            trace = json.loads((Path(result["workspace"]) / "planning_trace.json").read_text())
+            for error in ("多余=['material_assumption']", "R10 的 source_quote", "R11 的 source_quote",
+                          "最终Verifier必须依赖全部其他任务", "输入没有声明直接生产依赖：report.md"):
+                self.assertIn(error, retry_feedback)
+                self.assertTrue(any(error in item for item in trace[0]["errors"]), error)

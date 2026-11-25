@@ -37,6 +37,9 @@ from src.orchestration.tasks import load_task_definition, prepare_workspace
 from src.tools.files import FileTools
 from src.tools.web import WebTools
 from src.orchestration.planning import short_plan, validate_collaboration
+from src.orchestration.plan_validation import (
+    PlanValidationError, collect_validation_errors, raise_validation_errors,
+)
 from src.orchestration.source_policy import (drop_implicit_source_counts, original_request, research_acceptance,
                                               research_limits, validate_source_counts)
 from src.orchestration.delivery_language import expected_language
@@ -73,7 +76,7 @@ _REQUIREMENT_LEDGER_ROOT_RULE = (
 def _planning_correction_message(error, *, requirement_tracking, report_only,
                                  user_request="", clarifications=()):
     message = (
-        "计划校验失败：" + str(error) + "。请修正后返回完整计划，不要返回解释或Markdown。"
+        "计划校验失败：\n" + str(error) + "\n请在同一版修正上述所有问题，再返回完整计划，不要返回解释或Markdown。"
         "根对象允许的字段为 subtasks、requirement_ledger、python_dependencies、user_deliverables；"
         "不得输出 type、kind 或 task 包装字段。"
     )
@@ -112,7 +115,7 @@ def _planning_correction_message(error, *, requirement_tracking, report_only,
                     + json.dumps(answers, ensure_ascii=False)
                     + "."
                 )
-            else:
+            if "source_quote 不是用户澄清答复中的精确子串" in str(error):
                 message += (
                     " For a clarification source_quote, copy a contiguous substring only from the user's exact "
                     "answer text; never quote the assistant's question, option descriptions, or generated task.goal. "
@@ -153,6 +156,43 @@ def _coder_step_limit(output_count, web_limits=None, input_count=0):
     if web_limits:
         return max(16, sum(web_limits.values()) + max(3, output_count + input_count + 2) + 3)
     return max(16, 8 + 4 * output_count + 2 * input_count)
+
+
+def _include_user_deliverables(task, payload, nodes, docs, node_role):
+    errors = []
+    reviewers = [node for node in nodes if node_role(node) == "verifier"]
+    review_row = None
+    if len(reviewers) != 1:
+        errors.append("user_deliverables require exactly one final verifier")
+    else:
+        review_row = next(row for row in payload["subtasks"] if row["id"] == reviewers[0].id)
+        if "inputs" not in review_row:
+            errors.append("The final verifier must declare inputs")
+
+    producers = {}
+    for path in docs:
+        owners = [node for node in nodes if node_role(node) == "coder" and path in node.output_files]
+        if len(owners) != 1:
+            errors.append(f"User deliverable {path} must have exactly one producer")
+        else:
+            producers[path] = owners[0].id
+    outputs = tuple(dict.fromkeys((*task.output_files, *docs)))
+    with collect_validation_errors(errors):
+        artifact_paths(outputs)
+    raise_validation_errors(errors)
+
+    for path, owner in producers.items():
+        if owner not in review_row["dependencies"]:
+            review_row["dependencies"].append(owner)
+        if path not in review_row["inputs"]:
+            review_row["inputs"].append(path)
+    criterion = "Check the user-facing documentation against the verified delivery: " + ", ".join(docs)
+    review_row["acceptance_criteria"].append(criterion)
+    ledger = payload.get("requirement_ledger")
+    if isinstance(ledger, list):
+        from src.orchestration.requirements import append_inferred_requirement
+        append_inferred_requirement(ledger, criterion, criterion)
+    return replace(task, output_files=outputs)
 
 
 from src.observability.recorder import graph_run, node_execution
@@ -416,46 +456,55 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 return complete_plan(planning_messages)
             except HKGAIResponseTruncated:
                 return planning_client.retry_truncated_json(planning_messages)
-        def validate_graph_contracts(nodes, candidate, task):
+        def validate_graph_contracts(nodes, candidate, task, errors):
             payload = json.loads(candidate)
             validated_candidate = candidate
             if grounded_limits:
-                statements = [text for node in nodes for text in (node.goal, *node.acceptance_criteria)]
+                statements = [text for node in nodes or () for text in (node.goal, *node.acceptance_criteria)]
                 ledger_rows = payload.get("requirement_ledger")
                 if isinstance(ledger_rows, list):
                     statements.extend(row.get("requirement") for row in ledger_rows if isinstance(row, dict))
-                validate_input_limit_plan(grounded_limits, statements, task.original_user_request, task.clarifications)
+                with collect_validation_errors(errors):
+                    validate_input_limit_plan(grounded_limits, statements, task.original_user_request, task.clarifications)
+            ledger = None
             if task.requirement_tracking or "requirement_ledger" in payload:
                 from src.orchestration.requirements import validate_requirement_ledger
-                task.requirement_ledger = validate_requirement_ledger(
-                    payload, nodes, task.original_user_request, task.clarifications)
-                payload["requirement_ledger"] = list(task.requirement_ledger)
-                validated_candidate = json.dumps(payload, ensure_ascii=False)
+                with collect_validation_errors(errors):
+                    ledger = validate_requirement_ledger(
+                        payload, nodes, task.original_user_request, task.clarifications)
+            if nodes is None:
+                return [], False, validated_candidate
             final = [n for n in nodes if node_role(n) == "verifier"]
             if (any(Path(path).suffix.lower() == ".py" for path in task.output_files)
                     and not registry.allows_tool(verifier, "run_python")):
-                raise ValueError("A Python delivery requires run_python permission for the final verifier")
+                errors.append("A Python delivery requires run_python permission for the final verifier")
             if len(final) != 1 or not any(node_role(n) == "coder" for n in nodes):
-                raise ValueError("计划必须含Coder和唯一最终Verifier")
+                errors.append("计划必须含Coder和唯一最终Verifier")
+            final_node = final[0] if len(final) == 1 else None
             by_id = {n.id: n for n in nodes}
             def ancestors(node):
                 return set(node.dependencies).union(*(ancestors(by_id[d]) for d in node.dependencies))
-            if ancestors(final[0]) != set(by_id) - {final[0].id}:
-                raise ValueError("最终Verifier必须依赖全部其他任务")
+            if final_node is not None and ancestors(final_node) != set(by_id) - {final_node.id}:
+                errors.append("最终Verifier必须依赖全部其他任务")
             rows = payload["subtasks"]
             scoped = all("inputs" in row and "outputs" in row for row in rows)
             if not scoped and (not saved or any("inputs" in row or "outputs" in row for row in rows)):
-                raise ValueError("新计划的每个节点必须声明 inputs 和 outputs")
-            if roles and task.input_files:
+                errors.append("新计划的每个节点必须声明 inputs 和 outputs")
+            if scoped and roles and task.input_files:
                 for path in task.input_files:
                     if origin and origin.get("previous_run_id") and path.startswith("previous/"):
                         continue
-                    if path not in final[0].input_files or not any(
-                            node_role(node) == "coder" and path in node.input_files for node in nodes):
-                        raise ValueError(f"Declare original input {path} in both a producer and the final verifier")
+                    if (final_node is not None and path not in final_node.input_files
+                            or not any(node_role(node) == "coder" and path in node.input_files for node in nodes)):
+                        errors.append(f"Declare original input {path} in both a producer and the final verifier")
             if scoped:
-                validate_contracts(task, nodes, final[0],
-                                   coder_ids={actor for actor in profiles if profiles[actor]["role"] == "coder"})
+                with collect_validation_errors(errors):
+                    validate_contracts(task, nodes, final_node,
+                                       coder_ids={actor for actor in profiles if profiles[actor]["role"] == "coder"})
+            if ledger is not None and not errors:
+                task.requirement_ledger = ledger
+                payload["requirement_ledger"] = list(ledger)
+                validated_candidate = json.dumps(payload, ensure_ascii=False)
             return final, scoped, validated_candidate
 
         if plan is None:
@@ -467,90 +516,87 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 (task.workspace / 'planning_trace.json').write_text(
                     json.dumps(planning_trace, ensure_ascii=False, indent=2), encoding='utf-8')
             try:
-                nodes = parse_plan(plan, task.id, registry)
-                if not saved:
+                errors = []
+                nodes = parse_plan(plan, task.id, registry, errors=errors)
+                payload = json.loads(plan)
+                if not isinstance(payload, dict):
+                    raise_validation_errors(errors)
+                rows = payload.get("subtasks")
+                if not saved and nodes is not None:
                     if research_run and not any(
                         "sources.md" in node.output_files and node.assigned_agent_id in evidence_actors
                         for node in nodes
                     ):
-                        raise ValueError(
+                        errors.append(
                             "Assign sources.md to a web-enabled evidence producer: "
                             + ", ".join(sorted(evidence_actors))
                         )
                     if report_only and any(Path(path).suffix.lower() == ".py"
                                            for node in nodes for path in node.output_files):
-                        raise ValueError("Report-only delivery cannot declare Python outputs. "
-                                         "Remove helper scripts and check the results in the report.")
+                        errors.append("Report-only delivery cannot declare Python outputs. "
+                                      "Remove helper scripts and check the results in the report.")
+                    request = original_request(task.goal)
                     for node in nodes:
-                        request = original_request(task.goal)
                         node.goal = drop_implicit_source_counts(node.goal, request)
                         node.acceptance_criteria = tuple(drop_implicit_source_counts(item, request)
                                                          for item in node.acceptance_criteria)
                         if "sources.md" in node.output_files and (task.planning or {}).get("needs_research"):
                             node.acceptance_criteria = research_acceptance(node.acceptance_criteria, request)
-                        validate_source_counts("\n".join((node.goal, *node.acceptance_criteria)), request)
-                    declared = json.loads(plan).get("python_dependencies", {"runtime": [], "test": []})
-                    planned_dependencies = validate_dependencies(declared)
-                if roles:
+                        with collect_validation_errors(errors):
+                            validate_source_counts("\n".join((node.goal, *node.acceptance_criteria)), request)
+                if not saved:
+                    declared = payload.get("python_dependencies", {"runtime": [], "test": []})
+                    with collect_validation_errors(errors):
+                        planned_dependencies = validate_dependencies(declared)
+                if roles and isinstance(rows, list) and all(
+                        isinstance(row, dict) and isinstance(row.get("capability"), str) for row in rows):
                     required_actors = set(roles) - {coordinator}
-                    assignments = {row["capability"] for row in json.loads(plan)["subtasks"]}
+                    assignments = {row["capability"] for row in rows}
                     if assignments != required_actors:
-                        raise ValueError("Use all scenario execution actor IDs: " + ", ".join(sorted(required_actors)))
-                else:
-                    validate_collaboration(nodes, task.planning)
+                        errors.append("Use all scenario execution actor IDs: " + ", ".join(sorted(required_actors)))
+                elif not roles and nodes is not None:
+                    with collect_validation_errors(errors):
+                        validate_collaboration(nodes, task.planning)
                 candidate_task = task
                 candidate_plan = plan
                 if not saved:
-                    payload = json.loads(plan)
+                    docs = payload.get("user_deliverables", [])
+                    if (not isinstance(docs, list) or len(docs) > 8
+                            or any(not isinstance(path, str) or Path(path).suffix.lower() not in {".md", ".txt"}
+                                   for path in docs)):
+                        errors.append("user_deliverables must be an array of at most eight .md or .txt paths")
+                        docs = []
+                    else:
+                        try:
+                            artifact_paths(docs)
+                        except ValueError as error:
+                            errors.append(str(error))
+                            docs = []
+                if not saved and nodes is not None:
                     by_id = {node.id: node for node in nodes}
-                    if all("inputs" in row and "outputs" in row for row in payload["subtasks"]):
+                    if all("inputs" in row and "outputs" in row for row in rows):
                         complete_planned_inputs(nodes, coder_ids={
                             actor for actor, profile in profiles.items() if profile["role"] == "coder"
                         })
-                    for row in payload["subtasks"]:
+                    for row in rows:
                         node = by_id[row["id"]]
                         row["goal"] = node.goal
                         row["acceptance_criteria"] = list(node.acceptance_criteria)
                         if "inputs" in row:
                             row["inputs"] = list(node.input_files)
-                    candidate_plan = json.dumps(payload, ensure_ascii=False)
-                    docs = payload.get("user_deliverables", [])
-                    if (not isinstance(docs, list) or len(docs) > 8
-                            or any(not isinstance(path, str) or Path(path).suffix.lower() not in {".md", ".txt"}
-                                   for path in docs)):
-                        raise ValueError("user_deliverables must be an array of at most eight .md or .txt paths")
-                    artifact_paths(docs)
                     if docs:
-                        reviewers = [node for node in nodes if node_role(node) == "verifier"]
-                        if len(reviewers) != 1:
-                            raise ValueError("user_deliverables require exactly one final verifier")
-                        review_row = next(row for row in payload["subtasks"] if row["id"] == reviewers[0].id)
-                        if "inputs" not in review_row:
-                            raise ValueError("The final verifier must declare inputs")
-                        for path in docs:
-                            owners = [node for node in nodes if node_role(node) == "coder" and path in node.output_files]
-                            if len(owners) != 1:
-                                raise ValueError(f"User deliverable {path} must have exactly one producer")
-                            if owners[0].id not in review_row["dependencies"]:
-                                review_row["dependencies"].append(owners[0].id)
-                            if path not in review_row["inputs"]:
-                                review_row["inputs"].append(path)
-                        criterion = "Check the user-facing documentation against the verified delivery: " + ", ".join(docs)
-                        review_row["acceptance_criteria"].append(criterion)
-                        ledger = payload.get("requirement_ledger")
-                        if isinstance(ledger, list):
-                            from src.orchestration.requirements import append_inferred_requirement
-                            append_inferred_requirement(ledger, criterion, criterion)
-                        outputs = tuple(dict.fromkeys((*task.output_files, *docs)))
-                        artifact_paths(outputs)
-                        candidate_task = replace(task, output_files=outputs)
-                        candidate_plan = json.dumps(payload, ensure_ascii=False)
-                        nodes = parse_plan(candidate_plan, task.id, registry)
-                final, scoped, candidate_plan = validate_graph_contracts(nodes, candidate_plan, candidate_task)
+                        with collect_validation_errors(errors):
+                            candidate_task = _include_user_deliverables(task, payload, nodes, docs, node_role)
+                    candidate_plan = json.dumps(payload, ensure_ascii=False)
+                    if candidate_task is not task:
+                        nodes = parse_plan(candidate_plan, task.id, registry, errors=errors)
+                final, scoped, candidate_plan = validate_graph_contracts(nodes, candidate_plan, candidate_task, errors)
+                raise_validation_errors(errors)
                 task, plan = candidate_task, candidate_plan
                 break
             except ValueError as exc:
                 planning_trace[-1]['error'] = str(exc)
+                planning_trace[-1]['errors'] = list(exc.errors) if isinstance(exc, PlanValidationError) else [str(exc)]
                 if not saved and not fast_plan:
                     (task.workspace / 'planning_trace.json').write_text(
                         json.dumps(planning_trace, ensure_ascii=False, indent=2), encoding='utf-8')
