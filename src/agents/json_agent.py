@@ -23,6 +23,7 @@ SYSTEM_PROMPT = """你是执行任务的 Agent。每次只返回一个 JSON 对�
 - git_commit：字符串 message，可选字符串 paths（JSON字符串数组或逗号分隔路径），实际提交前必须等待人工审批；与git_push分别批准。
 - git_push：可选字符串 remote/branch，必须等待人工审批；不能自行批准。
 - request_clarification：仅非空字符串question。遇到影响交付且无法从任务描述或输入判断的问题时提问，等待用户回答后继续。
+- report_defect：字符串 path、command、expected、actual。报告已声明输入中的具体上游缺陷，附复现步骤、预期和实际结果；由调度器安排原文件所有者返工，不修改输入文件。不为内部文件归属或修复权限询问用户。
 - finish：arguments 必须是空对象。只有交付完成才申请结束。
 只使用运行时声明已授予的工具。只有本节点目标明确要求时才使用 Git 或联网工具；不要把提交Git或删除临时脚本作为隐含交付步骤。
 交付与测试已完成时直接 finish。Git工具仅操作独立任务仓库，远端由运行时配置。

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title|e }} - Workshop Registration</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>{{ title|e }}</h1>
+    <nav>
+      <a href="/">All sessions</a>
+      <a href="/organizer">Organizer view</a>
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <p>{{ description|e }}</p>
+      <p>Capacity: <strong>{{ capacity }}</strong> &middot; Confirmed: <strong>{{ confirmed }}</strong> &middot; Waiting: <strong>{{ waiting }}</strong> &middot; Status: <strong>{{ full }}</strong></p>
+    </section>
+
+    <section class="card">
+      <h2>Your registration</h2>
+      <form method="get" action="/session/{{ session_id }}" class="inline">
+        <label>Member name <input type="text" name="member" value="{{ member|e }}" required></label>
+        <button type="submit">Check my status</button>
+      </form>
+      {{ status_html }}
+      <form method="post" action="/register" class="inline">
+        <input type="hidden" name="session_id" value="{{ session_id }}">
+        <label>Member name <input type="text" name="member" value="{{ member|e }}" required></label>
+        <button type="submit">Register</button>
+      </form>
+      <form method="post" action="/cancel" class="inline">
+        <input type="hidden" name="session_id" value="{{ session_id }}">
+        <label>Member name <input type="text" name="member" value="{{ member|e }}" required></label>
+        <button type="submit" class="danger">Cancel registration</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Participants</h2>
+      {{ participant_lists }}
+    </section>
+  </main>
+  <footer><p>Local demo &middot; Python standard library only &middot; data stored in SQLite</p></footer>
+</body>
+</html>

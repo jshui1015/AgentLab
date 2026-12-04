@@ -814,6 +814,10 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         "directly. Avoid executing inherited code solely to load data or starting a server "
                         "unless the task actually requires service behavior. "
                         "On revision, address the verifier evidence relevant to your outputs. "
+                        "If a declared input is defective, use report_defect with its path, reproduction "
+                        "command, expected and actual results. Keep your tests and report the failing "
+                        "behavior; the scheduler routes repair to its producer. Do not ask the human "
+                        "who should fix another node's files or request permission to edit its inputs. "
                         + ("Test requested commands, flags and output formats in the sandbox before finishing."
                            if "run_python" in tools else
                            "Check documented commands and parameters against the declared inputs. "
@@ -859,7 +863,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                                       continuation=continuation, max_steps=max_steps, visible_messages=evidence["messages"],
                                       inherited_draft_digests=draft_digests,
                                       revise_generated_tests=_function_review_without_cli(task.goal),
-                                      bounded_research=web_limits is not None, web_limits=web_limits)
+                                      bounded_research=web_limits is not None, web_limits=web_limits,
+                                      allow_defect_reports=True)
             memory.observed(node.assigned_agent_id, node.id, node.attempt_count, "execution",
                 [event["action"] for event in execution.get("events", []) if "action" in event])
             approval_decisions = {}
@@ -887,6 +892,11 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             if execution["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN", "UNKNOWN"}:
                 result.update(status=execution["status"], continuation=execution["continuation"],
                               request_id=execution.get("request_id"), error=execution.get("error"))
+                return result
+            if execution.get("defect_report"):
+                result["local_verification"] = execution["defect_report"]
+                result["revision_drafts"] = {path: read_text(FileTools(workspace), path)
+                    for path in node.output_files if (workspace / path).is_file()}
                 return result
             if execution["status"] != "SUCCEEDED":
                 return result
@@ -1256,6 +1266,12 @@ def resume_run(run_id: str) -> dict:
 
 
 def _report_group_run(result):
+    if (result.get("status") == "SUCCEEDED" and os.environ.get("AGENTLAB_AUTO_DEPLOY", "1") == "1"):
+        from src.application import deployments
+        try:
+            result["deployment"] = deployments.start(result.get("run_id") or result.get("task_id"))
+        except (OSError, ValueError, RuntimeError, SyntaxError) as exc:
+            result["deployment"] = {"status": "FAILED", "error": str(exc)}
     if result.get("group_origin"):
         from src.application.group_tasks import sync_receipt
         try:

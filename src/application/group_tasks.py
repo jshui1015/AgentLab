@@ -393,6 +393,28 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
         return launch(run_id, actor, conversation_id, goal, message_id,
                       continue_from=previous, include_prior_context=False, **options)
     history = tuple(router.history(actor, conversation_id))
+    from src.application.app_controls import intent as app_intent, respond as app_response
+    if app_intent(goal):
+        reply_id = sha256((message_id + ":app-control").encode()).hexdigest()[:32]
+        previous_reply = next((m for m in history if m.id == reply_id), None)
+        if previous_reply:
+            return {"run_id": previous_reply.task_id or "", "status": "APP_CONTROL", "content": previous_reply.content}
+        associated = {entry["origin"]["child_run_id"] for entry in entries.values()
+                      if entry["origin"]["conversation_id"] == conversation_id}
+        target = next((m.task_id for m in reversed(history) if m.kind == "task_receipt"
+                       and m.task_id in associated), None)
+        answer = app_response(goal, target)
+        with messaging.edit_router(run_id) as (current, current_router):
+            group = _group(current_router, actor, conversation_id)
+            roles = current["metadata"].get("scenario_roles", {})
+            speaker = next((key for key,value in roles.items() if value["role"] == "supervisor"),
+                           next(member for member in group.member_ids if not member.startswith("human:")))
+            current_router.send(actor, Message(conversation_id=conversation_id,sender_id=actor,
+                recipient_ids=tuple(m for m in group.member_ids if m!=actor),content=goal,kind="app_control",task_id=target,id=message_id))
+            current_router.send(speaker, Message(conversation_id=conversation_id,sender_id=speaker,
+                recipient_ids=tuple(m for m in group.member_ids if m!=speaker),content=answer,kind="app_control",task_id=target,id=reply_id))
+        return {"run_id":target or "", "status":"APP_CONTROL", "content":answer}
+
     latest = next((entries[message.id] for message in reversed(history)
                    if message.id in entries and message.sender_id == actor), None)
     if (latest and not latest.get("clarification")

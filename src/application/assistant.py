@@ -282,7 +282,8 @@ def _summary(result, task_path, outputs):
             if error:
                 lines.append(f"节点 {node_id}：{str(error)[:1000]}")
     lines.append(f"Check status: python -m src.cli.app status --run-id {result['run_id']}")
-    return "\n".join(lines)
+    from src.application.app_controls import append_delivery
+    return append_delivery("\n".join(lines), result["run_id"], result.get("deployment") or {})
 
 
 class AssistantSession:
@@ -304,6 +305,10 @@ class AssistantSession:
     def reply(self, text, *, attachments=()):
         def respond(messages):
             record = chat._load(self.session.store, self.session_id)
+            from src.application.app_controls import respond as app_response
+            control = app_response(text, record.get("latest_run_id"))
+            if control is not None:
+                return control
             pending = record.get("pending_task")
             if pending:
                 run_id = pending.get("run_id")

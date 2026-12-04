@@ -31,6 +31,67 @@ _TASK_STATES = {
 }
 
 _TASK_PANEL_CSS = """
+.team-members {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 3px;margin-top:5px;}
+.team-member {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.team-member b {width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eeeaff;color:#7564ce;font-size:12px;}
+.team-member:nth-child(4n+2) b {background:#e4eeff;color:#5c85bb;}
+.team-member:nth-child(4n+3) b {background:#e8f5e9;color:#6b986c;}
+.team-member:nth-child(4n+4) b {background:#fff0e1;color:#b48b63;}
+.role-card .team-member span {font-size:10px!important;line-height:1.4!important;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#737a90;}
+
+/* Role configuration visual system: reset Gradio chrome only inside the modal. */
+#role-dialog {background:#fff!important;padding:30px!important;border-radius:20px!important;border:1px solid #ececf4!important;}
+#role-dialog .block,#role-dialog .prose,#role-dialog .styler,#role-dialog .form {background:transparent!important;border:0!important;box-shadow:none!important;}
+#role-dialog .styler {--layout-gap:22px!important;--form-gap-width:14px!important;}
+#role-dialog-heading {align-items:flex-start!important;gap:16px!important;}
+.role-heading h2 {font-size:24px!important;font-weight:700!important;letter-spacing:-.6px;margin:0 0 7px!important;color:#202337!important;}
+.role-heading p {font-size:14px;color:#85899a;margin:0;}
+#role-dialog-heading button {background:#f5f5fa!important;border:0!important;border-radius:9px!important;box-shadow:none!important;color:#7d8192!important;min-height:34px!important;}
+#role-source {padding:5px!important;background:#f3f3f8!important;border-radius:11px!important;}
+#role-source input[type=radio] {display:none!important;}
+#role-source label {border:0!important;background:transparent!important;box-shadow:none!important;color:#838698!important;font-size:13px!important;min-height:38px!important;padding:8px 14px!important;}
+#role-source label:has(input:checked) {background:#fff!important;color:#6256dd!important;box-shadow:0 2px 6px #20204010!important;font-weight:600;}
+#role-source label span {display:inline!important;}
+.roles-caption {display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;color:#898d9f;margin:3px 0 12px;}
+.roles-caption span {letter-spacing:0;color:#a0a4b2;}
+.roles-roster {border:1px solid #ececf4;border-radius:12px;overflow:hidden;}
+.roster-row {display:flex;align-items:center;gap:14px;padding:15px 17px;border-bottom:1px solid #f0f0f6;}
+.roster-row:last-child {border-bottom:0;}
+.roster-avatar {width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6256b4;flex-shrink:0;}
+.roster-row strong {font-size:14px;color:#33364b;}
+.roster-row span {margin-left:auto;color:#8d91a2;font-size:12px;}
+#role-dialog-note {padding-top:4px!important;color:#999cad!important;font-size:12px!important;}
+#role-dialog-footer {justify-content:flex-end!important;border-top:1px solid #eeeef5;padding-top:18px!important;gap:10px!important;}
+#role-dialog button {border-radius:9px!important;min-height:40px!important;font-size:13px!important;box-shadow:none!important;}
+#role-dialog-footer button {flex-grow:0!important;}
+.role-card {background:#fff!important;border:1px solid #e9e8f3!important;padding:17px!important;gap:8px!important;box-shadow:0 3px 14px #504b8c06;}
+.role-card strong {font-size:17px!important;letter-spacing:-.3px;}
+.role-card small {font-size:9px!important;letter-spacing:1.3px!important;}
+.team-avatars {display:flex;gap:6px;margin:3px 0;}
+.team-avatars b {width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#eeeaff;color:#7564ce;font-size:12px;}
+.team-avatars b:nth-child(2) {background:#e4eeff;color:#5c85bb;}
+.team-avatars b:nth-child(3) {background:#e8f5e9;color:#6b986c;}
+.team-avatars b:nth-child(4) {background:#fff0e1;color:#b48b63;}
+.team-tags {font-size:11px!important;}
+@media(max-width:600px){.roster-row span{max-width:45%;text-align:right;font-size:11px;}#role-dialog{padding:20px!important;}}
+
+#role-dialog {position:fixed!important; inset:50% auto auto 50%!important;transform:translate(-50%,-50%);width:min(720px,92vw)!important;max-height:88vh;overflow-y:auto;z-index:1000;background:var(--background-fill-primary);padding:26px;border:1px solid #e1e4ee;border-radius:18px;box-shadow:0 0 0 100vmax #17203b66,0 22px 70px #17203b33;}
+#role-dialog #role-dialog {position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+#role-dialog .styler {--layout-gap:14px!important;--form-gap-width:12px!important;}
+#role-source .wrap {display:flex;gap:6px;}
+#role-source label {flex:1;justify-content:center;border-radius:8px;}
+.role-card {padding:16px;border:1px solid #e4e6f0;border-radius:12px;background:linear-gradient(135deg,#f4f2ff,#fafbff);display:flex;flex-direction:column;gap:7px;}
+.role-card small {font-size:10px;letter-spacing:1px;color:#76758d;}
+.role-card strong {font-size:16px;color:#25273e;}
+.role-card span {font-size:12px;color:#787e91;line-height:1.6;}
+#configure-roles {border:1px solid #dddced;border-radius:9px;}
+.role-preview details {border-bottom:1px solid #eceef5;padding:12px 4px;}
+.role-preview summary {cursor:pointer;display:flex;gap:12px;align-items:center;}
+.role-avatar {display:inline-flex;border-radius:50%;background:#eeeaff;color:#685ce8;width:34px;height:34px;align-items:center;justify-content:center;font-weight:700;}
+.role-preview small {color:#7c8095;margin-left:auto;}
+.role-preview p {white-space:pre-wrap;color:#62697c;margin:12px 0 4px 46px;}
+#role-dialog-note {color:#81869a;font-size:12px;}
+
 .gradio-container {
     --agentlab-line: var(--border-color-primary);
     --agentlab-surface: var(--block-background-fill);
@@ -287,6 +348,43 @@ _TASK_PANEL_CSS = """
 .activity-history-list { max-height: 220px; overflow: auto; }
 #task-chat details > summary { cursor: pointer; }
 #task-chat details pre { max-height: 320px; overflow: auto; }
+
+.team-member {position:relative;outline:none;}
+.role-card .team-member .team-member-name {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.5!important;font-size:11px!important;}
+.role-card .team-member .team-tooltip {display:none!important;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-30%);width:220px!important;box-sizing:border-box;padding:13px 15px;border:1px solid #e2e3f0;border-radius:12px;background:#fff;box-shadow:0 8px 28px #29264b25;white-space:normal!important;text-align:left!important;line-height:1.6!important;font-size:12px!important;color:#747b91;z-index:1200;overflow-wrap:anywhere;pointer-events:none;}
+.role-card .team-member:hover .team-tooltip,.role-card .team-member:focus .team-tooltip {display:block!important;}
+.team-tooltip strong {display:block;font-size:13px!important;color:#33374c;margin:0 0 2px;}
+.team-tooltip em {display:block;font-style:normal;font-size:10px;color:#9a9fb0;margin-bottom:7px;}
+.team-member:nth-child(4n) .team-tooltip {transform:translateX(-70%);}
+
+/* Compact two-column roster; avatars and titles remain paired. */
+#agentlab-sidebar {min-width:270px!important;}
+.team-members {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 10px!important;margin-top:8px!important;}
+.team-member {flex-direction:row!important;align-items:center!important;gap:7px!important;min-width:0;}
+.team-member b {width:26px!important;height:26px!important;flex:0 0 26px;}
+.role-card .team-member .team-member-name {width:auto!important;min-width:0;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;font-size:10px!important;line-height:1.5!important;}
+.team-member:has(.team-member-name[data-long]) {grid-column:1 / -1;}
+.team-member:nth-child(even) .team-tooltip {left:auto;right:0;transform:none!important;}
+
+/* White, contained states for saved settings and role import. */
+#role-dialog .gr-group,#role-dialog .gr-group > .styler {background:#fff!important;border:0!important;}
+#role-settings,#import-role-settings {padding:0!important;border:0!important;background:#fff!important;}
+#saved-team-select {padding:0!important;}
+#saved-team-select > label > span {background:transparent!important;color:#777d90!important;font-size:12px!important;padding:0!important;margin-bottom:8px;}
+#saved-team-select input {border:1px solid #e5e6ef!important;border-radius:9px!important;background:#fafaff!important;min-height:44px;}
+.role-empty {min-height:165px;display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px dashed #e1e3ef;border-radius:12px;background:#fbfbfe;margin-top:10px;text-align:center;padding:20px;box-sizing:border-box;}
+.role-empty-icon {width:38px;height:38px;border-radius:12px;background:#eeebff;color:#8679df;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px;}
+.role-empty strong {font-size:14px;color:#666d83;font-weight:600;}
+.role-empty p {font-size:12px;color:#a0a4b4;margin:7px 0 0;}
+.role-import-intro {padding:24px 20px 15px;text-align:center;border:1px dashed #dedfee;border-radius:12px;background:#fbfbfe;}
+.role-import-icon {width:42px;height:42px;margin:0 auto 12px;background:#eeeaff;color:#7d6eda;border-radius:12px;font-size:26px;line-height:42px;}
+.role-import-intro strong {display:block;font-size:16px;color:#41465d;}
+.role-import-intro p {font-size:12px;color:#9398aa;max-width:370px;margin:8px auto 13px;line-height:1.6;}
+.role-import-intro span {font-size:11px;letter-spacing:.3px;color:#8b81b4;}
+#role-upload {align-self:center!important;max-width:200px!important;margin:10px auto!important;border:1px solid #dedcec!important;color:#6e60ca!important;background:#fff!important;}
+#role-dialog-footer button[disabled] {opacity:.45!important;}
+#role-dialog-note {font-size:11px!important;color:#a0a4b5!important;}
+#role-settings .role-preview {border:1px solid #ececf4;border-radius:12px;padding:15px;margin-top:12px;}
 """
 
 
@@ -351,6 +449,10 @@ def _display_history(history):
             lines = message["content"].splitlines()
             status = lines[0].split("：", 1)[-1].removeprefix("Task status: ").strip()
             view["content"] = _receipt_text(status, " ".join(lines[2:]))
+        run_id = _message_run_id(message)
+        if run_id:
+            from src.application.app_controls import append_delivery
+            view["content"] = append_delivery(view["content"], run_id)
         display.append(view)
     return display
 
@@ -494,7 +596,18 @@ def _group_history(group):
 
 
 def build_app():
+    from src.ui.local_network import configure_local_proxy_bypass
+    configure_local_proxy_bypass()
     import gradio as gr
+
+    def deployed_app(run_id, history):
+        from src.application import deployments
+        from src.application.app_controls import delivery_text
+        state = deployments.automatic(run_id)
+        note = delivery_text(state) or "Web apps start automatically after verification."
+        if not run_id or runs.get_run_status(run_id)["status"] not in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+            return note, gr.skip()
+        return note, _display_history(history)
 
     def send(text, session_id, run_id, attachments, group, role_mode, started):
         if not (text or "").strip():
@@ -567,18 +680,20 @@ def build_app():
             raise ValueError("Select saved role settings first.")
         group_id, _ = scenarios.start_from_settings(source_group_id)
         return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id),
-                gr.Button(interactive=False), gr.Accordion(open=False))
+                gr.Button(interactive=False), gr.update(visible=False))
 
     def open_group(group_id):
         group = next((item for item in scenarios.list_groups() if item["id"] == group_id), None)
         if not group:
             if group_id:
                 raise ValueError("Scenario team could not be opened.")
-            return [], "", "", "", None, gr.HTML(value="", visible=False), gr.Radio(value="Default roles", interactive=True)
+            return [], "", "", "", None, gr.HTML(value='<div class="role-card"><small>CURRENT TEAM</small><strong>Default team</strong><span>4 agents · Default roles</span><div class="team-members"><div tabindex="0" class="team-member"><b>P</b><span class="team-member-name">Planner</span><span class="team-tooltip"><strong>Planner</strong><em>supervisor</em>Plans tasks, coordinates agents and manages dependencies.</span></div><div tabindex="0" class="team-member"><b>R</b><span class="team-member-name">Researcher</span><span class="team-tooltip"><strong>Researcher</strong><em>researcher</em>Investigates the task and gathers relevant evidence.</span></div><div tabindex="0" class="team-member"><b>C</b><span class="team-member-name">Coder</span><span class="team-tooltip"><strong>Coder</strong><em>coder</em>Creates and improves code and deliverables using permitted tools.</span></div><div tabindex="0" class="team-member"><b>V</b><span class="team-member-name">Verifier</span><span class="team-tooltip"><strong>Verifier</strong><em>verifier</em>Independently checks deliverables against acceptance criteria.</span></div></div></div>', visible=True), gr.Radio(value="Default roles", interactive=True)
         messages, run_id = _group_history(group)
-        members = ", ".join(member for member in group["members"] if member != messaging.CLI_HUMAN)
-        header = gr.HTML(value=f'<div class="team-identity"><strong>{escape(group["name"])}</strong>'
-                         f'<span>{escape(members)}</span></div>', visible=True)
+        from src.ui.role_preview import render_team_members
+        members = [m for m in group["members"] if m != messaging.CLI_HUMAN]
+        profiles = runs.read_run_checkpoint(group_id)["metadata"].get("scenario_roles", {})
+        header = gr.HTML(value=f'<div class="team-identity role-card"><small>CURRENT TEAM</small><strong>{escape(group["name"])}</strong>'
+                         f'<span>{len(members)} agents · Custom roles</span>' + render_team_members(members, profiles) + '</div>', visible=True)
         return messages, "", run_id, "", group, header, gr.Radio(value="Custom roles", interactive=False)
 
     def import_group(upload):
@@ -589,21 +704,7 @@ def build_app():
             raise ValueError("Only role Markdown and team JSON are supported.")
         group_id, _ = scenarios.create_group(**({"roles_file": upload} if suffix == ".md" else {"config": upload}))
         return (*open_group(group_id), role_choices(), recent_choices("team:" + group_id),
-                gr.Button(interactive=False), gr.Accordion(open=False))
-
-    def upload_roles(upload):
-        unchanged = [gr.skip()] * 11
-        if not upload:
-            yield (*unchanged, gr.skip(), gr.skip())
-            return
-        yield (*unchanged, gr.Markdown("Importing roles…", visible=True), gr.UploadButton(interactive=False))
-        try:
-            result = import_group(upload)
-        except (OSError, ValueError) as exc:
-            yield (*unchanged, gr.Markdown("Could not import roles. " + escape(str(exc)), visible=True),
-                   gr.UploadButton(value=None, interactive=True))
-            return
-        yield (*result, gr.Markdown(value="", visible=False), gr.UploadButton(value=None, interactive=True))
+                gr.Button(interactive=False), gr.update(visible=False))
 
     def open_recent(selected):
         if not selected:
@@ -611,7 +712,7 @@ def build_app():
         if selected.startswith("team:"):
             return (*open_group(selected.removeprefix("team:")), gr.Button(interactive=False))
         messages, latest = load_chat(selected)
-        return messages, selected, latest, "", None, gr.HTML(value="", visible=False), gr.Radio(
+        return messages, selected, latest, "", None, gr.HTML(value='<div class="role-card"><small>CURRENT TEAM</small><strong>Default team</strong><span>4 agents · Default roles</span><div class="team-members"><div tabindex="0" class="team-member"><b>P</b><span class="team-member-name">Planner</span><span class="team-tooltip"><strong>Planner</strong><em>supervisor</em>Plans tasks, coordinates agents and manages dependencies.</span></div><div tabindex="0" class="team-member"><b>R</b><span class="team-member-name">Researcher</span><span class="team-tooltip"><strong>Researcher</strong><em>researcher</em>Investigates the task and gathers relevant evidence.</span></div><div tabindex="0" class="team-member"><b>C</b><span class="team-member-name">Coder</span><span class="team-tooltip"><strong>Coder</strong><em>coder</em>Creates and improves code and deliverables using permitted tools.</span></div><div tabindex="0" class="team-member"><b>V</b><span class="team-member-name">Verifier</span><span class="team-tooltip"><strong>Verifier</strong><em>verifier</em>Independently checks deliverables against acceptance criteria.</span></div></div></div>', visible=True), gr.Radio(
             value="Default roles", interactive=True), gr.Button(interactive=True)
 
     def load_chat(session_id):
@@ -885,16 +986,32 @@ def build_app():
         with gr.Row(elem_id="agentlab-layout"):
             with gr.Column(scale=1, min_width=220, elem_id="agentlab-sidebar"):
                 new_chat = gr.Button("New chat", variant="primary")
-                with gr.Accordion("Role Initialization", open=False) as role_panel:
-                    role_mode = gr.Radio(["Default roles", "Custom roles"], value="Default roles", label="Roles for this chat")
+                group_state = gr.State()
+                team_header = gr.HTML(value='<div class="role-card"><small>CURRENT TEAM</small><strong>Default team</strong><span>4 agents · Default roles</span><div class="team-members"><div tabindex="0" class="team-member"><b>P</b><span class="team-member-name">Planner</span><span class="team-tooltip"><strong>Planner</strong><em>supervisor</em>Plans tasks, coordinates agents and manages dependencies.</span></div><div tabindex="0" class="team-member"><b>R</b><span class="team-member-name">Researcher</span><span class="team-tooltip"><strong>Researcher</strong><em>researcher</em>Investigates the task and gathers relevant evidence.</span></div><div tabindex="0" class="team-member"><b>C</b><span class="team-member-name">Coder</span><span class="team-tooltip"><strong>Coder</strong><em>coder</em>Creates and improves code and deliverables using permitted tools.</span></div><div tabindex="0" class="team-member"><b>V</b><span class="team-member-name">Verifier</span><span class="team-tooltip"><strong>Verifier</strong><em>verifier</em>Independently checks deliverables against acceptance criteria.</span></div></div></div>', visible=True)
+                configure_roles = gr.Button("Configure roles", size="sm", elem_id="configure-roles")
+                with gr.Group(visible=False, elem_id="role-dialog") as role_panel:
+                    with gr.Row(elem_id="role-dialog-heading"):
+                        gr.HTML('<div class="role-heading"><h2>Role Initialization</h2><p>Build the team for your next conversation.</p></div>')
+                        close_roles = gr.Button("✕", size="sm", scale=0, min_width=40)
+                    role_source = gr.Radio(["Default roles", "Saved settings", "Import file"], value="Default roles",
+                                           show_label=False, elem_id="role-source")
+                    role_mode = gr.Radio(["Default roles", "Custom roles"], value="Default roles", visible=False)
+                    default_preview = gr.HTML('<div class="roles-caption">DEFAULT TEAM <span>4 agents</span></div><div class="roles-roster"><div class="roster-row"><b class="roster-avatar" style="background:#eee9ff">P</b><strong>Planner</strong><span>Plans and coordinates</span></div><div class="roster-row"><b class="roster-avatar" style="background:#e5efff">R</b><strong>Researcher</strong><span>Investigates and gathers evidence</span></div><div class="roster-row"><b class="roster-avatar" style="background:#e8f5e9">C</b><strong>Coder</strong><span>Builds and improves the solution</span></div><div class="roster-row"><b class="roster-avatar" style="background:#fff0e1">V</b><strong>Verifier</strong><span>Independently checks deliverables</span></div></div>')
                     with gr.Group(visible=False, elem_id="role-settings") as custom_settings:
-                        teams = gr.Dropdown(label="Saved settings", choices=[], interactive=True)
-                        start_team = gr.Button("Use saved settings")
-                        role_upload = gr.UploadButton("Upload roles and start chat", file_types=[".md", ".json"],
+                        teams = gr.Dropdown(label="Choose a saved team", choices=[], interactive=True, elem_id="saved-team-select")
+                        saved_preview = gr.HTML(value='<div class="role-empty"><div class="role-empty-icon">◉</div><strong>Your team preview appears here</strong><p>Select a saved team to review its roles before starting.</p></div>', elem_id="saved-team-preview")
+                    with gr.Group(visible=False, elem_id="import-role-settings") as import_settings:
+                        gr.HTML('<div class="role-import-intro"><div class="role-import-icon">↑</div><strong>Bring your own team</strong><p>Choose a role definition file. Preview the recognized agents before creating a chat.</p><span>Markdown .md &nbsp; / &nbsp; JSON .json</span></div>')
+                        role_upload = gr.UploadButton("Choose role file", file_types=[".md", ".json"],
                                                       type="filepath", elem_id="role-upload", size="sm")
                         role_notice = gr.Markdown(visible=False)
-                group_state = gr.State()
-                team_header = gr.HTML(visible=False)
+                        import_preview = gr.HTML(visible=False)
+                    gr.Markdown("Applies to a new chat only. Existing conversations keep their roles.", elem_id="role-dialog-note")
+                    with gr.Row(elem_id="role-dialog-footer"):
+                        cancel_roles = gr.Button("Cancel", scale=0, min_width=95)
+                        default_start = gr.Button("Start new chat", variant="primary", scale=0, min_width=160)
+                        start_team = gr.Button("Start new chat", variant="primary", scale=0, min_width=160, visible=False, interactive=False)
+                        import_role_button = gr.Button("Start new chat", variant="primary", scale=0, min_width=160, visible=False, interactive=False)
                 gr.Markdown("**Recent chats**", elem_id="recent-heading")
                 recent = gr.Radio(label="Recent chats", choices=[], interactive=True, show_label=False,
                                   container=False, elem_id="recent-conversations")
@@ -958,6 +1075,8 @@ def build_app():
                         metrics = gr.JSON()
                         workspace = gr.Textbox(label="Output directory", interactive=False)
                 with gr.Accordion("Workspace", open=True, visible=False, elem_id="task-workspace") as workspace_panel:
+                    deployment_notice = gr.Markdown("Application delivery will appear after verification.")
+                    deployment_timer = gr.Timer(value=5)
                     workspace_note = gr.Markdown()
                     artifact = gr.Dropdown(label="File", interactive=True, visible=False)
                     with gr.Row(visible=False) as local_file_actions:
@@ -970,6 +1089,8 @@ def build_app():
                                           buttons=["copy", "download"])
                 workspace_timer = gr.Timer(value=1.5, active=False)
 
+        run_id.change(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat], queue=False, api_visibility="private")
+        deployment_timer.tick(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat], queue=False, api_visibility="private")
         chat_inputs = [prompt, session_id, run_id, attachments, group_state, role_mode]
         chat_outputs = [history, session_id, run_id, prompt, recent]
         request_outputs = [requests, request_id, request_question, code_panel, pending_file, pending_preview, pending_panel,
@@ -996,19 +1117,41 @@ def build_app():
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
         group_outputs = [history, session_id, run_id, prompt, group_state, team_header, role_mode]
-        role_upload.change(upload_roles, role_upload,
-                           [*group_outputs, teams, recent, delete_button, role_panel, role_notice, role_upload],
-                           show_progress="hidden", api_visibility="private").success(
+        def preview_roles(upload):
+            from src.ui.role_preview import parse_preview, render_roles
+            try:
+                name, roles = parse_preview(upload)
+                return gr.Markdown(f"✓ {escape(Path(upload).name)} · {len(roles)} roles recognized", visible=True), gr.HTML(value=render_roles(name, roles), visible=True), gr.Button(interactive=True)
+            except (OSError, ValueError, TypeError) as exc:
+                return gr.Markdown("Could not import roles: " + escape(str(exc)), visible=True), gr.HTML(value="", visible=False), gr.Button(interactive=False)
+
+        def saved_roles(identity):
+            from src.ui.role_preview import render_roles
+            if not identity:
+                return '<div class="role-empty"><div class="role-empty-icon">◉</div><strong>Your team preview appears here</strong><p>Select a saved team to review its roles before starting.</p></div>', gr.Button(interactive=False)
+            saved = runs.read_run_checkpoint(identity)
+            return render_roles(saved["metadata"]["scenario"], saved["metadata"]["scenario_roles"]), gr.Button(interactive=True)
+
+        role_upload.change(preview_roles, role_upload, [role_notice, import_preview, import_role_button], api_visibility="private")
+        import_role_button.click(handle_errors(import_group), role_upload,
+                           [*group_outputs, teams, recent, delete_button, role_panel],
+                           api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
+        teams.change(handle_errors(saved_roles), teams, [saved_preview, start_team], api_visibility="private")
         start_team.click(handle_errors(start_saved_group), teams, [*group_outputs, teams, recent, delete_button, role_panel],
                          api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
-        role_mode.change(lambda mode: gr.Group(visible=mode == "Custom roles"), role_mode, custom_settings,
-                         api_visibility="private")
+        role_source.input(lambda source: [gr.update(visible=source == "Default roles"), gr.update(visible=source == "Saved settings"),
+                                          gr.update(visible=source == "Import file"), gr.update(visible=source == "Default roles"),
+                                          gr.update(visible=source == "Saved settings"), gr.update(visible=source == "Import file")],
+                          role_source, [default_preview, custom_settings, import_settings, default_start, start_team, import_role_button], queue=False, api_visibility="private")
+        configure_roles.click(lambda: gr.update(visible=True), outputs=role_panel, queue=False, api_visibility="private")
+        for button in (close_roles, cancel_roles):
+            button.click(lambda: gr.update(visible=False), outputs=role_panel, queue=False, api_visibility="private")
         demo.load(handle_errors(role_choices), outputs=teams, api_visibility="private")
 
         def clear_group():
-            return None, gr.HTML(value="", visible=False), gr.Radio(value="Default roles", interactive=True), None, gr.Button(interactive=True)
+            return None, gr.HTML(value='<div class="role-card"><small>CURRENT TEAM</small><strong>Default team</strong><span>4 agents · Default roles</span><div class="team-members"><div tabindex="0" class="team-member"><b>P</b><span class="team-member-name">Planner</span><span class="team-tooltip"><strong>Planner</strong><em>supervisor</em>Plans tasks, coordinates agents and manages dependencies.</span></div><div tabindex="0" class="team-member"><b>R</b><span class="team-member-name">Researcher</span><span class="team-tooltip"><strong>Researcher</strong><em>researcher</em>Investigates the task and gathers relevant evidence.</span></div><div tabindex="0" class="team-member"><b>C</b><span class="team-member-name">Coder</span><span class="team-tooltip"><strong>Coder</strong><em>coder</em>Creates and improves code and deliverables using permitted tools.</span></div><div tabindex="0" class="team-member"><b>V</b><span class="team-member-name">Verifier</span><span class="team-tooltip"><strong>Verifier</strong><em>verifier</em>Independently checks deliverables against acceptance criteria.</span></div></div></div>', visible=True), gr.Radio(value="Default roles", interactive=True), None, gr.Button(interactive=True)
 
         demo.load(handle_errors(recent_choices), outputs=recent, api_visibility="private")
         def remove_recent(selected):
@@ -1034,7 +1177,7 @@ def build_app():
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
             clear_activity, outputs=activity_log, api_visibility="private")
         def new_conversation():
-            return ([], "", "", "", recent_choices(), gr.Accordion(open=True),
+            return ([], "", "", "", recent_choices(), gr.update(visible=True),
                     gr.File(value=None, visible=False), *clear_group(),
                     gr.Markdown(value="", visible=False))
 
@@ -1043,6 +1186,14 @@ def build_app():
                                 teams, delete_button, role_notice], api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
             clear_activity, outputs=activity_log, api_visibility="private")
+        def start_default_roles():
+            result = list(new_conversation())
+            result[5] = gr.update(visible=False)
+            return tuple(result)
+        default_start.click(start_default_roles,
+                           outputs=[*chat_outputs, role_panel, attachments, group_state, team_header, role_mode,
+                                    teams, delete_button, role_notice], api_visibility="private").success(
+            handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private")
         load.click(handle_errors(load_chat), session_id, [history, run_id], api_visibility="private").success(
             clear_group, outputs=[group_state, team_header, role_mode, teams, delete_button], api_visibility="private").success(
             handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
@@ -1077,6 +1228,8 @@ def build_app():
 
 
 if __name__ == "__main__":
+    from src.ui.local_network import configure_local_proxy_bypass
+    configure_local_proxy_bypass()
     import gradio as gr
 
     build_app().launch(server_name="127.0.0.1", share=False, blocked_paths=[".env", "runs"],

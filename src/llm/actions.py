@@ -8,6 +8,7 @@ ACTION_ARGUMENTS = {
     "write_file": {"path", "content"},
     "run_python": {"path"},
     "finish": set(),
+    "report_defect": {"path", "command", "expected", "actual"},
     "request_clarification": {"question"},
     "update_file": {"path", "content"},
     "delete_file": {"path"},
@@ -42,6 +43,8 @@ def validate_action(action: Action) -> Action:
         raise ActionParseError("path 不能为空")
     if action.name == "request_clarification" and not action.arguments["question"].strip():
         raise ActionParseError("question 不能为空")
+    if action.name == "report_defect" and any(not v.strip() for v in action.arguments.values()):
+        raise ActionParseError("Defect reports require a file, reproduction, expected and actual result")
     return action
 
 

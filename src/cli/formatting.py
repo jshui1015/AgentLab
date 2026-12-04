@@ -44,6 +44,11 @@ def show_run_result(result):
     print(f"Run ID: {_text(result['run_id'])}")
     print(f"Task status: {_text(result['status'])}")
     print(f"Output directory: {_text(result['workspace'])}")
+    deployment = result.get("deployment") or {}
+    if deployment.get("url"):
+        print(f"Open app: {_text(deployment['url'])}")
+    elif deployment.get("status") == "FAILED":
+        print("Deployment failed: " + _text(deployment.get("error", "Unknown error")))
     if result.get("error"):
         show_error(result["error"])
     if result["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN"}:

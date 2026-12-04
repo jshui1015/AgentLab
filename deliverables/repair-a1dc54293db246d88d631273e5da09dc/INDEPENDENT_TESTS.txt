@@ -1,0 +1,11 @@
+
+test_cancel_unknown_member_returns_400_with_escaped_message (__main__.ErrorPaths.test_cancel_unknown_member_returns_400_with_escaped_message) ... ok
+test_checkin_unknown_member_returns_400 (__main__.ErrorPaths.test_checkin_unknown_member_returns_400) ... ok
+test_every_literal_render_template_is_delivered (__main__.ErrorPaths.test_every_literal_render_template_is_delivered) ... ok
+test_registration_missing_member_returns_400 (__main__.ErrorPaths.test_registration_missing_member_returns_400) ... ok
+test_renderer_escapes_each_special_character (__main__.ErrorPaths.test_renderer_escapes_each_special_character) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.546s
+
+OK

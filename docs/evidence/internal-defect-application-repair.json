@@ -1,0 +1,33 @@
+{
+  "original_run_id": "a1dc54293db246d88d631273e5da09dc",
+  "original_run_status": "FAILED",
+  "repair_status": "VERIFIED",
+  "change": "Add templates/error.html with escaped error messages",
+  "regression": {
+    "passed": 13,
+    "failed": 0
+  },
+  "independent": {
+    "passed": 5,
+    "failed": 0
+  },
+  "sandbox": {
+    "network": "none",
+    "image": "python:3.13-slim"
+  },
+  "verification_type": "Developer repair and independent deterministic Docker tests; not a new Graph run",
+  "files": {
+    "app.py": "895433d21ee2bfd18552527519ea76c1d4ec62c9fb79a97fb5c89271fbafc5af",
+    "db.py": "d9398b150e9e408db8a79237448718723ca133fb65a014378e3df5b9c392e966",
+    "INDEPENDENT_TESTS.txt": "f855236d8d4af13c5848bac988c5c3098bf3d0b6900403316c42e12325a3e911",
+    "README.md": "84232316f3e43b4101131a5c209e46a9537988f194288725bebd419cbbfce925",
+    "REGRESSION.txt": "95616d9ad7a789e40ef153ac3c3eafdf658b811c1e74511bd3de6f38e4202b9e",
+    "test_error_paths.py": "e97aef7834e6c61e4e774f48cd39d53130512c81719ed9a2177e35a6a33f4a4e",
+    "test_rules.py": "26f9efa3295ba496e256cb71aea776b15ac8a39e6582c3e7e548b3405fdde013",
+    "static/style.css": "926f00e584e51aa79f39de38a3b719fa7479738b3630eb084bca124c2db26a3d",
+    "templates/error.html": "c9b2662b0044090bc1574de214c7f0fb40baa544916786ff215f358a2bff9071",
+    "templates/index.html": "2e7d35946d3fbb5f75fa127c0b7c37a7b06e5f27879955bbebe24312928f2257",
+    "templates/organizer.html": "8a9d818ba89ec42eb0cb669d54a378503cb687139f73ae642c3129dadebb54b4",
+    "templates/session.html": "444846294457b842c16b9fd6afc51a2cede0677d58622aec7ff00b8e21b03ff7"
+  }
+}

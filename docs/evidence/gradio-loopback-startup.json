@@ -1,0 +1,9 @@
+{
+  "scenario": "Real Gradio launch with HTTP_PROXY, HTTPS_PROXY and ALL_PROXY pointing to an unavailable local proxy, and empty NO_PROXY",
+  "startup_completed": true,
+  "http_checks": {
+    "/": 200,
+    "/config": 200
+  },
+  "unit_and_ui_tests_passed": 11
+}

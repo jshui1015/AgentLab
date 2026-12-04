@@ -1,0 +1,20 @@
+{
+  "run_id": "934b6313e4394ffc82eb647549747d0c",
+  "deployment": {
+    "status": "RUNNING",
+    "container": "agentlab-app-82969aeb60bd7623fb1c481e",
+    "digest": "9f4d5162e65fbe1ef8808b0eaed67aa19fa91a3dda605bc4963920b920648eb3",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "url": "http://127.0.0.1:42498/"
+  },
+  "automatic_start": true,
+  "manual_start_required": false,
+  "http_status": 200,
+  "browser_title": "Workshop Registration",
+  "repeat_start_reused_container": true,
+  "targeted_tests": 29,
+  "new_model_generation": false
+}

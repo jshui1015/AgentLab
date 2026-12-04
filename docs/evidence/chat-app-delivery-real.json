@@ -1,0 +1,17 @@
+{
+  "run_id": "934b6313e4394ffc82eb647549747d0c",
+  "entry": "group_tasks.launch_auto",
+  "commands_verified": [
+    "stop this app",
+    "restart the app"
+  ],
+  "final_url": "http://127.0.0.1:42514/",
+  "final_deployment_status": "RUNNING",
+  "browser_verified": {
+    "task_reply_has_clickable_open_app_link": true,
+    "stop_button_absent": true
+  },
+  "checks_run": 67,
+  "passed": 65,
+  "skipped": 2
+}

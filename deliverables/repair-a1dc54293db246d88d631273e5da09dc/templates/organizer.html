@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer view - Workshop Registration</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Organizer view</h1>
+    <nav>
+      <a href="/">All sessions</a>
+      <a href="/organizer">Organizer view</a>
+    </nav>
+  </header>
+  <main>
+    <p class="intro">Participant lists per session. Confirmed participants are listed in order and can be checked in on the day; the waiting list is shown in arrival order.</p>
+    {{ session_blocks }}
+  </main>
+  <footer><p>Local demo &middot; Python standard library only &middot; data stored in SQLite</p></footer>
+</body>
+</html>

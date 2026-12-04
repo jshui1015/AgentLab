@@ -107,7 +107,7 @@ def web_evidence(events):
 
 def run_tool_loop(task, agent, executor, context, *, continuation=None, max_steps=16,
                   visible_messages=(), revise_generated_tests=False, bounded_research=False,
-                  inherited_draft_digests=None, web_limits=None):
+                  inherited_draft_digests=None, web_limits=None, allow_defect_reports=False):
     context_record = json.loads(json.dumps(asdict(context)))
     state = continuation or {"history": agent.history, "step": 0, "events": [], "last_result": None,
                              "pending": None, "context": context_record, "workspace": str(task.workspace)}
@@ -116,6 +116,8 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
     agent.history = [dict(m) for m in state["history"]]
     if isinstance(agent, JsonAgent) and context.allowed_tools is not None:
         tools = set(context.allowed_tools)
+        if allow_defect_reports:
+            tools.add("report_defect")
         if (context.agent_id == "coder" and context.subtask_id and
                 getattr(executor, "permission_task_id", None) == context.task_id
                 and getattr(executor, "execution_phase", None) == "coder"
@@ -225,6 +227,23 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
             if skipped:
                 status, execution_id, request_id = skipped, None, None
                 result = ToolResult(False, error="No network call made. Use previous evidence and write your declared outputs now.")
+            elif action.name == "report_defect":
+                validate_action(action)
+                path = action.arguments["path"]
+                if not allow_defect_reports or path not in task.input_files:
+                    status, execution_id, request_id = "FAILED", None, None
+                    result = ToolResult(False, error="Report only a declared upstream input; do not select arbitrary files or owners.")
+                else:
+                    defect = {key: action.arguments[key] for key in ("command", "expected", "actual")}
+                    defect["files"] = [path]
+                    event = {"step": state["step"] + 1, "action": action.name,
+                             "arguments": action.arguments, "status": "DEFECT_REPORTED",
+                             "execution_id": None, "request_id": None,
+                             "result": asdict(ToolResult(False, error=defect["actual"]))}
+                    return {"status": "FAILED", "error": defect["actual"],
+                            "events": [*state["events"], event], "defect_report": {
+                                "success": False, "revision_required": True,
+                                "feedback": "Upstream defect: " + defect["actual"], "defects": [defect]}}
             elif (action.name == "request_clarification" and not pending
                   and context.allowed_tools is not None and action.name not in context.allowed_tools):
                 status, execution_id, request_id = "FAILED", None, None

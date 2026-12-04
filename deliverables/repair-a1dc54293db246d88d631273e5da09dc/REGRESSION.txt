@@ -1,0 +1,21 @@
+
+Summary: 13 run, 13 passed, 0 failed, 0 errors
+
+test_state_survives_restart (__main__.Persistence.test_state_survives_restart) ... ok
+test_index_lists_three_sessions_with_capacity (__main__.Rule1MemberFlow.test_index_lists_three_sessions_with_capacity) ... ok
+test_register_confirmed_then_cancel (__main__.Rule1MemberFlow.test_register_confirmed_then_cancel) ... ok
+test_waiting_status_visible (__main__.Rule1MemberFlow.test_waiting_status_visible) ... ok
+test_duplicate_on_full_session_rejected (__main__.Rule2Duplicate.test_duplicate_on_full_session_rejected) ... ok
+test_duplicate_rejected_with_message (__main__.Rule2Duplicate.test_duplicate_rejected_with_message) ... ok
+test_cancel_confirmed_promotes_earliest_waiting (__main__.Rule3WaitingList.test_cancel_confirmed_promotes_earliest_waiting) ... ok
+test_cancel_waiting_does_not_promote (__main__.Rule3WaitingList.test_cancel_waiting_does_not_promote) ... ok
+test_new_registration_joins_waiting_in_order (__main__.Rule3WaitingList.test_new_registration_joins_waiting_in_order) ... ok
+test_seeded_full_session_has_ordered_waiting (__main__.Rule3WaitingList.test_seeded_full_session_has_ordered_waiting) ... ok
+test_checkin_confirmed_persists (__main__.Rule4Organizer.test_checkin_confirmed_persists) ... ok
+test_checkin_waiting_rejected (__main__.Rule4Organizer.test_checkin_waiting_rejected) ... ok
+test_organizer_page_lists_participants (__main__.Rule4Organizer.test_organizer_page_lists_participants) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 7.157s
+
+OK

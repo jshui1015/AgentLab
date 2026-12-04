@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workshop Registration</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Student Society Workshop Registration</h1>
+    <nav>
+      <a href="/">Sessions</a>
+      <a href="/organizer">Organizer view</a>
+    </nav>
+  </header>
+  <main>
+    <p class="intro">There are {{ session_count }} mock sessions. Open a session to register, cancel, or check your status.</p>
+    <table class="sessions">
+      <thead>
+        <tr><th>Session</th><th>Confirmed / Capacity</th><th>Waiting list</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {{ session_rows }}
+      </tbody>
+    </table>
+  </main>
+  <footer><p>Local demo &middot; Python standard library only &middot; data stored in SQLite</p></footer>
+</body>
+</html>

@@ -298,12 +298,28 @@ class GraphScheduler:
             # Find upstream Coder nodes; model-provided IDs cannot select arbitrary tasks.
             defects = review.get("defects", [])
             if role == "coder":
+                upstream = set()
+                pending = list(node.dependencies)
+                while pending:
+                    identity = pending.pop()
+                    if identity not in upstream:
+                        upstream.add(identity)
+                        pending.extend(by_id[identity].dependencies)
                 targets = {
-                    identity for identity in node.dependencies
+                    identity for identity in upstream
                     if self.registry.get(by_id[identity].assigned_agent_id).role == "coder"
                     and any(path in node.input_files and path in by_id[identity].output_files
                             for defect in defects for path in defect["files"])
                 }
+                if result.get("execution", {}).get("defect_report"):
+                    failed_files = {path for defect in defects for path in defect["files"]}
+                    if not failed_files or any(
+                        sum(path in by_id[i].output_files for i in targets) != 1
+                        for path in failed_files
+                    ):
+                        events.append({"subtask_id": node.id, "status": "FAILED",
+                                       "event_type": "defect.unroutable"})
+                        return
                 # An upstream retry also invalidates this consumer, through its normal dependency edge.
                 targets = targets or {node.id}
             else:
