@@ -101,7 +101,7 @@ class DockerRunner:
     def run_snapshot(self, workspace, script, output_root, outputs):
         return self.run_python(workspace,script, output_root=output_root, outputs=outputs)
 
-    def run_python(self, workspace: Path, script: str, *, output_root=None, outputs=(), cli_guard=None) -> ToolResult:
+    def run_python(self, workspace: Path, script: str, *, output_root=None, outputs=(), cli_guard=None, test_runner=None) -> ToolResult:
         started = monotonic()
         try:
             files = FileTools(workspace)
@@ -123,10 +123,16 @@ class DockerRunner:
         entry = target.relative_to(files.workspace).as_posix()
         guard_mount = []
         interpreter_args = ["python", "-B", "-X", "utf8", entry]
+        if cli_guard is not None and test_runner is None:
+            test_runner=Path(__file__).with_name("test_runner.py")
+        if test_runner is not None:
+            if output_root is None:raise ValueError('Trusted tests require an immutable execution snapshot')
+            guard_mount += ["--mount", f"type=bind,source={test_runner},target=/agentlab-test-runner.py,readonly"]
+            interpreter_args = ["python", "-I", "-S", "-B", "-X", "utf8", "/agentlab-test-runner.py", "test", entry]
         if cli_guard is not None:
             if output_root is None or outputs:
                 raise ValueError("Scoped CLI verification requires a fully read-only snapshot")
-            guard_mount = ["--mount", f"type=bind,source={cli_guard},target=/agentlab-cli-guard.py,readonly"]
+            guard_mount += ["--mount", f"type=bind,source={cli_guard},target=/agentlab-cli-guard.py,readonly"]
             interpreter_args = ["python", "-I", "-S", "-B", "-X", "utf8", "/agentlab-cli-guard.py", "test", entry]
         command = [
             "docker", "run", "--rm", "--name", name, *user,

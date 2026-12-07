@@ -1,0 +1,88 @@
+{
+  "status": "FAILED_STOPPED",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "group_id": "6950739489e64871b37589f017d292b0",
+  "task_completion_rate": 0.5,
+  "source_unchanged": true,
+  "source_changes": [],
+  "manual_code_or_oracle_edits": 0,
+  "clarification_replies": 1,
+  "reviewed_approvals": 2,
+  "memory_policy": "Normal application defaults, not isolated memory ablation",
+  "tasks": {
+    "1": {
+      "run_id": "67a2df5b89f24a74bf877e138694aa9a",
+      "status": "SUCCEEDED",
+      "metrics": {
+        "run_id": "67a2df5b89f24a74bf877e138694aa9a",
+        "status": "SUCCEEDED",
+        "node_count": 3,
+        "node_status_counts": {
+          "SUCCEEDED": 3
+        },
+        "terminal_node_count": 3,
+        "succeeded_node_count": 3,
+        "completion_rate": 1.0,
+        "execution_count": 3,
+        "node_execution_counts": {
+          "impl": 1,
+          "docs": 1,
+          "qa": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 7.34970130000147,
+        "cumulative_elapsed_seconds": 107.60196500000893,
+        "total_elapsed_seconds": 166.679025,
+        "active_elapsed_seconds": 107.60196500000893,
+        "human_wait_elapsed_seconds": 58.117094
+      }
+    },
+    "2": {
+      "run_id": "9ffda80af9ef4a56806b78e4c0a6798f",
+      "status": "FAILED",
+      "metrics": {
+        "run_id": "9ffda80af9ef4a56806b78e4c0a6798f",
+        "status": "FAILED",
+        "node_count": 4,
+        "node_status_counts": {
+          "SUCCEEDED": 3,
+          "FAILED": 1
+        },
+        "terminal_node_count": 4,
+        "succeeded_node_count": 3,
+        "completion_rate": 0.75,
+        "execution_count": 12,
+        "node_execution_counts": {
+          "dev-implement": 3,
+          "dev-tests": 3,
+          "release-docs": 3,
+          "qa-verify": 3
+        },
+        "revision_count": 2,
+        "process_elapsed_seconds": 382.5927796999895,
+        "cumulative_elapsed_seconds": 385.8325520000071,
+        "total_elapsed_seconds": 385.832568,
+        "active_elapsed_seconds": 385.8325520000071,
+        "human_wait_elapsed_seconds": 0
+      }
+    }
+  },
+  "confirmed_runtime_defect": {
+    "file": "src/sandbox/test_runner.py",
+    "operation": "suite mode runpy namespace copied to ModuleType without preserving module registration",
+    "symptom": "unittest setUpModule not invoked; all 26 delivered tests fail in setUp",
+    "reproduction": "fixture-runner-reproduction.json",
+    "standard_unittest_exit": 0,
+    "trusted_runner_exit": 1
+  },
+  "confirmed_browser_contract_defect": {
+    "round": "first final QA",
+    "symptom": "Expected 8 records in an empty browser database without fixture creation",
+    "expected": 8,
+    "actual": 0,
+    "classification": "Recorded application failure and caused producer rework, but the plan has no data-creation steps"
+  },
+  "browser_verdict": "NOT_PASSED: first browser run failed; final QA failed before successful browser revalidation",
+  "next_step": "Fix fixture lifecycle in trusted isolated suite runner and reject nonzero browser expectations without an executable fixture setup. Preserve this failed sample; perform a new run only after repairs."
+}

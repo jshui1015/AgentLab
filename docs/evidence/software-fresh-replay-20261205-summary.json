@@ -1,0 +1,47 @@
+{
+  "run_id": "0c1f643d0ad146a6a0e5c3d8598dd4e5",
+  "workflow_status": "FAILED",
+  "metrics": {
+    "run_id": "0c1f643d0ad146a6a0e5c3d8598dd4e5",
+    "status": "FAILED",
+    "node_count": 4,
+    "node_status_counts": {
+      "SUCCEEDED": 3,
+      "FAILED": 1
+    },
+    "terminal_node_count": 4,
+    "succeeded_node_count": 3,
+    "completion_rate": 0.75,
+    "execution_count": 9,
+    "node_execution_counts": {
+      "dev-implement": 2,
+      "dev-tests": 3,
+      "release-readme": 2,
+      "qa-verify": 2
+    },
+    "revision_count": 2,
+    "process_elapsed_seconds": 5.712341400000696,
+    "cumulative_elapsed_seconds": 160.33333129999937,
+    "total_elapsed_seconds": 430.770556,
+    "active_elapsed_seconds": 160.33333129999937,
+    "human_wait_elapsed_seconds": 268.415258
+  },
+  "approvals": 6,
+  "defects": [
+    {
+      "command": "run delivered test_app.py suite via loadTestsFromModule after importing app with a different BOOKINGS_DB",
+      "expected": "All test_app.py tests pass; the app and the suite's assertions operate on the same temporary database, so booking success yields 302 and active_bookings() reflects the inserted row.",
+      "actual": "7 of 11 tests FAIL: test_booking_success gets 409 instead of 302; test_overlap_rejected/test_adjacent_booking_allowed/test_cancel_frees_slot/test_rebook_after_cancel/test_same_slot_other_room_allowed fail with 'fixture booking failed' (409 != 302) and active_bookings() returns 0; test_concurrent_overlapping_bookings_only_one_succeeds gets [409, 409] instead of [302, 409]. The app's get_db() connects to the DB path fixed at first import, not test_app's own temp DB.",
+      "files": [
+        "test_app.py"
+      ]
+    }
+  ],
+  "task2": "NOT_STARTED: Task1 final QA failed, no verified predecessor delivery",
+  "artifact_validation": "FAILED",
+  "notes": [
+    "Fresh DeepSeek generation; no business source manually patched",
+    "Actual guarded review blockers: Flask g and threading Barrier/Thread outside permitted members; UI shows generic os reason",
+    "QA runs delivered test suite in same process after app is already imported; app DB_PATH stays on QA database while suite reads own temporary database; schema-only repair did not reset app DB_PATH"
+  ]
+}

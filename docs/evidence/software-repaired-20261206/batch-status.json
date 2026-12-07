@@ -1,0 +1,1 @@
+{"status":"FAILED_FIRST_TASK","reason":"verify.py was not recognized as a verification entry, so backend templates were omitted from the test node handoff. Fixed in next batch; old failure preserved."}

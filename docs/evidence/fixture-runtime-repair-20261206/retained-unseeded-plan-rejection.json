@@ -1,0 +1,6 @@
+{
+  "rejected": true,
+  "reason": "steps[9]: fresh browser storage has no executable fixture setup before a nonzero expectation. Python test fixtures do not populate the browser container. Create synthetic records through api_request writes or fill actual form fields then submit_fixture; filter clicks and GET requests are not fixture creation.",
+  "plan_unchanged": true,
+  "no_browser_execution": true
+}

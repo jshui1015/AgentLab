@@ -35,7 +35,7 @@ class ChatInputTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "data").mkdir()
         self.source = self.root / "data/sales.txt"
-        self.source.write_text(SALES)
+        self.source.write_bytes(SALES.encode("utf-8"))
         self.client = Mock()
         self.client.complete.return_value = intent()
         for patcher in (patch.object(chat, "PROJECT_ROOT", self.root),
@@ -111,7 +111,7 @@ class ChatInputTests(unittest.TestCase):
     def test_retry_after_missing_file_created_preserves_original_task(self):
         self.source.unlink()
         self.session.reply(REQUEST)
-        self.source.write_text(SALES)
+        self.source.write_bytes(SALES.encode("utf-8"))
         with patch.object(runs, "start_run", side_effect=self.execute):
             answer = self.session.reply("重试")
         self.assertIn("SUCCEEDED", answer)

@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-05",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "07ccf529c648463389d12123e9d09fc5",
+      "conversation_id": "bdfb061291fd4f1bb6d8e79b31c77fc6",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "a1bc44547336417aa713b5a08ae24e93",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Who needs to use this system, and how should bookings be shared? Specifically: (1) Will it run as a shared web app on a server that your whole team accesses (so everyone sees the same live bookings), or is a single-user local tool acceptable? (2) Do you need user accounts/login to attribute bookings and prevent unauthorized cancellations, or is a simple name field per booking enough? (3) Roughly how many meeting rooms and what details matter (capacity, location, equipment)? This determines the data model and whether SQLite on a shared server is appropriate."
+              },
+              "seconds": 1.230657700001757
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "79752eac7aad473f82652a1435638180",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "f2ca207e17f34312867f9f3b1589c886"
+              },
+              "seconds": 61.927655100000266
+            }
+          ],
+          "status": "WAITING_APPROVAL",
+          "run_id": "f2ca207e17f34312867f9f3b1589c886",
+          "metrics": {
+            "run_id": "f2ca207e17f34312867f9f3b1589c886",
+            "status": "WAITING_APPROVAL",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 1,
+              "WAITING_APPROVAL": 1,
+              "PENDING": 2
+            },
+            "terminal_node_count": 1,
+            "succeeded_node_count": 1,
+            "completion_rate": 1.0,
+            "execution_count": 2,
+            "node_execution_counts": {
+              "impl-core": 1,
+              "impl-tests": 1,
+              "docs": 0,
+              "qa": 0
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 57.22990779999964,
+            "cumulative_elapsed_seconds": 57.23562310000125,
+            "total_elapsed_seconds": null,
+            "active_elapsed_seconds": 57.23562310000125,
+            "human_wait_elapsed_seconds": 0.073602
+          }
+        }
+      }
+    }
+  }
+}

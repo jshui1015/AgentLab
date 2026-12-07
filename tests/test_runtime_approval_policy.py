@@ -118,7 +118,10 @@ class RuntimeApprovalTests(unittest.TestCase):
         self.init_git()
         action=Action('git_commit',{'message':'report','paths':'report.md'})
         waiting=self.executor.execute_action(self.ctx,action);self.decide(waiting)
+        before = self.file.stat().st_mode
         self.file.chmod(0o755)
+        if self.file.stat().st_mode == before:
+            self.skipTest("Filesystem does not represent executable mode changes")
         self.assertEqual(self.executor.execute_action(self.ctx,action,waiting.request_id).status,'MISMATCH')
         self.assertEqual(self.git('ls-files','--stage'),'')
 

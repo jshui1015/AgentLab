@@ -176,7 +176,8 @@ def tool_execution(fn):
                 if obs.row:
                     obs.row["status"] = status_of(result)
                     obs.update(request_id=getattr(result, "request_id", None),
-                               execution_id=getattr(result, "execution_id", None))
+                               execution_id=getattr(result, "execution_id", None),
+                               authorization_reused_from=getattr(result,"authorization_reused_from",None))
                     tool = getattr(result, "result", None)
                     if tool:
                         obs.body("output", tool.output)

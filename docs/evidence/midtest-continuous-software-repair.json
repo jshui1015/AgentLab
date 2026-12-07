@@ -1,0 +1,79 @@
+{
+  "original_failed_run": "1d8034b915f748078d31243cc11dbc7d",
+  "group_id": "b3b30851a5f145ada5b2b2775ad81634",
+  "conversation_id": "46dfbdef042d4fd5a69a41edde35352b",
+  "request": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+  "status": "SUCCEEDED",
+  "interventions": [
+    {
+      "request_id": "69cf4844ff8c40c8b4d558b9c3f6044e",
+      "kind": "reviewed_test_approval",
+      "approved_by": "coding_assistant"
+    },
+    {
+      "request_id": "1f6636cc3cc347a5bb82d862017d0f2f",
+      "kind": "reviewed_test_approval",
+      "approved_by": "coding_assistant"
+    },
+    {
+      "request_id": "b9fd7adcdf0a48a89a9acf6b5de0ab88",
+      "kind": "reviewed_final_qa",
+      "approved_by": "coding_assistant"
+    },
+    {
+      "request_id": "9c4392bc3b104d8f8ca32e72d3751eaa",
+      "kind": "reviewed_final_qa",
+      "approved_by": "coding_assistant"
+    }
+  ],
+  "run_id": "0197add4d5a34f028b0e697c907df0fb",
+  "result": {
+    "run_id": "0197add4d5a34f028b0e697c907df0fb",
+    "status": "WAITING_APPROVAL",
+    "clarification": null,
+    "error": null
+  },
+  "elapsed_seconds": 271.38771259994246,
+  "metrics": {
+    "run_id": "0197add4d5a34f028b0e697c907df0fb",
+    "status": "SUCCEEDED",
+    "node_count": 4,
+    "node_status_counts": {
+      "SUCCEEDED": 4
+    },
+    "terminal_node_count": 4,
+    "succeeded_node_count": 4,
+    "completion_rate": 1.0,
+    "execution_count": 4,
+    "node_execution_counts": {
+      "dev-implement": 1,
+      "dev-tests": 1,
+      "release-readme": 1,
+      "qa-verify": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 5.297195899998769,
+    "cumulative_elapsed_seconds": 325.3839663998224,
+    "total_elapsed_seconds": 626.220772,
+    "active_elapsed_seconds": 325.3839663998224,
+    "human_wait_elapsed_seconds": 300.822835
+  },
+  "resumes": [
+    {
+      "status": "WAITING_APPROVAL",
+      "seconds": 11.116257000016049
+    },
+    {
+      "status": "WAITING_APPROVAL",
+      "seconds": 30.14728010003455
+    },
+    {
+      "status": "WAITING_APPROVAL",
+      "seconds": 11.534319499973208
+    },
+    {
+      "status": "SUCCEEDED",
+      "seconds": 9.9473076001741
+    }
+  ]
+}

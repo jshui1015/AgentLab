@@ -141,7 +141,7 @@ class ArtifactContractTests(unittest.TestCase):
         nodes = self.parse()
         validate_contracts(task, nodes, nodes[-1])
 
-    def test_documentation_node_does_not_need_test_suite_as_implementation_input(self):
+    def test_documentation_node_receives_delivered_test_suite(self):
         app_outputs = ["app.py", "models.py", "templates/index.html"]
         self.plan = [
             node("impl", "coder", [], [], app_outputs),
@@ -154,7 +154,12 @@ class ArtifactContractTests(unittest.TestCase):
         nodes = self.parse()
         task = Task("dashboard", Path("unused"),
                     output_files=(*app_outputs, "test_dashboard.py", "README.md"))
-        validate_contracts(task, nodes, nodes[-1])
+        with self.assertRaisesRegex(ValueError, "test_dashboard.py"):
+            validate_contracts(task, nodes, nodes[-1])
+        from src.orchestration.artifacts import complete_planned_inputs
+        complete_planned_inputs(nodes,coder_ids={'coder'})
+        self.assertIn('test_dashboard.py',nodes[2].input_files)
+        validate_contracts(task,nodes,nodes[-1])
 
 
     def test_evidence_only_plan_cannot_cover_newsroom_deliverables(self):
@@ -172,3 +177,33 @@ class ArtifactContractTests(unittest.TestCase):
         self.plan[-1]["inputs"].extend(["news_report.md", "channel_pack.txt"])
         nodes = self.parse()
         validate_contracts(task, nodes, nodes[-1])
+
+
+class VerificationCompanionHandoffTests(unittest.TestCase):
+ def test_verify_named_script_receives_all_backend_companion_assets(self):
+  registry=AgentRegistry()
+  for role in ('coder','verifier'):registry.register(AgentProfile(role,role,(role,)))
+  rows=[node('impl','coder',[],[],['app.py','db.py','templates/index.html','static/style.css']),
+        node('verify','coder',['impl'],['app.py','db.py'],['verify.py']),
+        node('final','verifier',['impl','verify'],['app.py','db.py','templates/index.html','static/style.css','verify.py'],[])]
+  nodes=parse_plan(json.dumps({'subtasks':rows}),'task',registry)
+  complete_planned_inputs(nodes,coder_ids={'coder'})
+  self.assertIn('templates/index.html',nodes[1].input_files)
+  self.assertIn('static/style.css',nodes[1].input_files)
+  from src.sandbox.execution_snapshot import is_test_entry
+  for name in ['verify.py','verify_booking.py','booking_test.py','tests/custom.py']:self.assertTrue(is_test_entry(name))
+  self.assertFalse(is_test_entry('app.py'))
+
+
+class ApplicationPackageClosureTests(unittest.TestCase):
+ def test_planned_web_companions_are_delivered_but_tests_are_not(self):
+  from src.orchestration.artifacts import complete_application_deliverables
+  registry=AgentRegistry()
+  for role in ('coder','verifier'):registry.register(AgentProfile(role,role,(role,)))
+  nodes=parse_plan(json.dumps({'subtasks':[node('impl','coder',[],[],['app.py','models.py','templates/dashboard.html','static/dashboard.js','test_dashboard.py'])]}),'task',registry)
+  task=Task('Extend app',Path('.'),output_files=('app.py','README.md'))
+  outputs=complete_application_deliverables(task,nodes,coder_ids={'coder'})
+  self.assertTrue({'app.py','models.py','templates/dashboard.html','static/dashboard.js','README.md'}<=set(outputs))
+  self.assertNotIn('test_dashboard.py',outputs)
+  report=Task('Report',Path('.'),output_files=('proposal.md',))
+  self.assertEqual(complete_application_deliverables(report,nodes,coder_ids={'coder'}),report.output_files)

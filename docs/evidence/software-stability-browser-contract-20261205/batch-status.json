@@ -1,0 +1,5 @@
+{
+  "status": "STOPPED_FOR_REPAIR",
+  "reason": "Browser schema error reporting conflated unsupported keys with actions; a single correction fixed only one validation error at a time. Round 2 left safely awaiting approval.",
+  "completed_three_rounds": false
+}

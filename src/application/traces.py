@@ -42,6 +42,10 @@ def get_run_trace(run_id):
                   model_calls=len(generations), input_tokens=tokens("input_tokens"), output_tokens=tokens("output_tokens"),
                   pending_exports=sum(e["exported_at"] is None for e in result["outbox"]),
                   dependencies={n["id"]:n["dependencies"] for n in saved.get("nodes",[])})
+    from src.evaluation.validation_summary import summarize
+    result["validation_summary"] = summarize(saved.get("results",{}), result["metrics"].get("status","UNKNOWN"))
+    from src.observability.timing import breakdown
+    result["timing_breakdown"] = breakdown(result["observations"],result["metrics"])
     result["node_states"] = {n["id"]: {"status":n["status"], "attempt":n.get("attempt_count"), "actor_id":n.get("assigned_agent_id")} for n in saved.get("nodes",[])}
     result["errors"] = [o for o in result["observations"] if o["status"] in {"FAILED","INTERRUPTED","UNKNOWN"}]
     cfg = options()

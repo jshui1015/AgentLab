@@ -1,0 +1,77 @@
+{
+  "successful_runs": [
+    {
+      "name": "Task1",
+      "run_id": "360fd2699e584d13ab4fafce1f15eacd",
+      "metrics": {
+        "run_id": "360fd2699e584d13ab4fafce1f15eacd",
+        "status": "SUCCEEDED",
+        "node_count": 3,
+        "node_status_counts": {
+          "SUCCEEDED": 3
+        },
+        "terminal_node_count": 3,
+        "succeeded_node_count": 3,
+        "completion_rate": 1.0,
+        "execution_count": 3,
+        "node_execution_counts": {
+          "impl": 1,
+          "docs": 1,
+          "verify": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 60.5599600000005,
+        "cumulative_elapsed_seconds": 60.77759740000147,
+        "total_elapsed_seconds": 60.77761,
+        "active_elapsed_seconds": 60.77759740000147,
+        "human_wait_elapsed_seconds": 0
+      },
+      "approval_count": 0
+    },
+    {
+      "name": "Task2 final retry",
+      "run_id": "bcda8153d1114bcc81fc3696ac2bca29",
+      "metrics": {
+        "run_id": "bcda8153d1114bcc81fc3696ac2bca29",
+        "status": "SUCCEEDED",
+        "node_count": 3,
+        "node_status_counts": {
+          "SUCCEEDED": 3
+        },
+        "terminal_node_count": 3,
+        "succeeded_node_count": 3,
+        "completion_rate": 1.0,
+        "execution_count": 3,
+        "node_execution_counts": {
+          "impl": 1,
+          "docs": 1,
+          "qa": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 104.75438840000061,
+        "cumulative_elapsed_seconds": 105.0730739999999,
+        "total_elapsed_seconds": 105.073079,
+        "active_elapsed_seconds": 105.0730739999999,
+        "human_wait_elapsed_seconds": 0
+      },
+      "approval_count": 0
+    }
+  ],
+  "prior_failed_task2_runs": [
+    "6365a40f65584d038af32c07781671aa",
+    "f94fa016b20f45d3b6724c14bea5499f",
+    "36e0084a746f4731809a33438f73159e"
+  ],
+  "original_failure_preserved": "0c1f643d0ad146a6a0e5c3d8598dd4e5",
+  "browser_evidence": [
+    "software-isolation-task1-browser-confirmed.json",
+    "software-isolation-task2-browser.json"
+  ],
+  "snapshot_replay": "isolated-suite-failed-snapshot-replay.json",
+  "scope": "Final successful Task2 is a separate retry, not an uninterrupted first-attempt success. No manual business-source patch.",
+  "targeted_final_tests": {
+    "run": 10,
+    "passed": 10,
+    "scope": "Isolation, import-path alias boundary, and zero-test controls"
+  }
+}

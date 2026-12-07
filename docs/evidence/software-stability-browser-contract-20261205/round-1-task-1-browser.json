@@ -1,0 +1,153 @@
+{
+  "run_id": "d76b3afe9215457e87359a8c325702bb",
+  "plan": {
+    "path": "/",
+    "steps": [
+      {
+        "action": "assert_count",
+        "selector": "#book-room option",
+        "value": 4
+      },
+      {
+        "action": "fill",
+        "selector": "#view-date",
+        "value": "2030-01-15"
+      },
+      {
+        "action": "click",
+        "selector": "#refresh-btn"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-15"
+      },
+      {
+        "action": "select",
+        "selector": "#book-room",
+        "value": "1"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-end",
+        "value": "10:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-booker",
+        "value": "BrowserAlice"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings-body",
+        "value": "BrowserAlice"
+      },
+      {
+        "action": "accept_dialog",
+        "selector": "body"
+      },
+      {
+        "action": "click",
+        "selector": "#bookings-body button"
+      },
+      {
+        "action": "assert_count",
+        "selector": "#bookings-body button",
+        "value": 0
+      },
+      {
+        "action": "assert_text",
+        "selector": "#flash",
+        "value": "cancelled"
+      }
+    ]
+  },
+  "result": {
+    "success": true,
+    "steps": [
+      {
+        "step": 1,
+        "action": "assert_count",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 11,
+        "action": "accept_dialog",
+        "passed": true
+      },
+      {
+        "step": 12,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 13,
+        "action": "assert_count",
+        "passed": true
+      },
+      {
+        "step": 14,
+        "action": "assert_text",
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  }
+}

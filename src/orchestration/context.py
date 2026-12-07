@@ -90,7 +90,7 @@ def model_history(history, last_turns=8):
             prior_action = {}
         if not isinstance(prior_action, dict):
             continue
-        if prior_action.get('name') not in {'read_file', 'web_search', 'fetch_url', 'run_python'}:
+        if prior_action.get('name') not in {'read_file', 'read_files', 'web_search', 'fetch_url', 'run_python'}:
             continue
         observation['last_result']['output'] = clipped(observation['last_result'].get('output', ''), 3000)
         message['content'] = json.dumps({'task_id':observation.get('task_id'), 'last_result':observation['last_result']}, ensure_ascii=False)

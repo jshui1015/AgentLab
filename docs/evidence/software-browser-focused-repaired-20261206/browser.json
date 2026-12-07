@@ -1,0 +1,476 @@
+{
+  "run_id": "5f084015d3fa411abd63d866856dfe06",
+  "contract": {
+    "entry": "app.py",
+    "framework": "flask",
+    "path": "/",
+    "steps": [
+      {
+        "action": "assert_visible",
+        "selector": "#booking-form",
+        "value": ""
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-07"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "1"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "10:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "Alice"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "Alice"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "2"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "11:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "Bob"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "Bob"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-09"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "3"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "14:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "15:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "Carol"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "Carol"
+      },
+      {
+        "action": "click",
+        "selector": "#bookings form.cancel-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "No bookings for this date yet."
+      },
+      {
+        "action": "click",
+        "selector": "a.nav-link"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#filters",
+        "value": ""
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-01"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-31"
+      },
+      {
+        "action": "click",
+        "selector": "#filters button[type=submit]"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#summary",
+        "value": ""
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(1) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(3) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(3) td:nth-child(4)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(1) td:nth-child(5)",
+        "value": 60
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(5)",
+        "value": 120
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-bookings",
+        "name": "bookings",
+        "mode": "screenshot"
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-hours",
+        "name": "hours",
+        "mode": "screenshot"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "click",
+        "selector": "#filters button[type=submit]"
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(1) td:nth-child(2)",
+        "value": 0
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(5)",
+        "value": 120
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-bookings",
+        "name": "bookings",
+        "mode": "screenshot"
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-hours",
+        "name": "hours",
+        "mode": "screenshot"
+      }
+    ]
+  },
+  "result": {
+    "success": true,
+    "steps": [
+      {
+        "step": 1,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 11,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 12,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 13,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 14,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 15,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 16,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 17,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 18,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 19,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 20,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 21,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 22,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 23,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 24,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 25,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 26,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 27,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 28,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 29,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 30,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 31,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 32,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 33,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 34,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 35,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 36,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 37,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 38,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 39,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 40,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 41,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 42,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 43,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 44,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 45,
+        "action": "assert_changed",
+        "passed": true
+      },
+      {
+        "step": 46,
+        "action": "assert_changed",
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  }
+}

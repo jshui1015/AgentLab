@@ -1,0 +1,92 @@
+{
+  "8b77d9bfe20d9644": {
+    "id": "8b77d9bfe20d9644",
+    "reporter": "qa-verify",
+    "status": "RESOLVED",
+    "command": "pytest.main(['-q','test_app.py']) invoked from independent QA suite then subsequent booking on Room A 2031-03-10",
+    "expected": "Delivered test_app.py isolates its database and leaves no residual bookings; a fresh valid booking returns 201",
+    "actual": "409 'That time slot is already booked for Room A on 2031-03-10' — delivered suite leaked bookings into the shared configured DB",
+    "files": [
+      "test_app.py"
+    ],
+    "document_review": {},
+    "first_attempt": 1,
+    "last_failure_attempt": 1,
+    "retest": {
+      "scripts": [
+        "test_app.py",
+        "verification_tests/test_result.py"
+      ],
+      "sha256": "928db48dffc41cde9c02ad96c5c6fa8d7b38489817caf967257c35331af7c596",
+      "defect_id": "8b77d9bfe20d9644",
+      "retest_runs": [
+        {
+          "script": "test_app.py",
+          "execution_id": "633a7be30b25419f9df21a8e68302cdc",
+          "source_sha256": "a2955d09164958fb3b9feacb45636a2c370126862bf19b4f6af1564cf3ef994b"
+        },
+        {
+          "script": "test_app.py",
+          "execution_id": "22f60452e0b149c184ab87c5bc30b336",
+          "source_sha256": "a2955d09164958fb3b9feacb45636a2c370126862bf19b4f6af1564cf3ef994b"
+        }
+      ]
+    },
+    "failure_history": [
+      {
+        "attempt": 1,
+        "actual": "409 'That time slot is already booked for Room A on 2031-03-10' — delivered suite leaked bookings into the shared configured DB"
+      }
+    ],
+    "owners": [
+      "dev-tests"
+    ],
+    "revision": 1,
+    "retest_attempt": 3
+  },
+  "2d85464d325ee83e": {
+    "id": "2d85464d325ee83e",
+    "reporter": "qa-verify",
+    "status": "RESOLVED",
+    "command": "test_app.py run history",
+    "expected": "Deterministic pass",
+    "actual": "Earlier run: 6 failed, 3 passed; later run: 9 passed — flaky/non-isolated",
+    "files": [
+      "test_app.py"
+    ],
+    "document_review": {},
+    "first_attempt": 1,
+    "last_failure_attempt": 1,
+    "retest": {
+      "scripts": [
+        "test_app.py",
+        "verification_tests/test_result.py"
+      ],
+      "sha256": "928db48dffc41cde9c02ad96c5c6fa8d7b38489817caf967257c35331af7c596",
+      "defect_id": "2d85464d325ee83e",
+      "retest_runs": [
+        {
+          "script": "test_app.py",
+          "execution_id": "633a7be30b25419f9df21a8e68302cdc",
+          "source_sha256": "a2955d09164958fb3b9feacb45636a2c370126862bf19b4f6af1564cf3ef994b"
+        },
+        {
+          "script": "test_app.py",
+          "execution_id": "22f60452e0b149c184ab87c5bc30b336",
+          "source_sha256": "a2955d09164958fb3b9feacb45636a2c370126862bf19b4f6af1564cf3ef994b"
+        }
+      ]
+    },
+    "failure_history": [
+      {
+        "attempt": 1,
+        "actual": "Earlier run: 6 failed, 3 passed; later run: 9 passed — flaky/non-isolated"
+      }
+    ],
+    "owners": [
+      "dev-tests"
+    ],
+    "revision": 1,
+    "retest_attempt": 3
+  }
+}

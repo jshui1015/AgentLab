@@ -51,6 +51,8 @@ class Task:
     clarifications: tuple[dict, ...] = ()
     requirement_tracking: bool = False
     requirement_ledger: tuple[dict, ...] = ()
+    browser_checks: dict | None = None
+    feature_entries: tuple[dict, ...] | None = None
 
 
 @dataclass(frozen=True)

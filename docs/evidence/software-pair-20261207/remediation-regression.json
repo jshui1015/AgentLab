@@ -1,0 +1,27 @@
+{
+  "scope": "Task continuation remediation; actual completed unittest invocations",
+  "suites": [
+    {
+      "name": "combined regression",
+      "run": 164,
+      "passed": 147,
+      "skipped": 17,
+      "failed": 0
+    },
+    {
+      "name": "Docker deployment and browser contracts",
+      "run": 18,
+      "passed": 18,
+      "skipped": 0,
+      "failed": 0
+    },
+    {
+      "name": "request persistence and shared protocol follow-up",
+      "run": 33,
+      "passed": 32,
+      "skipped": 1,
+      "failed": 0
+    }
+  ],
+  "note": "Counts overlap between invocations; do not sum as unique cases. Live API and final artifact validation are separate."
+}

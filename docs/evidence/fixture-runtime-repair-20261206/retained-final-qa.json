@@ -1,0 +1,10 @@
+{
+  "source_run": "9ffda80af9ef4a56806b78e4c0a6798f",
+  "source_modified": false,
+  "entry": "verification_tests/test_final.py",
+  "reviewed_approval": false,
+  "status": "SUCCEEDED",
+  "success": true,
+  "output": "ISOLATED_DELIVERED_SUITE: /workspace/verify.py\n..........................\n----------------------------------------------------------------------\nRan 26 tests in 0.143s\n\nOK\n",
+  "error": "test_dashboard_route (__main__.TestDashboard.test_dashboard_route) ... ok\ntest_default_range (__main__.TestDashboard.test_default_range) ... ok\ntest_empty_range (__main__.TestDashboard.test_empty_range) ... ok\ntest_existing_routes (__main__.TestDashboard.test_existing_routes) ... ok\ntest_invalid_and_reversed (__main__.TestDashboard.test_invalid_and_reversed) ... ok\ntest_metrics_independent (__main__.TestDashboard.test_metrics_independent) ... ok\ntest_persistence_reopen (__main__.TestDashboard.test_persistence_reopen) ... ok\ntest_range_change (__main__.TestDashboard.test_range_change) ... ok\ntest_static_assets (__main__.TestDashboard.test_static_assets) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed file <_io.BufferedReader name='/workspace/static/style.css'>\n  if method() is not None:\nResourceWarning: Enable tracemalloc to get the object allocation traceback\n/usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed file <_io.BufferedReader name='/workspace/static/dashboard.js'>\n  if method() is not None:\nResourceWarning: Enable tracemalloc to get the object allocation traceback\nok\ntest_delivered_verify_suite (__main__.TestDeliveredSuite.test_delivered_verify_suite) ... ----------------------------------------------------------------------\nRan 1 test in 0.601s\n\nOK\nok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.758s\n\nOK\n"
+}

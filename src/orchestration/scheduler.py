@@ -15,8 +15,12 @@ from src.orchestration.delegation_policy import DelegationPolicy
 def parse_plan(response, task_id, registry, max_tasks=8):
     raw = json.loads(response)
     if not isinstance(raw, dict) or "subtasks" not in raw or set(raw) - {
-            "subtasks", "python_dependencies", "user_deliverables", "requirement_ledger"}:
+            "subtasks", "python_dependencies", "user_deliverables", "requirement_ledger", "deployment"}:
         raise ValueError("计划顶层需要 subtasks，可额外声明 python_dependencies、user_deliverables 和 requirement_ledger；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
+    if "deployment" in raw:
+        from src.application.deployment_contract import validate_deployment
+        validate_deployment(raw["deployment"], [path for row in raw.get("subtasks", [])
+            if isinstance(row, dict) for path in row.get("outputs", [])])
     rows = raw["subtasks"]
     if not isinstance(rows, list) or not 1 <= len(rows) <= max_tasks:
         raise ValueError("子任务数量超出预算")
@@ -114,6 +118,7 @@ class GraphScheduler:
         children = {}
         history, revision_feedback = [], {}
         revisions = 0
+        defect_ledger = {}
         for node in nodes:
             node.max_attempts = 1 + self.max_revisions
         if resume:
@@ -131,6 +136,7 @@ class GraphScheduler:
             results, events, children = saved["results"], saved["events"], saved["children"]
             continuations = saved.get("continuations", {})
             history, revision_feedback, revisions = saved["history"], saved["feedback"], saved["revisions"]
+            defect_ledger = saved.get("defect_ledger", {})
             if self.negotiator is not None and saved["negotiation"] is not None:
                 self.negotiator.restore(saved["negotiation"])
             for node in nodes:
@@ -157,7 +163,7 @@ class GraphScheduler:
                 "metadata": metadata or {}, "nodes": [to_record(n) for n in nodes],
                 "results": results, "events": events, "children": children,
                 "history": history, "feedback": revision_feedback, "revisions": revisions,
-                "continuations": continuations, **clock.snapshot(),
+                "continuations": continuations, "defect_ledger": defect_ledger, **clock.snapshot(),
                 **(checkpoint_extra() if checkpoint_extra else {}),
                 "negotiation": self.negotiator.snapshot() if self.negotiator else None})
         if self.negotiator is not None:
@@ -214,6 +220,11 @@ class GraphScheduler:
                     return
             if children.get(node.id):
                 result = {**result, "delegated_results": {c: results[c] for c in children[node.id]}}
+            from src.orchestration.defect_ledger import update as update_defects
+            update_defects(defect_ledger, node.id, result, node.attempt_count)
+            if (metadata or {}).get("track_defects") and result["success"] and any(
+                    item["reporter"] == node.id and item["status"] != "RESOLVED" for item in defect_ledger.values()):
+                result = {**result, "success":False, "error":"Previously reported defects lack matching runtime tests or independent document re-review evidence."}
             results[node.id] = result
             if node.attempt_count and not any(e["event_type"] == "subtask.attempt.finished" and e["subtask_id"] == node.id and e["data"]["attempt"] == node.attempt_count for e in clock.events):
                 clock.emit("subtask.attempt.finished", node, {"attempt": node.attempt_count, "status": "SUCCEEDED" if result["success"] else "FAILED"})
@@ -246,6 +257,10 @@ class GraphScheduler:
                         clock.emit("subtask.attempt.started", node, {"attempt": node.attempt_count})
                     inputs = {d: results[d] for d in node.dependencies}
                     inputs.update({c: results[c] for c in children.get(node.id, [])})
+                    if (metadata or {}).get('track_defects'):
+                        pending_defects=[item for item in defect_ledger.values()
+                            if item['reporter']==node.id and item['status']!='RESOLVED']
+                        if pending_defects:inputs['__unresolved_defects__']=deepcopy(pending_defects)
                     if node.id in revision_feedback:
                         inputs["__revision__"] = revision_feedback[node.id]
                         previous = next(
@@ -320,7 +335,18 @@ class GraphScheduler:
                         events.append({"subtask_id": node.id, "status": "FAILED",
                                        "event_type": "defect.unroutable"})
                         return
-                # An upstream retry also invalidates this consumer, through its normal dependency edge.
+                # A test-producing Coder may expose a defect in code owned by
+                # its prerequisite. A failed runtime assertion is evidence of
+                # that defect even when the reviewer omitted structured file
+                # ownership. Rework the producer, then invalidate this test
+                # node and all downstream consumers together.
+                if not targets and any(path.startswith('test_') or '/test_' in path
+                                       for path in node.output_files):
+                    targets = {identity for identity in upstream
+                               if self.registry.get(by_id[identity].assigned_agent_id).role == 'coder'
+                               and any(path in node.input_files and path in by_id[identity].output_files
+                                       and path.endswith('.py') and not path.startswith('test_')
+                                       for path in by_id[identity].output_files)}
                 targets = targets or {node.id}
             else:
                 upstream = set()
@@ -381,6 +407,10 @@ class GraphScheduler:
                 for item in exhausted:
                     item.max_attempts = item.attempt_count + 1
             revisions += 1
+            for defect in defect_ledger.values():
+                owners = [identity for identity in targets if set(defect['files']) & set(by_id[identity].output_files)]
+                if owners and defect['status'] != 'RESOLVED':
+                    defect.update(status='AWAITING_RETEST',owners=sorted(owners),revision=revisions)
             clock.emit("revision.started", data={"revision_no": revisions, "affected_subtask_ids": sorted(affected),
                                                       **({"scope": "report_only"} if report_correction else {})})
             feedback = review.get("feedback") or review.get("error") or "验收失败，请修改后重新执行"
@@ -497,4 +527,4 @@ class GraphScheduler:
         save()
         return {**clock.snapshot(), "task_id": task_id, "status": waiting or ("SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED"),
                 "subtasks": [to_record(n) for n in nodes], "results": results, "events": events,
-                "revision_count": revisions, "invalidated_results": history}
+                "revision_count": revisions, "invalidated_results": history, "defect_ledger": defect_ledger}

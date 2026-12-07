@@ -1,0 +1,132 @@
+{
+  "profile": "workshop-standard-http-v1",
+  "provenance": "Fixed external checks for three mock sessions and registration rules; bindings target the workshop reference delivery, not arbitrary web apps.",
+  "steps": [
+    {
+      "id": "sessions-visible",
+      "path": "/",
+      "contains": [
+        "Python Basics Workshop",
+        "Data Visualisation Lab",
+        "Public Speaking Clinic",
+        "FULL"
+      ]
+    },
+    {
+      "id": "register-confirmed",
+      "method": "POST",
+      "path": "/register",
+      "data": {
+        "session_id": "2",
+        "member": "external_qa"
+      },
+      "contains": [
+        "Confirmed",
+        "3/4"
+      ]
+    },
+    {
+      "id": "duplicate-rejected",
+      "method": "POST",
+      "path": "/register",
+      "data": {
+        "session_id": "2",
+        "member": "external_qa"
+      },
+      "contains": [
+        "already",
+        "3/4"
+      ]
+    },
+    {
+      "id": "join-full-waiting-list",
+      "method": "POST",
+      "path": "/register",
+      "data": {
+        "session_id": "1",
+        "member": "external_waiter"
+      },
+      "contains": [
+        "Waiting list"
+      ]
+    },
+    {
+      "id": "second-waiter-ordered",
+      "method": "POST",
+      "path": "/register",
+      "data": {
+        "session_id": "1",
+        "member": "external_second"
+      },
+      "contains": [
+        "Waiting list (position 2)"
+      ]
+    },
+    {
+      "id": "cancel-confirmed",
+      "method": "POST",
+      "path": "/cancel",
+      "data": {
+        "session_id": "1",
+        "member": "alice"
+      }
+    },
+    {
+      "id": "earliest-waiter-promoted",
+      "path": "/?member=external_waiter",
+      "contains": [
+        "Confirmed"
+      ],
+      "excludes": [
+        "Waiting list (position"
+      ]
+    },
+    {
+      "id": "second-waiter-not-promoted",
+      "path": "/?member=external_second",
+      "contains": [
+        "Waiting list"
+      ],
+      "excludes": [
+        "class='ok'>Confirmed"
+      ]
+    },
+    {
+      "id": "restart-with-preserved-data",
+      "restart": true
+    },
+    {
+      "id": "confirmed-persists",
+      "path": "/?member=external_qa",
+      "contains": [
+        "Confirmed"
+      ]
+    },
+    {
+      "id": "promotion-persists",
+      "path": "/?member=external_waiter",
+      "contains": [
+        "Confirmed"
+      ],
+      "excludes": [
+        "Waiting list (position"
+      ]
+    },
+    {
+      "id": "cancel-registration",
+      "method": "POST",
+      "path": "/cancel",
+      "data": {
+        "session_id": "2",
+        "member": "external_qa"
+      }
+    },
+    {
+      "id": "cancelled-record-not-confirmed",
+      "path": "/?member=external_qa",
+      "excludes": [
+        "class='ok'>Confirmed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "session_id": "7abcdfd20e514299918166523daacb9a",
+  "run_id": "21864d2cebf24924b24b39576992c312",
+  "request": "Build a minimal offline Python standard-library web app. Deliver app.py, templates/index.html and README.md. The home page must show Reliability Demo and a local HTML template. GET /health must return HTTP 200 and JSON {\"status\":\"ok\"}. No authentication, no third-party packages, no external services. Use an HTTPServer adapter, an explicit deployment manifest with a local /health check, and port 8093. Include brief usage instructions and independently test the HTTP routes. The scope is complete: choose sensible implementation details and proceed without clarification.",
+  "answer": "Task status: WAITING_APPROVAL\nRun ID: 21864d2cebf24924b24b39576992c312\nTask configuration: D:\\hkust\\NLP\\agentlab\\tasks\\generated\\60e5d34321b34002b19e4ebfa69874ac.json\nOutput directory: D:\\hkust\\NLP\\agentlab\\runs\\21864d2cebf24924b24b39576992c312\nVerification is incomplete. Check the run status for details.\nReview requests: python -m src.cli.app requests --run-id 21864d2cebf24924b24b39576992c312\n节点 coder_app：This action is awaiting approval.\nCheck status: python -m src.cli.app status --run-id 21864d2cebf24924b24b39576992c312",
+  "status": "SUCCEEDED",
+  "deployment": {
+    "status": "RUNNING",
+    "container": "agentlab-app-5a9d7e53279ef70759fb15dd",
+    "digest": "0fa036dadd65ad8df2207433c795313bfa46207b792333f93edec77159b9cd71",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8093,
+      "health_path": "/health",
+      "data_directory": "/data"
+    },
+    "port": 8093,
+    "health_path": "/health",
+    "data_directory": "/data",
+    "url": "http://127.0.0.1:44152/"
+  },
+  "contract": {
+    "framework": "python_http",
+    "entry": "app.py",
+    "port": 8093,
+    "health_path": "/health",
+    "data_directory": "/data"
+  },
+  "health": {
+    "status": 200,
+    "body": "{\"status\": \"ok\"}"
+  }
+}

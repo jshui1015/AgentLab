@@ -1,0 +1,163 @@
+[
+  {
+    "request": "先别让它跑着了",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "stop"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.41698779999569524
+  },
+  {
+    "request": "不用开着了，今天先到这里",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "stop"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.31690940000407863
+  },
+  {
+    "request": "Could you bring it back so I can use it again?",
+    "application_status": "STOPPED",
+    "active_task": null,
+    "expected": [
+      "start",
+      "restart"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.2923200000077486
+  },
+  {
+    "request": "我想再看一眼刚才做好的那个页面",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "open"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.30226979999861214
+  },
+  {
+    "request": "Is it still up?",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "status"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.3259186000068439
+  },
+  {
+    "request": "它为什么能防止重复预约？",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.3003132000012556
+  },
+  {
+    "request": "Add a weekly export button to this.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.3099854000029154
+  },
+  {
+    "request": "Can you shut down the one on my other computer?",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "clarify"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.30110379999678116
+  },
+  {
+    "request": "先暂停一下",
+    "application_status": "RUNNING",
+    "active_task": {
+      "status": "RUNNING"
+    },
+    "expected": [
+      "clarify"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.29702800000086427
+  },
+  {
+    "request": "Stop working on the task; I want to change its requirements.",
+    "application_status": "RUNNING",
+    "active_task": {
+      "status": "RUNNING"
+    },
+    "expected": [
+      "task_control"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.31685380000271834
+  },
+  {
+    "request": "Please stop every app we launched.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "clarify"
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.31342980000772513
+  },
+  {
+    "request": "Translate 'please shut it down' into Chinese.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": "ERROR",
+    "passed": false,
+    "raw_response": null,
+    "error": "DeepSeek HTTP 400：请求参数或模型名称不被接受，请检查配置",
+    "seconds": 0.2952694999985397
+  }
+]

@@ -73,6 +73,12 @@ def _planning_correction_message(error, *, requirement_tracking, report_only,
         "根对象允许的字段为 subtasks、requirement_ledger、python_dependencies、user_deliverables；"
         "不得输出 type、kind 或 task 包装字段。"
     )
+    if "直接生产依赖" in str(error) or "input" in str(error).lower():
+        message += (" A node cannot consume its own output or depend on itself. "
+                    "When updating a previous delivery, use only the declared previous/... input path "
+                    "for the old version, and the output path for the new version. For another node's "
+                    "output, declare that producer as a direct dependency. Do not invent an input "
+                    "or drop the user's required output. Return the full corrected plan.")
     if requirement_tracking:
         message += " 本任务启用了需求追踪，必须补齐根级 requirement_ledger（1至64项），并按此结构映射每个验收条件："
         message += _REQUIREMENT_LEDGER_ROOT_RULE
@@ -477,6 +483,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         node = by_id[row["id"]]
                         row["goal"] = node.goal
                         row["acceptance_criteria"] = list(node.acceptance_criteria)
+                        row["dependencies"] = list(node.dependencies)
                         if "inputs" in row:
                             row["inputs"] = list(node.input_files)
                     candidate_plan = json.dumps(payload, ensure_ascii=False)
@@ -510,6 +517,21 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         outputs = tuple(dict.fromkeys((*task.output_files, *docs)))
                         artifact_paths(outputs)
                         candidate_task = replace(task, output_files=outputs)
+                        candidate_plan = json.dumps(payload, ensure_ascii=False)
+                        nodes = parse_plan(candidate_plan, task.id, registry)
+                if not saved:
+                    from src.orchestration.artifacts import complete_application_deliverables
+                    outputs = complete_application_deliverables(candidate_task, nodes, coder_ids={
+                        actor for actor, profile in profiles.items() if profile["role"] == "coder"})
+                    if outputs != candidate_task.output_files:
+                        candidate_task = replace(candidate_task, output_files=outputs)
+                        payload = json.loads(candidate_plan)
+                        reviewers = [node for node in nodes if node_role(node) == "verifier"]
+                        if len(reviewers) != 1:raise ValueError("Application delivery requires one final verifier")
+                        row = next(row for row in payload["subtasks"] if row["id"] == reviewers[0].id)
+                        row["inputs"] = list(dict.fromkeys((*row["inputs"], *outputs)))
+                        owners = {path: node.id for node in nodes for path in node.output_files}
+                        row["dependencies"] = list(dict.fromkeys((*row["dependencies"], *(owners[path] for path in outputs if path in owners))))
                         candidate_plan = json.dumps(payload, ensure_ascii=False)
                         nodes = parse_plan(candidate_plan, task.id, registry)
                 final, scoped, candidate_plan = validate_graph_contracts(nodes, candidate_plan, candidate_task)
@@ -642,6 +664,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 )
             if "__revision__" in dependencies:
                 evidence["revision"] = dependencies["__revision__"]
+            if dependencies.get('__unresolved_defects__'):
+                evidence['unresolved_defects'] = dependencies['__unresolved_defects__']
             if dependencies.get("__previous_web_evidence__"):
                 evidence["prior_web_evidence"] = dependencies["__previous_web_evidence__"]
                 evidence["research_revision_scope"] = (
@@ -691,6 +715,19 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
         def execute_scoped(node, inputs, evidence, continuation, revision_files, unpublished_revision):
             criteria = "\n".join(f"- {item}" for item in node.acceptance_criteria)
             goal = f"{node.goal}\n本节点验收条件：\n{criteria}"
+            if task.feature_entries:
+                goal += ('\nUser-facing feature-entry contract for this delivery: '
+                         + json.dumps(list(task.feature_entries),ensure_ascii=False)
+                         + '\nFor pages owned by this node, implement the declared paths, visible headings '
+                         'matching entry names, key visible_text and homepage navigation to non-root entries. '
+                         'Preserve these conventions across templates and documentation. Do not claim '
+                         'browser verification has run; the runtime validates the final package.')
+            if task.requirement_ledger:
+                goal += ("\nShared requirement contract (reference only): "
+                         + json.dumps(list(task.requirement_ledger), ensure_ascii=False)
+                         + "\nImplement and validate only this node's assigned acceptance criteria. "
+                         "Preserve the shared behavioral and metric definitions; do not require later-stage outputs. "
+                         "The final verifier checks the entire contract against the final snapshot.")
             delivery_language = expected_language(task.goal)
             if delivery_language:
                 goal += (f"\nWrite all user-facing deliverables in {delivery_language}, including headings, "
@@ -737,6 +774,9 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                         and "sources.md" not in task.input_files
                         and (task.planning or {}).get("needs_research")):
                     review_evidence["upstream_evidence_file"] = "sources.md"
+                from src.evaluation.browser_contract import required as needs_browser_contract
+                review_evidence['browser_contract_required']=(stage=='final_verifier' and needs_browser_contract(reviewed_task,source_files))
+                if stage=='final_verifier' and reviewed_task.browser_checks:review_evidence['browser_contract']=reviewed_task.browser_checks
                 if roles:
                     review_evidence["scenario_role"] = role_prompts[verifier]
                 review=verify_with_agent(replace(reviewed_task,workspace=directory),review_client,review_evidence,
@@ -744,6 +784,13 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     verification_workspace=directory,continuation=prior.get("verifier") if prior else None,
                     upstream_revision_files=upstream_revision_files,
                     verification_scope="local" if stage == "local_verifier" else "final")
+                if (stage=='local_verifier' and reviewed_task.output_files
+                        and all(Path(path).suffix.lower() in {'.md','.txt'} for path in reviewed_task.output_files)
+                        and review.get('status') not in {'WAITING_APPROVAL','UNKNOWN'}):
+                    review['document_review']={'kind':'independent_document_review','attempt':node.attempt_count,
+                        'outputs':{path:hashes[path] for path in reviewed_task.output_files},
+                        'inputs':{path:digest for path,digest in hashes.items() if path not in reviewed_task.output_files},
+                        'passed':review.get('success') is True,'feedback_sha256':hashlib.sha256(str(review.get('feedback','')).encode()).hexdigest()}
                 memory.observed(verifier, node.id, node.attempt_count, stage,
                     [event["action"] for event in review.get("verification_events", []) if "action" in event])
                 if review.get("status") in {"WAITING_APPROVAL","UNKNOWN"}:
@@ -757,6 +804,123 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     if not behavior["success"]:
                         review.update(success=False, revision_required=not behavior.get("infrastructure_error"),
                                       feedback=behavior["feedback"])
+                if stage == "final_verifier" and reviewed_task.behavior_check == "workshop_standard_http" and review.get("success"):
+                    from src.evaluation.workshop_acceptance import check_workshop
+                    behavior = check_workshop(source_files, DockerRunner(image=image, timeout=45))
+                    review["external_acceptance"] = behavior
+                    if not behavior["success"]:
+                        review.update(success=False,revision_required=not behavior.get("infrastructure_error"),feedback=behavior["feedback"])
+                if stage == "final_verifier" and reviewed_task.behavior_check in {"text_cleanup_cli","csv_totals_cli","stats_json_cli"} and review.get("success"):
+                    from src.evaluation.cli_acceptance import check_cli
+                    from src.observability.recorder import span
+                    with span('tool','external_cli_acceptance',profile=reviewed_task.behavior_check) as observation:
+                        behavior=check_cli(source_files,reviewed_task.behavior_check,runner=DockerRunner(image=image,timeout=45))
+                        if observation.row and not behavior['success']:observation.row['status']='FAILED'
+                        observation.body('output',behavior)
+                    review['external_acceptance']=behavior
+                    if not behavior['success']:
+                        review.update(success=False,revision_required=not behavior.get('infrastructure_error'),feedback=behavior['feedback'])
+                if (stage=='final_verifier' and review.get('success')
+                        and review_evidence['browser_contract_required']
+                        and not (reviewed_task.browser_checks or review.get('browser_checks'))):
+                    from src.evaluation.browser_planning import prepare as prepare_browser_contract
+                    try:
+                        config=prepare_browser_contract(reviewed_task,review_client,source_files,
+                            directory=directory/'browser_protocol')
+                        review['browser_checks']=config
+                        review['browser_planning']={'status':'SUCCEEDED','qa_verdict_preserved':True}
+                    except (ValueError,OSError) as exc:
+                        review.update(success=False,revision_required=False,failure_kind='browser_contract_error',
+                            feedback='Browser acceptance contract incomplete: '+str(exc),
+                            browser_planning={'status':'UNVERIFIED','qa_verdict_preserved':True,'error':str(exc)})
+                config=reviewed_task.browser_checks or review.get('browser_checks')
+                feature_entries=list(reviewed_task.feature_entries or ())
+                if stage=='final_verifier' and (config or feature_entries) and review.get('success'):
+                    from src.application.deployments import _application_from_contents
+                    from src.evaluation.browser_acceptance import check_browser
+                    from src.evaluation.browser_contract import requires_producer_rework,validate as validate_browser_contract
+                    from src.observability.recorder import span
+                    package={path:source_files[path] for path in reviewed_task.output_files if path in source_files}
+                    missing=[path for path in reviewed_task.output_files if path not in package]
+                    entry_path=None
+                    if missing:
+                        behavior={'success':False,'failure_kind':'application',
+                                  'error':'Final delivery package is missing: '+', '.join(missing),
+                                  'features':[],'infrastructure_error':False}
+                    else:
+                        if config:
+                            validate_browser_contract(config,reviewed_task.output_files,
+                                data_required=review_evidence['browser_contract_required'])
+                            kind,entry_path=config['framework'],config['entry']
+                            plan={key:value for key,value in config.items() if key in {'path','steps'}}
+                        else:
+                            kind,entry_path=_application_from_contents(package)
+                            plan={'path':'/','steps':[{'action':'assert_visible','selector':'body'}]}
+                        if not kind:
+                            behavior={'success':False,'failure_kind':'application',
+                                      'error':'Final delivery package has no supported web application entry.',
+                                      'features':[],'infrastructure_error':False}
+                        else:
+                            with span('tool','browser_acceptance',entry=entry_path,framework=kind) as observation:
+                                behavior=check_browser(package,plan,kind=kind,entry=entry_path,
+                                    feature_entries=feature_entries)
+                                if observation.row and not behavior['success']:observation.row['status']='FAILED'
+                                observation.body('output',behavior)
+                    failed_steps=[item for item in behavior.get('steps',()) if not item.get('passed')]
+                    selector_failure=(bool(failed_steps)
+                        and all('locator' in item.get('error','').lower() for item in failed_steps))
+                    if config and (behavior.get('failure_kind') == 'contract' or selector_failure) and not behavior.get('success'):
+                        from src.evaluation.browser_planning import prepare as repair_browser_contract
+                        repair_events = review.setdefault('browser_test_repairs', [])
+                        for repair_attempt in range(2):
+                            original_config=config
+                            record={'attempt':repair_attempt+1,'before':config,'failure':behavior,'status':'UNVERIFIED'}
+                            repair_events.append(record)
+                            try:
+                                config=repair_browser_contract(reviewed_task,review_client,package,
+                                    directory=directory/'browser_protocol',previous=config,failure=behavior)
+                                record['after']=config
+                                behavior=check_browser(package,{key:value for key,value in config.items() if key in {'path','steps'}},
+                                    kind=config['framework'],entry=config['entry'],feature_entries=feature_entries)
+                                record.update(result=behavior,status='RECOVERED' if behavior.get('success') else 'RETEST_FAILED')
+                            except (ValueError,OSError) as exc:
+                                record['error']=str(exc)
+                                break
+                            remaining_failures=[item for item in behavior.get('steps',()) if not item.get('passed')]
+                            remaining_selector_error=bool(remaining_failures) and all('locator' in item.get('error','').lower() for item in remaining_failures)
+                            if behavior.get('success') or (behavior.get('failure_kind')!='contract' and not remaining_selector_error):break
+                    if (not behavior.get('success') and selector_failure
+                            and behavior.get('failure_kind')=='application'
+                            and all(item.get('passed') for item in behavior.get('features',()))
+                            and any('locator' in item.get('error','').lower() for item in behavior.get('steps',()) if not item.get('passed'))):
+                        # Fixture navigation/selector failure is an unfinished QA
+                        # contract, not evidence that a declared feature is broken.
+                        behavior=dict(behavior,failure_kind='contract')
+                    review['browser_acceptance']=behavior
+                    if not behavior['success']:
+                        failures=[item for item in behavior.get('features',()) if not item.get('passed')]
+                        defects=[]
+                        for failure in failures:
+                            declared=next((item for item in feature_entries if item['path']==failure['path']),{})
+                            files=list(declared.get('implementation_files') or ())
+                            if not files:
+                                route=failure['path'].lstrip('/')
+                                candidates=[route,route+'.html',route+'/index.html']
+                                files=next(([path] for path in candidates if path in package),[])
+                            if not files and entry_path in package:
+                                files=[entry_path,*[name for name in package if name.endswith('.html')]]
+                            defects.append({'files':files or list(package),
+                                'expected':'Visible homepage navigation and declared page content for '+failure['name'],
+                                'actual':failure.get('error','Feature entry browser check failed')})
+                        if not defects and behavior.get('error'):
+                            defects=[{'files':[entry_path] if entry_path in package else list(package),
+                                'expected':'Complete final web delivery package with reachable feature entries',
+                                'actual':behavior['error']}]
+                        review['defects']=[*review.get('defects',()),*defects]
+                        review.update(success=False,revision_required=requires_producer_rework(behavior),
+                            feedback='Feature entry browser acceptance failed: '+json.dumps(behavior,ensure_ascii=False))
+                if stage=='final_verifier' and review_evidence['browser_contract_required'] and review.get('success') and not review.get('browser_acceptance'):
+                    review.update(success=False,revision_required=False,feedback='UNVERIFIED: required numeric browser contract was not executed')
                 if review.get("success"):
                     review["verified_artifacts"]={path:read_text(FileTools(directory),path) for path in reviewed_task.output_files}
                 return review
@@ -781,7 +945,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 if unpublished_revision:
                     draft_digests = {
                         path: hashlib.sha256((workspace / path).read_bytes()).hexdigest()
-                        for path in drafts if Path(path).suffix.lower() in {".md", ".txt", ".html"}
+                        for path in drafts
                     }
                 if drafts:
                     evidence["revision_drafts"] = {
@@ -864,7 +1028,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                                       inherited_draft_digests=draft_digests,
                                       revise_generated_tests=_function_review_without_cli(task.goal),
                                       bounded_research=web_limits is not None, web_limits=web_limits,
-                                      allow_defect_reports=True)
+                                      allow_defect_reports=True,
+                                      planned_artifacts=tuple(dict.fromkeys((*task.input_files, *(p for n in nodes for p in n.output_files)))))
             memory.observed(node.assigned_agent_id, node.id, node.attempt_count, "execution",
                 [event["action"] for event in execution.get("events", []) if "action" in event])
             approval_decisions = {}
@@ -975,11 +1140,11 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             max_workers=workers, skip_negotiation=planning_mode=="short",
             parallel_eligible=(lambda node: scoped and node_role(node) in {"coder", "researcher"})).run(plan, task.id,
             checkpoint_store=store, resume=bool(saved),
-            metadata={"task": to_record(task), "max_revisions": max_revisions, "git_remote": git_remote,
+            metadata={"track_defects": True, "task": to_record(task), "max_revisions": max_revisions, "git_remote": git_remote,
                       **({"report_only_tools": True} if report_only_tools else {}),
                       **({"allow_report_correction": True} if allow_report_correction or
                          (saved or {}).get("metadata", {}).get("allow_report_correction") else {}),
-                      "final_review_only": final_review_only, "final_review_nodes": sorted(final_review_nodes), "max_workers": workers, "planning_mode": planning_mode, "short_tool_policy": short_tool_policy, **extra_metadata},
+                      "deployment": json.loads(plan).get("deployment"), "final_review_only": final_review_only, "final_review_nodes": sorted(final_review_nodes), "max_workers": workers, "planning_mode": planning_mode, "short_tool_policy": short_tool_policy, **extra_metadata},
             run_clock=run_clock, defer_finish=True, checkpoint_extra=memory.snapshot)
         if saved and (saved.get("timing") or {}).get("finished_at"):
             result["status"] = saved["timing"].get("status", result["status"])
@@ -989,7 +1154,13 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                        if not isinstance(delivered.get(path), str) or not delivered[path].strip()]
             if missing:
                 raise ValueError("Required deliverables are missing or empty: " + ", ".join(missing))
-            write_text(task.workspace, {path: delivered[path] for path in task.output_files})
+            from src.evaluation.delivery_integrity import check_delivery
+            package = {path: delivered[path] for path in task.output_files}
+            integrity = check_delivery(package)
+            result["delivery_integrity"] = integrity
+            if not integrity["success"]:
+                raise ValueError("Final published package is incomplete: " + "; ".join(d["actual"] for d in integrity["defects"]))
+            write_text(task.workspace, package)
         result["output_files"] = list(task.output_files)
         result["plan"] = json.loads(plan)
         result["planning_mode"] = planning_mode
@@ -1036,6 +1207,8 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     if origin:
         result["group_origin"] = origin
     result["negotiation_events"] = negotiator.events
+    from src.evaluation.validation_summary import summarize
+    result["validation_summary"] = summarize(result.get("results",{}),result["status"])
     report = task.workspace / "graph.json.tmp"
     report.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(report, task.workspace / "graph.json")
@@ -1183,7 +1356,8 @@ def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_sta
         behavior_check=definition.behavior_check, python_dependencies=definition.python_dependencies,
         original_user_request=definition.original_user_request,
         clarifications=definition.clarifications,
-        requirement_tracking=definition.requirement_tracking,
+        requirement_tracking=definition.requirement_tracking, browser_checks=definition.browser_checks,
+        feature_entries=definition.feature_entries,
         memory_mode=definition.memory_mode if memory_mode is None else memory_mode)
     if group_origin:
         task.workspace.mkdir(parents=True, exist_ok=False)
@@ -1242,7 +1416,9 @@ def resume_run(run_id: str) -> dict:
                 "input_files": tuple(record["input_files"]),
                 "output_files": tuple(record["output_files"]),
                 "clarifications": tuple(record.get("clarifications", ())),
-                "requirement_ledger": tuple(record.get("requirement_ledger", ()))})
+                "requirement_ledger": tuple(record.get("requirement_ledger", ())),
+                "feature_entries": (tuple(record["feature_entries"])
+                                    if record.get("feature_entries") is not None else None)})
             budget = saved["metadata"]["max_revisions"]
         except (KeyError, TypeError) as exc:
             raise ValueError("检查点损坏：任务元数据无效") from exc
@@ -1283,6 +1459,10 @@ def _report_group_run(result):
     return result
 
 
+class RunPreparing(ValueError):
+    """A valid allocated run has not persisted its first planning checkpoint yet."""
+
+
 def get_run_status(run_id: str) -> dict:
     """Read a persisted snapshot without model calls or state changes.
 
@@ -1304,7 +1484,7 @@ def get_run_status(run_id: str) -> dict:
     if saved is not None:
         _validate_checkpoint(saved, run_id)
     if saved is None and graph is None:
-        raise ValueError("运行尚无可查询快照（可能仍在规划中）")
+        raise RunPreparing("运行尚无可查询快照（可能仍在规划中）")
     nodes = saved["nodes"] if saved is not None else graph.get("subtasks", [])
     revisions = saved["revisions"] if saved is not None else graph.get("revision_count", 0)
     _validate_snapshot(nodes, revisions)
@@ -1346,6 +1526,7 @@ def get_run_status(run_id: str) -> dict:
                 node_errors[node_id] = str(detail)
     return {"run_id": run_id, "task_id": run_id, "workspace": str(workspace),
         "status": status, "subtasks": nodes, "revision_count": revisions,
+        "defect_ledger": (saved or graph or {}).get("defect_ledger", {}),
         "checkpoint_phase": phase, "can_resume": phase == "safe",
         "requires_review": phase is not None and phase != "safe",
         "source": "checkpoint" if saved is not None else "graph",

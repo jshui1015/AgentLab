@@ -1,0 +1,215 @@
+{
+  "run_id": "0f7c3d5f32a340b7a9fab9ed11f3cb66",
+  "plan": {
+    "path": "/book",
+    "steps": [
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "BrowserProbe"
+      },
+      {
+        "action": "fill",
+        "selector": "#date",
+        "value": "2030-01-15"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "1"
+      },
+      {
+        "action": "select",
+        "selector": "#start_slot",
+        "value": "2"
+      },
+      {
+        "action": "select",
+        "selector": "#end_slot",
+        "value": "4"
+      },
+      {
+        "action": "click",
+        "selector": "button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "body",
+        "value": "BrowserProbe"
+      },
+      {
+        "action": "click",
+        "selector": "a[href=\"/dashboard\"]"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-15"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-16"
+      },
+      {
+        "action": "click",
+        "selector": "button[type=submit]"
+      },
+      {
+        "action": "assert_count",
+        "selector": "#chart-rooms .bar-row",
+        "value": 3
+      },
+      {
+        "action": "assert_text",
+        "selector": "#chart-rooms .bar-row:first-child .bar-value",
+        "value": "1"
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-rooms",
+        "name": "populated",
+        "mode": "screenshot"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2031-01-01"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2031-01-31"
+      },
+      {
+        "action": "click",
+        "selector": "button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "body",
+        "value": "No bookings were found"
+      },
+      {
+        "action": "assert_count",
+        "selector": "#chart-rooms .bar-row",
+        "value": 0
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-rooms",
+        "name": "populated",
+        "mode": "screenshot"
+      }
+    ]
+  },
+  "result": {
+    "success": true,
+    "steps": [
+      {
+        "step": 1,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 11,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 12,
+        "action": "assert_count",
+        "passed": true
+      },
+      {
+        "step": 13,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 14,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 15,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 16,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 17,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 18,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 19,
+        "action": "assert_count",
+        "passed": true
+      },
+      {
+        "step": 20,
+        "action": "assert_changed",
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  }
+}

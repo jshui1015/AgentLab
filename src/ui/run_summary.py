@@ -60,6 +60,13 @@ def render_run_summary(data):
            ("Human wait",_duration(metrics.get("human_wait_elapsed_seconds"))),
            ("Model requests",count(data.get("model_calls"))),
            ("Completed nodes",nodes),("Rework rounds",count(metrics.get("revision_count")))]
+    validation=data.get("validation_summary",{})
+    items.extend([("Workflow status",label),("Artifact validation",validation.get("artifact_validation","UNVERIFIED").replace("_"," ").title())])
+    timing=data.get("timing_breakdown")
+    if timing:
+        items.extend([("Observed model time",_duration(timing.get("model_wall_seconds"))),
+                      ("Observed tool time",_duration(timing.get("tool_wall_seconds"))),
+                      ("Other active (estimate)",_duration(timing.get("other_active_seconds_estimate")))])
     cells="".join(f'<div class="trace-run-metric"><span class="trace-run-label">{_text(k)}</span>'
                   f'<span class="trace-run-value">{_text(v)}</span></div>' for k,v in items)
     export=(f'{data.get("pending_exports",0)} records pending export'

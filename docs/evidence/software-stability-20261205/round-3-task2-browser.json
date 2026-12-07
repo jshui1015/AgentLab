@@ -1,0 +1,31 @@
+{
+  "success": false,
+  "steps": [
+    {
+      "step": 1,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "assert_text",
+      "passed": false,
+      "error": "Locator expected to contain text '1'\nActual value: 0 \nCall log:\n  - Expect \"to_contain_text\" locator(\"#dash-kpis .kpi:nth-child(1) .kpi-value\") with timeout 5000ms\n  - waiting for locator(\"#dash-kpis .kpi:nth-child(1) .kpi-value\")\n    14 \u00d7 locator resolved to <div class=\"kpi-value\">0</div>\n       - unexpected value \"0\"\n\nAria snapshot:\n- text: \"0\""
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false,
+  "scope": "Diagnostic with explicit delivered factory and synthetic API fixtures; no final QA completion and no change to failed Graph"
+}

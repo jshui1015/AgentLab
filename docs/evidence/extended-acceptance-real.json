@@ -1,0 +1,476 @@
+{
+  "text_cleanup_cli": {
+    "correct": {
+      "success": true,
+      "profile": "text_cleanup_cli",
+      "details": {
+        "success": true,
+        "cases": [
+          {
+            "case": 1,
+            "passed": true,
+            "exit_code": 0,
+            "expected": "hello world\ncafé data\n",
+            "actual": "hello world\ncafé data\n",
+            "stderr": ""
+          },
+          {
+            "case": 2,
+            "passed": true,
+            "exit_code": 0,
+            "expected": "",
+            "actual": "",
+            "stderr": ""
+          },
+          {
+            "case": 3,
+            "passed": true,
+            "exit_code": 0,
+            "expected": "A B\nC D\n",
+            "actual": "A B\nC D\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "feedback": "{\"success\": true, \"cases\": [{\"case\": 1, \"passed\": true, \"exit_code\": 0, \"expected\": \"hello world\\ncaf\\u00e9 data\\n\", \"actual\": \"hello world\\ncaf\\u00e9 data\\n\", \"stderr\": \"\"}, {\"case\": 2, \"passed\": true, \"exit_code\": 0, \"expected\": \"\", \"actual\": \"\", \"stderr\": \"\"}, {\"case\": 3, \"passed\": true, \"exit_code\": 0, \"expected\": \"A B\\nC D\\n\", \"actual\": \"A B\\nC D\\n\", \"stderr\": \"\"}]}\n",
+      "infrastructure_error": false
+    },
+    "wrong": {
+      "success": false,
+      "profile": "text_cleanup_cli",
+      "details": {
+        "success": false,
+        "cases": [
+          {
+            "case": 1,
+            "passed": false,
+            "exit_code": 0,
+            "expected": "hello world\ncafé data\n",
+            "actual": "  hello   world  \n\n café\tdata \n",
+            "stderr": ""
+          },
+          {
+            "case": 2,
+            "passed": true,
+            "exit_code": 0,
+            "expected": "",
+            "actual": "",
+            "stderr": ""
+          },
+          {
+            "case": 3,
+            "passed": false,
+            "exit_code": 0,
+            "expected": "A B\nC D\n",
+            "actual": "A  B\n  C   D\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "feedback": "{\"success\": false, \"cases\": [{\"case\": 1, \"passed\": false, \"exit_code\": 0, \"expected\": \"hello world\\ncaf\\u00e9 data\\n\", \"actual\": \"  hello   world  \\n\\n caf\\u00e9\\tdata \\n\", \"stderr\": \"\"}, {\"case\": 2, \"passed\": true, \"exit_code\": 0, \"expected\": \"\", \"actual\": \"\", \"stderr\": \"\"}, {\"case\": 3, \"passed\": false, \"exit_code\": 0, \"expected\": \"A B\\nC D\\n\", \"actual\": \"A  B\\n  C   D\\n\", \"stderr\": \"\"}]}\n",
+      "infrastructure_error": false
+    }
+  },
+  "csv_totals_cli": {
+    "correct": {
+      "success": true,
+      "profile": "csv_totals_cli",
+      "details": {
+        "success": true,
+        "cases": [
+          {
+            "case": 1,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {
+              "books": 7,
+              "pens": 2
+            },
+            "actual": {
+              "books": 7.0,
+              "pens": 2.0
+            },
+            "stderr": ""
+          },
+          {
+            "case": 2,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {},
+            "actual": {},
+            "stderr": ""
+          },
+          {
+            "case": 3,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {
+              "费用": 0.3,
+              "refund": -1
+            },
+            "actual": {
+              "费用": 0.3,
+              "refund": -1.0
+            },
+            "stderr": ""
+          }
+        ]
+      },
+      "feedback": "{\"success\": true, \"cases\": [{\"case\": 1, \"passed\": true, \"exit_code\": 0, \"expected\": {\"books\": 7, \"pens\": 2}, \"actual\": {\"books\": 7.0, \"pens\": 2.0}, \"stderr\": \"\"}, {\"case\": 2, \"passed\": true, \"exit_code\": 0, \"expected\": {}, \"actual\": {}, \"stderr\": \"\"}, {\"case\": 3, \"passed\": true, \"exit_code\": 0, \"expected\": {\"\\u8d39\\u7528\": 0.3, \"refund\": -1}, \"actual\": {\"\\u8d39\\u7528\": 0.3, \"refund\": -1.0}, \"stderr\": \"\"}]}\n",
+      "infrastructure_error": false
+    },
+    "wrong": {
+      "success": false,
+      "profile": "csv_totals_cli",
+      "details": {
+        "success": false,
+        "cases": [
+          {
+            "case": 1,
+            "passed": false,
+            "exit_code": 0,
+            "expected": {
+              "books": 7,
+              "pens": 2
+            },
+            "actual": {
+              "books": 4.0,
+              "pens": 2.0
+            },
+            "stderr": ""
+          },
+          {
+            "case": 2,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {},
+            "actual": {},
+            "stderr": ""
+          },
+          {
+            "case": 3,
+            "passed": false,
+            "exit_code": 0,
+            "expected": {
+              "费用": 0.3,
+              "refund": -1
+            },
+            "actual": {
+              "费用": 0.2,
+              "refund": -1.0
+            },
+            "stderr": ""
+          }
+        ]
+      },
+      "feedback": "{\"success\": false, \"cases\": [{\"case\": 1, \"passed\": false, \"exit_code\": 0, \"expected\": {\"books\": 7, \"pens\": 2}, \"actual\": {\"books\": 4.0, \"pens\": 2.0}, \"stderr\": \"\"}, {\"case\": 2, \"passed\": true, \"exit_code\": 0, \"expected\": {}, \"actual\": {}, \"stderr\": \"\"}, {\"case\": 3, \"passed\": false, \"exit_code\": 0, \"expected\": {\"\\u8d39\\u7528\": 0.3, \"refund\": -1}, \"actual\": {\"\\u8d39\\u7528\": 0.2, \"refund\": -1.0}, \"stderr\": \"\"}]}\n",
+      "infrastructure_error": false
+    }
+  },
+  "stats_json_cli": {
+    "correct": {
+      "success": true,
+      "profile": "stats_json_cli",
+      "details": {
+        "success": true,
+        "cases": [
+          {
+            "case": 1,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {
+              "count": 4,
+              "sum": 10,
+              "min": 1,
+              "max": 4,
+              "mean": 2.5
+            },
+            "actual": {
+              "count": 4,
+              "sum": 10,
+              "min": 1,
+              "max": 4,
+              "mean": 2.5
+            },
+            "stderr": ""
+          },
+          {
+            "case": 2,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {
+              "count": 0,
+              "sum": 0,
+              "min": null,
+              "max": null,
+              "mean": null
+            },
+            "actual": {
+              "count": 0,
+              "sum": 0,
+              "min": null,
+              "max": null,
+              "mean": null
+            },
+            "stderr": ""
+          },
+          {
+            "case": 3,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {
+              "count": 3,
+              "sum": 0,
+              "min": -4,
+              "max": 4,
+              "mean": 0
+            },
+            "actual": {
+              "count": 3,
+              "sum": 0,
+              "min": -4,
+              "max": 4,
+              "mean": 0.0
+            },
+            "stderr": ""
+          }
+        ]
+      },
+      "feedback": "{\"success\": true, \"cases\": [{\"case\": 1, \"passed\": true, \"exit_code\": 0, \"expected\": {\"count\": 4, \"sum\": 10, \"min\": 1, \"max\": 4, \"mean\": 2.5}, \"actual\": {\"count\": 4, \"sum\": 10, \"min\": 1, \"max\": 4, \"mean\": 2.5}, \"stderr\": \"\"}, {\"case\": 2, \"passed\": true, \"exit_code\": 0, \"expected\": {\"count\": 0, \"sum\": 0, \"min\": null, \"max\": null, \"mean\": null}, \"actual\": {\"count\": 0, \"sum\": 0, \"min\": null, \"max\": null, \"mean\": null}, \"stderr\": \"\"}, {\"case\": 3, \"passed\": true, \"exit_code\": 0, \"expected\": {\"count\": 3, \"sum\": 0, \"min\": -4, \"max\": 4, \"mean\": 0}, \"actual\": {\"count\": 3, \"sum\": 0, \"min\": -4, \"max\": 4, \"mean\": 0.0}, \"stderr\": \"\"}]}\n",
+      "infrastructure_error": false
+    },
+    "wrong": {
+      "success": false,
+      "profile": "stats_json_cli",
+      "details": {
+        "success": false,
+        "cases": [
+          {
+            "case": 1,
+            "passed": false,
+            "exit_code": 0,
+            "expected": {
+              "count": 4,
+              "sum": 10,
+              "min": 1,
+              "max": 4,
+              "mean": 2.5
+            },
+            "actual": {
+              "count": 4,
+              "sum": 4,
+              "min": 1,
+              "max": 4,
+              "mean": 4
+            },
+            "stderr": ""
+          },
+          {
+            "case": 2,
+            "passed": true,
+            "exit_code": 0,
+            "expected": {
+              "count": 0,
+              "sum": 0,
+              "min": null,
+              "max": null,
+              "mean": null
+            },
+            "actual": {
+              "count": 0,
+              "sum": 0,
+              "min": null,
+              "max": null,
+              "mean": null
+            },
+            "stderr": ""
+          },
+          {
+            "case": 3,
+            "passed": false,
+            "exit_code": 0,
+            "expected": {
+              "count": 3,
+              "sum": 0,
+              "min": -4,
+              "max": 4,
+              "mean": 0
+            },
+            "actual": {
+              "count": 3,
+              "sum": 3,
+              "min": -4,
+              "max": 4,
+              "mean": 3
+            },
+            "stderr": ""
+          }
+        ]
+      },
+      "feedback": "{\"success\": false, \"cases\": [{\"case\": 1, \"passed\": false, \"exit_code\": 0, \"expected\": {\"count\": 4, \"sum\": 10, \"min\": 1, \"max\": 4, \"mean\": 2.5}, \"actual\": {\"count\": 4, \"sum\": 4, \"min\": 1, \"max\": 4, \"mean\": 4}, \"stderr\": \"\"}, {\"case\": 2, \"passed\": true, \"exit_code\": 0, \"expected\": {\"count\": 0, \"sum\": 0, \"min\": null, \"max\": null, \"mean\": null}, \"actual\": {\"count\": 0, \"sum\": 0, \"min\": null, \"max\": null, \"mean\": null}, \"stderr\": \"\"}, {\"case\": 3, \"passed\": false, \"exit_code\": 0, \"expected\": {\"count\": 3, \"sum\": 0, \"min\": -4, \"max\": 4, \"mean\": 0}, \"actual\": {\"count\": 3, \"sum\": 3, \"min\": -4, \"max\": 4, \"mean\": 3}, \"stderr\": \"\"}]}\n",
+      "infrastructure_error": false
+    }
+  },
+  "browser": {
+    "correct": {
+      "success": true,
+      "steps": [
+        {
+          "step": 1,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "assert_attribute",
+          "passed": true
+        },
+        {
+          "step": 9,
+          "action": "assert_changed",
+          "passed": true
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    },
+    "unchanged": {
+      "success": false,
+      "steps": [
+        {
+          "step": 1,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "assert_changed",
+          "passed": false,
+          "error": "Expected UI/chart to change"
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    },
+    "page_error": {
+      "success": false,
+      "steps": [
+        {
+          "step": 1,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "assert_attribute",
+          "passed": true
+        },
+        {
+          "step": 9,
+          "action": "assert_changed",
+          "passed": true
+        }
+      ],
+      "page_errors": [
+        "deliberate page failure"
+      ],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    }
+  }
+}

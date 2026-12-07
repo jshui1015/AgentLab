@@ -230,7 +230,7 @@ class StructuredPlanningTests(unittest.TestCase):
 
         def write(task, *args, **kwargs):
             for path in task.output_files:
-                (task.workspace / path).write_text("verified example", encoding="utf8")
+                (task.workspace / path).write_text(repr("verified example") if path.endswith(".py") else "verified example", encoding="utf8")
             return {"status": "SUCCEEDED", "events": []}
 
         def review(task, *args, **kwargs):

@@ -1,0 +1,85 @@
+{
+  "status": "FAILED",
+  "preflight": {
+    "docker": {
+      "ready": true,
+      "detail": "29.9.2"
+    }
+  },
+  "tests_run": 632,
+  "passed": 615,
+  "skipped": [
+    {
+      "test": "test_copy_data_activate_restart_and_rollback (test_app_upgrades.UpgradeDockerTests.test_copy_data_activate_restart_and_rollback)",
+      "reason": "Opt-in Docker upgrade lifecycle integration"
+    },
+    {
+      "test": "test_previous_delivery_accepts_symlinked_project_root (test_application_messaging.ApplicationMessagingTests.test_previous_delivery_accepts_symlinked_project_root)",
+      "reason": "requires directory symlinks"
+    },
+    {
+      "test": "test_generated_directory_cannot_escape_via_symlink (test_assistant.AssistantTests.test_generated_directory_cannot_escape_via_symlink)",
+      "reason": "当前环境不支持创建目录符号链接"
+    },
+    {
+      "test": "test_path_retargeted_after_planning_is_rejected (test_chat_inputs.ChatInputTests.test_path_retargeted_after_planning_is_rejected)",
+      "reason": "symlinks unavailable"
+    },
+    {
+      "test": "test_symlink_escape_and_hidden_target_are_rejected (test_chat_inputs.ChatInputTests.test_symlink_escape_and_hidden_target_are_rejected)",
+      "reason": "symlinks unavailable"
+    },
+    {
+      "test": "test_symlinked_temp_base_keeps_entry_and_output_boundaries (test_execution_snapshot.ExecutionSnapshotTests.test_symlinked_temp_base_keeps_entry_and_output_boundaries)",
+      "reason": "requires directory symlinks"
+    },
+    {
+      "test": "test_cli_profiles_accept_correct_and_reject_wrong (test_extended_acceptance.ExternalDockerTests.test_cli_profiles_accept_correct_and_reject_wrong)",
+      "reason": "Opt-in fixed Docker acceptance integration"
+    },
+    {
+      "test": "test_real_browser_form_date_pixels_and_failures (test_extended_acceptance.ExternalDockerTests.test_real_browser_form_date_pixels_and_failures)",
+      "reason": "Opt-in fixed Docker acceptance integration"
+    },
+    {
+      "test": "test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering (test_graph_hitl.GraphHitlTests.test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering)",
+      "reason": "Host protects the .git marker; tamper variant requires writable marker support"
+    },
+    {
+      "test": "test_symlinked_database_and_sidecar_are_rejected (test_human_requests.HumanRequestsTests.test_symlinked_database_and_sidecar_are_rejected)",
+      "reason": "当前环境不支持符号链接"
+    },
+    {
+      "test": "test_unsafe_files_are_rejected_before_request (test_python_execution_approval.SnapshotBoundaryTests.test_unsafe_files_are_rejected_before_request) (mode='symlink')",
+      "reason": "Windows symlink privilege is unavailable"
+    },
+    {
+      "test": "test_container_matches_host_user_without_relaxing_isolation (test_runtime.RuntimeTests.test_container_matches_host_user_without_relaxing_isolation)",
+      "reason": "POSIX user mapping"
+    },
+    {
+      "test": "test_commit_mode_change_requires_new_approval (test_runtime_approval_policy.RuntimeApprovalTests.test_commit_mode_change_requires_new_approval)",
+      "reason": "Filesystem does not represent executable mode changes"
+    },
+    {
+      "test": "test_commit_symlink_and_ungranted_tool_denied_before_request (test_runtime_approval_policy.RuntimeApprovalTests.test_commit_symlink_and_ungranted_tool_denied_before_request)",
+      "reason": "symlinks unavailable"
+    },
+    {
+      "test": "test_repeat_is_executed_and_audited_not_cached (test_test_authorization.RealDockerAuthorizationTests.test_repeat_is_executed_and_audited_not_cached)",
+      "reason": "Opt-in real Docker authorization integration"
+    },
+    {
+      "test": "test_independent_execution_accepts_a_symlinked_workspace (test_verifier.VerifierTests.test_independent_execution_accepts_a_symlinked_workspace)",
+      "reason": "requires directory symlinks"
+    }
+  ],
+  "failures": [],
+  "errors": [
+    {
+      "test": "test_documentation_node_does_not_need_test_suite_as_implementation_input (test_artifact_contracts.ArtifactContractTests.test_documentation_node_does_not_need_test_suite_as_implementation_input)",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\hkust\\NLP\\agentlab\\tests\\test_artifact_contracts.py\", line 157, in test_documentation_node_does_not_need_test_suite_as_implementation_input\n    validate_contracts(task, nodes, nodes[-1])\n    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\hkust\\NLP\\agentlab\\src\\orchestration\\artifacts.py\", line 168, in validate_contracts\n    raise ValueError(\n    ...<2 lines>...\n    )\nValueError: 文档节点 docs 必须将直接依赖的实现产物列为 inputs：test_dashboard.py\n"
+    }
+  ],
+  "elapsed_seconds": 271.513
+}

@@ -1,0 +1,35 @@
+{
+  "success": false,
+  "steps": [
+    {
+      "step": 1,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "assert_text",
+      "passed": false,
+      "error": "Locator expected to contain text '0.0%'\nActual value: 0% \nCall log:\n  - Expect \"to_contain_text\" locator(\"#summary-cards .card:nth-child(3) .card-value\") with timeout 5000ms\n  - waiting for locator(\"#summary-cards .card:nth-child(3) .card-value\")\n    14 \u00d7 locator resolved to <span class=\"card-value\">0%</span>\n       - unexpected value \"0%\"\n\nAria snapshot:\n- text: 0%"
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false
+}

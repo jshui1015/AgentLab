@@ -1,0 +1,76 @@
+CHANNEL PACK — 2026 International AI Cooperation and Governance Forum (HKUST)
+Story: HKUST, with Tsinghua University and NUS, hosted the 2026 International AI Cooperation and Governance Forum on its Clear Water Bay campus on 2 December 2026.
+All versions below cover the same story and are consistent with news_report.md. Facts trace to the HKUST official news release: https://hkust.edu.hk/news/hkust-hosts-2026-international-ai-cooperation-and-governance-forum
+
+=====================================================================
+VERSION 1 — CAMPUS WEB / NEWSLETTER ARTICLE (long form)
+Channel: HKUST-style campus news page and weekly student/faculty newsletter
+=====================================================================
+
+Headline: HKUST Hosts 2026 International AI Cooperation and Governance Forum on Clear Water Bay Campus
+
+Standfirst: Global leaders gathered at HKUST on 2 December 2026 to debate trustworthy, safe and inclusive AI — and to launch two documents the campus community can read and use.
+
+Body:
+
+The Hong Kong University of Science and Technology (HKUST), together with Tsinghua University and the National University of Singapore (NUS), hosted the 2026 International AI Cooperation and Governance Forum on its Clear Water Bay campus on 2 December 2026.
+
+Under the theme "Shaping a Trustworthy, Safe and Inclusive AI Future – Global Cooperation and Governance in the Age of Human–AI Symbiosis," the Forum brought together leaders and experts from governments, international organizations, academia, the innovation and technology sector, and the wider community. According to HKUST, it aimed to advance international dialogue and practical cooperation on responsible AI development.
+
+The first day featured two high-level dialogues and four thematic panel discussions on frontier issues in AI governance. The Hon. Paul LAM Ting-kwok, Secretary for Justice of the HKSAR, delivered the Inaugural Hong Kong Lecture on the Rule of Law and Global AI Governance. The Forum also saw the release of a joint academic publication, Developing a Global Framework for AI Governance, by Tsinghua University and HKUST, and Prof. XUE Lan of Tsinghua University introduced the World AI Capacity Index Report.
+
+Prof. Harry SHUM, Council Chairman of HKUST, said Hong Kong is "uniquely positioned to convene this dialogue," and that hosting the Forum "carries special meaning as we celebrate our 35th anniversary." He pointed to the Academy of Interdisciplinary Studies, the Research Center for AI for Law, and the Media Intelligence Research Center as places where computer scientists work alongside legal scholars, ethicists, educators and humanists. "Shaping the future of AI demands both IQ and EQ, combining technical rigor with human wisdom," he said.
+
+Prof. YANG Bin of Tsinghua University said his institution has helped higher education institutions across the country develop "more than 70,000 AI-empowered courses." Prof. Simon CHESTERMAN, Vice Provost (Educational Innovation) at NUS, said universities are "among the developers of these technologies, among their most enthusiastic users, and among the institutions most profoundly disrupted by them."
+
+Why it matters to students and faculty: the Forum signals where HKUST is putting its AI effort — across disciplines, not in one department — and its outputs give the campus concrete documents to read, cite and critique in law seminars, ethics modules, computer science projects and policy discussions.
+
+Not confirmed by the source: the exact building or room, total attendance, the full speaker list, whether the Forum continued beyond day one, and whether attendance was open to all students and faculty or by invitation.
+
+Source: HKUST official news release, 2 December 2026 — https://hkust.edu.hk/news/hkust-hosts-2026-international-ai-cooperation-and-governance-forum
+
+=====================================================================
+VERSION 2 — SOCIAL MEDIA POSTS (short form, three-post thread)
+Channel: HKUST campus social accounts (Instagram / X / LinkedIn style)
+=====================================================================
+
+POST 1 of 3 — Announcement
+HKUST, with Tsinghua University and NUS, hosted the 2026 International AI Cooperation and Governance Forum on our Clear Water Bay campus on 2 December 2026. Theme: shaping a trustworthy, safe and inclusive AI future. 🧠🌏
+#HKUST #AI #AIGovernance
+
+POST 2 of 3 — What happened
+Day one: two high-level dialogues, four thematic panels, and the Inaugural Hong Kong Lecture on the Rule of Law and Global AI Governance by the Hon. Paul LAM Ting-kwok. Also launched: the joint HKUST–Tsinghua publication "Developing a Global Framework for AI Governance" and the World AI Capacity Index Report.
+#HKUST #AI
+
+POST 3 of 3 — Why it matters
+"Shaping the future of AI demands both IQ and EQ" — Prof. Harry SHUM, Council Chairman. For students and faculty, the Forum shows HKUST's AI push runs across law, ethics, media and computer science — and gives us documents to read, cite and challenge.
+Source: https://hkust.edu.hk/news/hkust-hosts-2026-international-ai-cooperation-and-governance-forum
+#HKUST #AI
+
+=====================================================================
+VERSION 3 — EMAIL BULLETIN (medium form)
+Channel: Campus-wide email to students and faculty
+=====================================================================
+
+Subject: HKUST hosted the 2026 International AI Cooperation and Governance Forum
+
+Dear students and colleagues,
+
+On 2 December 2026, HKUST — together with Tsinghua University and NUS — hosted the 2026 International AI Cooperation and Governance Forum on our Clear Water Bay campus.
+
+Under the theme "Shaping a Trustworthy, Safe and Inclusive AI Future – Global Cooperation and Governance in the Age of Human–AI Symbiosis," the Forum brought together leaders from governments, international organizations, academia and industry. Day one included two high-level dialogues, four thematic panels, and the Inaugural Hong Kong Lecture on the Rule of Law and Global AI Governance by the Hon. Paul LAM Ting-kwok, Secretary for Justice of the HKSAR.
+
+The Forum also saw the release of the joint HKUST–Tsinghua publication Developing a Global Framework for AI Governance and the World AI Capacity Index Report.
+
+Why it matters to you: the Forum reflects HKUST's commitment to interdisciplinary AI work — spanning the Academy of Interdisciplinary Studies, the Research Center for AI for Law and the Media Intelligence Research Center — and its outputs are available for teaching, research and discussion.
+
+Details not stated in the announcement (exact venue, attendance, full speaker list, whether the Forum continued beyond day one, and whether it was open to all or by invitation) are not reported here.
+
+Read the full release: https://hkust.edu.hk/news/hkust-hosts-2026-international-ai-cooperation-and-governance-forum
+
+Best regards,
+Campus Communications
+
+=====================================================================
+NOTE ON CONSISTENCY
+All three versions report the same event, date (2 December 2026), hosts (HKUST, Tsinghua University, NUS), campus-level venue (Clear Water Bay), theme, day-one programme, named speakers and quotations, and the same labelled gaps. They differ only in length, tone and format, as appropriate to each channel.

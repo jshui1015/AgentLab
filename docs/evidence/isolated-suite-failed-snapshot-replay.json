@@ -1,0 +1,18 @@
+[
+  {
+    "entry": "test_app.py",
+    "status": "SUCCEEDED",
+    "success": true,
+    "output": "",
+    "error": "test_adjacent_booking_allowed (__main__.BookingAppTests.test_adjacent_booking_allowed) ... /workspace/app.py:185: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n  datetime.utcnow().isoformat(timespec=\"seconds\"),\nok\ntest_booking_success (__main__.BookingAppTests.test_booking_success) ... ok\ntest_cancel_frees_slot (__main__.BookingAppTests.test_cancel_frees_slot) ... ok\ntest_cancel_unknown_returns_404 (__main__.BookingAppTests.test_cancel_unknown_returns_404) ... ok\ntest_concurrent_overlapping_bookings_only_one_succeeds (__main__.BookingAppTests.test_concurrent_overlapping_bookings_only_one_succeeds) ... ok\ntest_index_shows_grid_and_static (__main__.BookingAppTests.test_index_shows_grid_and_static) ... ok\ntest_invalid_input_rejected (__main__.BookingAppTests.test_invalid_input_rejected) ... ok\ntest_overlap_rejected (__main__.BookingAppTests.test_overlap_rejected) ... ok\ntest_rebook_after_cancel (__main__.BookingAppTests.test_rebook_after_cancel) ... ok\ntest_rooms_seeded_with_four_rooms (__main__.BookingAppTests.test_rooms_seeded_with_four_rooms) ... ok\ntest_same_slot_other_room_allowed (__main__.BookingAppTests.test_same_slot_other_room_allowed) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.139s\n\nOK\n",
+    "requests": 0
+  },
+  {
+    "entry": "verification_tests/test_final.py",
+    "status": "SUCCEEDED",
+    "success": true,
+    "output": "ISOLATED_DELIVERED_SUITE: /workspace/test_app.py\n...........\n----------------------------------------------------------------------\nRan 11 tests in 0.119s\n\nOK\n",
+    "error": "test_adjacent_allowed (__main__.IndependentTests.test_adjacent_allowed) ... ok\ntest_book_success_and_grid_shows_booker (__main__.IndependentTests.test_book_success_and_grid_shows_booker) ... ok\ntest_cancel_frees_and_rebook (__main__.IndependentTests.test_cancel_frees_and_rebook) ... ok\ntest_cancel_unknown (__main__.IndependentTests.test_cancel_unknown) ... ok\ntest_concurrency (__main__.IndependentTests.test_concurrency) ... ok\ntest_index_grid_and_static (__main__.IndependentTests.test_index_grid_and_static) ... ok\ntest_invalid_inputs (__main__.IndependentTests.test_invalid_inputs) ... ok\ntest_other_room_same_slot_allowed (__main__.IndependentTests.test_other_room_same_slot_allowed) ... ok\ntest_overlap_rejected (__main__.IndependentTests.test_overlap_rejected) ... ok\ntest_schema_and_rooms (__main__.IndependentTests.test_schema_and_rooms) ... ok\nrunTest (__main__.main.<locals>.load_module.<locals>.IsolatedDeliveredSuite.runTest) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.579s\n\nOK\n",
+    "requests": 0
+  }
+]

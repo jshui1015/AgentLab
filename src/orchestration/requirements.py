@@ -51,6 +51,12 @@ def validate_requirement_ledger(plan, nodes, user_request, clarifications=()):
     source_count_request = "\n".join((user_request or "", *answers))
     has_user_requirement = False
 
+    # IDs only identify ledger rows; no other plan field refers to them. Repair
+    # harmless zero-based or duplicate numbering without relaxing provenance.
+    for index, row in enumerate(ledger, 1):
+        if isinstance(row, dict):
+            row["id"] = f"R{index}"
+
     for row in ledger:
         required = {
             "id", "requirement", "origin", "source_quote", "critical",

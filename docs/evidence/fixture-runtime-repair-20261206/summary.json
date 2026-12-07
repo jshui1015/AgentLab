@@ -1,0 +1,424 @@
+{
+  "historical_run": "9ffda80af9ef4a56806b78e4c0a6798f",
+  "historical_status": "FAILED, unchanged",
+  "repairs": [
+    "Keep the executing test module registered with identical globals throughout test collection, module/class fixtures, tests, teardown and cleanup",
+    "Reject nonzero fresh-dynamic-dashboard assertions lacking earlier executable fixture setup",
+    "Add submit_fixture which must observe a successful actual same-origin write; GET/filter clicks do not satisfy setup"
+  ],
+  "retained_qa_replay": {
+    "source_modified": false,
+    "delivered_tests": 26,
+    "independent_qa_tests": 10,
+    "passed": true
+  },
+  "targeted_extended_regression": {
+    "run": 53,
+    "passed": 53,
+    "skipped": 0
+  },
+  "real_deepseek_focused_browser": {
+    "kind": "focused_real_api_browser_validation",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "application_run": "9ffda80af9ef4a56806b78e4c0a6798f",
+    "source_modified": false,
+    "manual_contract_edits": false,
+    "success": true,
+    "browser": {
+      "success": true,
+      "steps": [
+        {
+          "step": 1,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 9,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 10,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 11,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 12,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 13,
+          "action": "submit_fixture",
+          "passed": true
+        },
+        {
+          "step": 14,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 15,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 16,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 17,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 18,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 19,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 20,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 21,
+          "action": "submit_fixture",
+          "passed": true
+        },
+        {
+          "step": 22,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 23,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 24,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 25,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 26,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 27,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 28,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 29,
+          "action": "submit_fixture",
+          "passed": true
+        },
+        {
+          "step": 30,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 31,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 32,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 33,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 34,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 35,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 36,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 37,
+          "action": "submit_fixture",
+          "passed": true
+        },
+        {
+          "step": 38,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 39,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 40,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 41,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 42,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 43,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 44,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 45,
+          "action": "submit_fixture",
+          "passed": true
+        },
+        {
+          "step": 46,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 47,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 48,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 49,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 50,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 51,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 52,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 53,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 54,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 55,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 56,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 57,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 58,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 59,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 60,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 61,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 62,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 63,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 64,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 65,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 66,
+          "action": "select",
+          "passed": true
+        },
+        {
+          "step": 67,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 68,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 69,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 70,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 71,
+          "action": "assert_number",
+          "passed": true
+        },
+        {
+          "step": 72,
+          "action": "assert_text",
+          "passed": true
+        },
+        {
+          "step": 73,
+          "action": "assert_changed",
+          "passed": true
+        },
+        {
+          "step": 74,
+          "action": "assert_changed",
+          "passed": true
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    },
+    "steps": 74,
+    "elapsed_seconds": 11.823119799999404
+  },
+  "full_fresh_task1_task2_after_repair": "NOT_RUN",
+  "full_regression": {
+    "run": 717,
+    "passed": 673,
+    "skipped": 44,
+    "failures": 0,
+    "duration_seconds": 323.422
+  },
+  "limitations": [
+    "A successful fixture request establishes setup execution, not correctness of all oracle values; numeric expectations and interaction assertions remain necessary",
+    "Static embedded-data pages are exempt from the fresh dynamic storage setup rule",
+    "This does not establish three stable end-to-end passes"
+  ],
+  "prompt_example_validation": "Passed updated dynamic fixture/KPI contract"
+}

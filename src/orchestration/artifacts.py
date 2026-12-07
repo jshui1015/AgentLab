@@ -21,6 +21,11 @@ EXECUTION_STACK_RULE = (
 _WINDOWS_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL"}
 _WINDOWS_RESERVED_NUMBERED = re.compile(r"(?:COM|LPT)[1-9¹²³]\Z", re.IGNORECASE)
 ARTIFACT_PLANNING_RULE = (
+    "For runnable web apps, include optional top-level deployment with exactly framework "
+    "(flask, python_http or static), entry (a declared output), port (integer 1024..65535), "
+    "health_path (local URL path), data_directory (inside /data). Runtime exposes the data directory "
+    "as AGENTLAB_DATA_DIR; use it for persistent application data. No shell command is allowed. "
+    "Include every required template, static asset and local module in declared outputs. "
     "Declare graph artifacts as individual .py, .md, .txt, .html or static web asset files (.css, static/*.js); "
     "directories and paths with trailing slashes (for example app/) are invalid. "
     "List files such as app.py and models.py instead of their containing folder. "
@@ -36,7 +41,7 @@ ARTIFACT_PLANNING_RULE = (
     "verification. Generated web pages must work offline unless the user explicitly wants online assets. "
     "When a Coder documents or updates a README, usage guide, or implementation notes based on an upstream "
     "implementation, declare that implementation's direct dependency source .py and .html artifacts in the "
-    "documentation node's inputs; test/check scripts are not implementation sources. Do not guess schema, routes, "
+    "documentation node's inputs; include delivered test suites when documenting validation or test commands. Do not guess schema, routes, "
     "calculations, or behavior from filenames. If an output template or static asset has a matching previous/ input, "
     "declare that input on its producer node."
 )
@@ -79,16 +84,48 @@ def _documentation_inputs(node, nodes_by_id, coder_ids):
         if nodes_by_id[dependency_id].assigned_agent_id in coder_ids
         for path in nodes_by_id[dependency_id].output_files
         if PureWindowsPath(path).suffix.lower() in {".py", ".html", ".css", ".js"}
-        and not PureWindowsPath(path).name.lower().startswith(("test_", "check_"))
-        and not PureWindowsPath(path).name.lower().endswith("_test.py")
     }
 
 
+def _test_runtime_inputs(node, nodes_by_id, coder_ids):
+    """Runtime companions from the test's existing upstream graph only."""
+    if node.assigned_agent_id not in coder_ids or not any(is_test_entry(p) for p in node.output_files):
+        return {}
+    upstream=set();pending=list(node.dependencies)
+    while pending:
+        identity=pending.pop()
+        if identity in upstream:continue
+        upstream.add(identity);pending.extend(nodes_by_id[identity].dependencies)
+    return {path:producer.id for producer in nodes_by_id.values()
+            if producer.id in upstream and producer.assigned_agent_id in coder_ids
+            for path in producer.output_files
+            if PureWindowsPath(path).suffix.lower() in {'.py','.html','.css','.js'}
+            and not is_test_entry(path)}
+
+
 def complete_planned_inputs(nodes, *, coder_ids):
-    """Complete files handed off by direct producers without adding dependency edges."""
+    """Complete runtime handoffs and their required direct producer edges."""
     by_id = {node.id: node for node in nodes}
+    def ancestors(identity, seen=None):
+        seen=set() if seen is None else seen
+        for dependency in by_id[identity].dependencies:
+            if dependency not in seen:
+                seen.add(dependency);ancestors(dependency,seen)
+        return seen
     for node in nodes:
+        docs_only=bool(node.output_files) and all(PureWindowsPath(path).suffix.lower() in {'.md','.txt'} for path in node.output_files)
+        if docs_only and _documentation_inputs(node,by_id,coder_ids):
+            upstream=ancestors(node.id)
+            for candidate in nodes:
+                if (candidate.id!=node.id and candidate.assigned_agent_id in coder_ids
+                        and any(is_test_entry(path) for path in candidate.output_files)
+                        and node.id not in ancestors(candidate.id)
+                        and upstream.intersection(ancestors(candidate.id))):
+                    node.dependencies=tuple(dict.fromkeys((*node.dependencies,candidate.id)))
         required = _documentation_inputs(node, by_id, coder_ids)
+        test_runtime = _test_runtime_inputs(node, by_id, coder_ids)
+        required.update(test_runtime)
+        node.dependencies = tuple(dict.fromkeys((*node.dependencies, *test_runtime.values())))
         web_consumer = any(PureWindowsPath(path).suffix.lower() in {".html", ".css", ".js"}
                            for path in node.output_files)
         test_consumer = any(is_test_entry(path) for path in node.output_files)
@@ -145,6 +182,9 @@ def validate_contracts(task, nodes, final, *, coder_ids=("coder",)):
                 producer = producers.get(path.lower())
                 if producer is None or producer[0] != path or producer[1] not in node.dependencies:
                     raise ValueError(f"节点 {node.id} 的输入没有声明直接生产依赖：{path}")
+        missing_test_inputs = sorted(set(_test_runtime_inputs(node, nodes_by_id, coder_ids)) - set(node.input_files))
+        if missing_test_inputs:
+            raise ValueError(f"测试节点 {node.id} 缺少上游运行依赖 inputs：" + ", ".join(missing_test_inputs))
         missing_inputs = sorted(_documentation_inputs(node, nodes_by_id, coder_ids) - set(node.input_files))
         if missing_inputs:
             raise ValueError(
@@ -181,3 +221,17 @@ def collect_inputs(node, original, dependencies, original_paths):
         else:
             raise ValueError(f"依赖结果缺少声明的产物：{path}")
     return contents
+
+
+def complete_application_deliverables(task, nodes, *, coder_ids):
+    """Keep planned application companions in the final package, not internal tests."""
+    suffixes={PureWindowsPath(path).suffix.lower() for path in task.output_files}
+    if not suffixes.intersection({'.py','.html'}):return tuple(task.output_files)
+    companions=[]
+    for node in nodes:
+        if node.assigned_agent_id not in coder_ids:continue
+        for path in node.output_files:
+            suffix=PureWindowsPath(path).suffix.lower()
+            if suffix in {'.html','.css','.js'} or ('.py' in suffixes and suffix=='.py' and not is_test_entry(path)):
+                companions.append(path)
+    return artifact_paths(list(dict.fromkeys((*task.output_files,*companions))))

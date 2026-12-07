@@ -1,5 +1,6 @@
 """Conservative review gate for routine Python inside the Docker snapshot."""
 import ast
+import re
 from pathlib import PurePosixPath
 from string import Formatter
 
@@ -32,8 +33,12 @@ _RESTRICTED_MEMBERS = {
     "time": {"monotonic", "perf_counter", "process_time", "time"},
     "typing": {"Any", "Callable", "Dict", "Iterable", "Iterator", "List", "Literal",
                "Optional", "Sequence", "Set", "Tuple", "TypeAlias", "TypeVar", "Union"},
-    "unittest": {"TestCase", "TestLoader", "TestResult", "TestSuite", "TextTestRunner", "main", "skip", "skipIf", "skipUnless"},
+    "unittest": {"TestCase", "defaultTestLoader", "TestLoader", "TestResult", "TestSuite", "TextTestRunner", "main", "skip", "skipIf", "skipUnless"},
 }
+
+
+def application_env_key(key):
+    return key in {"DATABASE", "DATABASE_PATH", "TESTING"} or bool(re.fullmatch(r"[A-Z][A-Z0-9_]*_(?:DB|DB_PATH|DATABASE|DATABASE_PATH|DATA_DIR|DATA_PATH)", key))
 
 
 def _plain_literal_format(node):
@@ -260,13 +265,18 @@ def _scoped_cli_uses(tree, parents, scripts):
 
 
 _CLI_MEMBERS = {
-    "os": {"path", "replace", "rename", "remove", "unlink", "mkdir", "makedirs", "rmdir", "fspath", "fdopen", "fsync", "close"},
-    "sys": {"executable", "argv", "exit", "stdout", "stderr"},
+    "contextlib": {"contextmanager", "redirect_stdout", "redirect_stderr"},
+    "importlib": {"reload"},
+    "pytest": {"fixture", "mark", "main", "raises", "approx"},
+    "sqlite3": {"connect", "Row", "Error", "IntegrityError", "OperationalError", "DatabaseError"},
+    "flask": {"Flask", "g", "request", "jsonify", "render_template", "render_template_string", "redirect", "url_for", "abort", "Response", "session"},
+    "os": {"path", "environ", "getenv", "replace", "rename", "remove", "unlink", "mkdir", "makedirs", "rmdir", "fspath", "fdopen", "fsync", "close"},
+    "sys": {"path", "executable", "argv", "exit", "stdout", "stderr"},
     "subprocess": {"run", "CalledProcessError", "TimeoutExpired"},
-    "tempfile": {"TemporaryDirectory", "NamedTemporaryFile", "mkstemp"},
+    "tempfile": {"TemporaryDirectory", "NamedTemporaryFile", "mkstemp", "mkdtemp"},
     "pathlib": {"Path", "PurePath"},
     "uuid": {"uuid4", "UUID"},
-    "threading": {"Lock", "RLock"},
+    "threading": {"Lock", "RLock", "Thread", "Barrier", "Event", "BrokenBarrierError"},
     "http.server": {"BaseHTTPRequestHandler", "HTTPServer", "ThreadingHTTPServer"},
     "urllib.parse": {"parse_qs", "parse_qsl", "urlparse", "urlsplit"},
 }
@@ -316,6 +326,30 @@ def review_reasons(snapshot, *, proposed_source=None, guarded_cli=False):
                 and not any(script == "importlib.py" or script.startswith("importlib/") for script in scripts)):
             safe_modules["importlib.util"] = set()
         scoped_uses = set().union(*safe_modules.values())
+        if guarded_cli:
+            clients={ast.unparse(target) for node in ast.walk(tree) if isinstance(node,ast.Assign) and isinstance(node.value,ast.Call) and isinstance(node.value.func,ast.Attribute) and node.value.func.attr=='test_client' for target in node.targets}
+            scoped_uses.update(node for node in ast.walk(tree) if isinstance(node,ast.Attribute) and node.attr=='__exit__' and ast.unparse(node.value) in clients)
+        if guarded_cli:
+            local_modules = {PurePosixPath(script).stem for script in scripts}
+            local_bindings = {alias.asname or alias.name:alias.name for n in ast.walk(tree) if isinstance(n,ast.Import) for alias in n.names if alias.name in local_modules}
+            for member in ast.walk(tree):
+                if isinstance(member,ast.Attribute) and isinstance(member.value,ast.Name) and member.value.id in ({"sys"} | {a.asname for n in ast.walk(tree) if isinstance(n,ast.Import) for a in n.names if a.name=="sys" and a.asname}) and member.attr=="path" and isinstance(member.ctx,ast.Store):
+                    reasons.append(f"{path}: Replacing the guarded import path requires review (line {member.lineno})")
+                if isinstance(member,ast.Call) and isinstance(member.func,ast.Attribute) and member.func.attr == "reload":
+                    if not (isinstance(member.func.value,ast.Name) and member.func.value.id == "importlib" and len(member.args)==1 and not member.keywords and isinstance(member.args[0],ast.Name) and member.args[0].id in local_bindings):
+                        reasons.append(f"{path}: Reload requires a statically imported snapshot module (line {member.lineno})")
+                if isinstance(member, ast.Attribute) and member.attr in {"enable_load_extension", "load_extension", "set_authorizer"}:
+                    reasons.append(f"{path}: SQLite extension or authorizer mutation requires review (line {member.lineno})")
+                if isinstance(member, ast.Attribute) and member.attr in {"environ", "getenv"} and isinstance(member.value, ast.Name) and member.value.id == "os":
+                    parent = parents.get(member)
+                    key = parent.slice if isinstance(parent, ast.Subscript) else None
+                    if isinstance(parent, ast.Call) and parent.func is member and parent.args: key=parent.args[0]
+                    if isinstance(parent, ast.Attribute) and parent.attr in {"get", "pop"}:
+                        call=parents.get(parent)
+                        if isinstance(call,ast.Call) and call.args: key=call.args[0]
+                    if not (isinstance(key,ast.Constant) and isinstance(key.value,str) and
+                            (application_env_key(key.value) or key.value in {"HOST", "PORT"})):
+                        reasons.append(f"{path}: Environment access requires a literal application database/testing key (line {member.lineno})")
         subprocess_call = next((
             node for node in ast.walk(tree)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)

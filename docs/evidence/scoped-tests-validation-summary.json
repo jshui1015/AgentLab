@@ -1,0 +1,28 @@
+{
+  "status": "PASSED_AFTER_DISPLAY_FIX",
+  "full_regression": {
+    "report": "scoped-tests-validation-regression.json",
+    "tests_run": 654,
+    "passed": 641,
+    "skipped": 12,
+    "failures": 1,
+    "cause": "Run summary displayed raw SUCCEEDED rather than readable Completed"
+  },
+  "final_targeted_regression": {
+    "tests_run": 18,
+    "passed": 18,
+    "failures": 0,
+    "errors": 0,
+    "real_offline_docker": true,
+    "real_chromium": true
+  },
+  "controls": [
+    "Flask test client and private SQLite allowed without review findings",
+    "SQLite paths outside /tmp rejected at runtime",
+    "SQLite URI rejected at runtime",
+    "Dangerous environment key and SQLite extension retain review",
+    "Correct date/chart interaction passes",
+    "Static incorrect chart fails"
+  ],
+  "scope": "No complete live DeepSeek Mid_Test rerun; configured checks are not exhaustive correctness proof"
+}

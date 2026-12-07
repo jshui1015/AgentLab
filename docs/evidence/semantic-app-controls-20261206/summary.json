@@ -1,0 +1,31 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "kind": "real API classification; no deployment operations",
+  "passed": 12,
+  "total": 12,
+  "source_unchanged": true,
+  "source_hashes": {
+    "src/application/app_controls.py": "227cf99ce4a2cfd35e8463938038814f72d900976d6d89a7f49a49d6ee79a8ca",
+    "src/application/assistant.py": "ab8ecbdd421f2d4a7c828e7d79dff185c55ce7cd7ac8731478988fcb844b95e3",
+    "src/application/group_tasks.py": "5aff77acf1d29681d62de1d7ed7e6425044acb01cef81c3d446b10069444393d"
+  },
+  "user_application_changed": false,
+  "validated_evaluation": "final-bounded",
+  "related_regression": {
+    "run": 120,
+    "passed": 116,
+    "skipped": 4,
+    "failures": 0
+  },
+  "prior_evaluations": {
+    "attempt-1": "JSON-mode request rejected; prompt contract fixed",
+    "attempt-2": "10/12; ambiguous targets incorrectly fell through; fixed",
+    "final": "11/12; illegal model enum rejected; bounded schema correction added"
+  },
+  "limitations": [
+    "These live cases validate classification; actual deployment operations are mocked in integration tests",
+    "Task cancellation through chat is not implemented and is explicitly reported as unsupported",
+    "Existing Gradio processes must reload the modified Python code"
+  ]
+}

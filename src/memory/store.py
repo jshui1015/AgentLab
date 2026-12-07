@@ -5,7 +5,7 @@ import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 OUTCOMES = {"SUCCEEDED", "FAILED", "CANCELLED", "INVALIDATED"}
@@ -96,6 +96,15 @@ def _summary(record):
     return summary
 
 
+def _database_uri(path):
+    # Windows resolve() may yield an extended-length drive path under concurrent
+    # file creation. file://%3F/... is not a valid SQLite URI authority.
+    text=str(path)
+    if text.startswith("\\\\?\\") and re.match(r"[A-Za-z]:[\\/]",text[4:]):
+        return PureWindowsPath(text[4:]).as_uri()
+    return path.as_uri()
+
+
 class MemoryStore:
     """Scope reads by actor AND role. Callers must supply a runtime-bound identity.
 
@@ -111,7 +120,7 @@ class MemoryStore:
         if write:
             self.path.parent.mkdir(parents=True, exist_ok=True)
         mode = "rwc" if write else "ro"
-        db = sqlite3.connect(self.path.as_uri() + "?mode=" + mode, uri=True, timeout=30)
+        db = sqlite3.connect(_database_uri(self.path) + "?mode=" + mode, uri=True, timeout=30)
         db.row_factory = sqlite3.Row
         try:
             yield db

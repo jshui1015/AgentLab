@@ -1,0 +1,147 @@
+{
+  "provider": "deepseek",
+  "date": "2026-12-05",
+  "tasks": [
+    {
+      "task": 1,
+      "run_id": "6646dd8c410949d29391a572120c802f",
+      "workflow_status": "SUCCEEDED",
+      "metrics": {
+        "run_id": "6646dd8c410949d29391a572120c802f",
+        "status": "SUCCEEDED",
+        "node_count": 5,
+        "node_status_counts": {
+          "SUCCEEDED": 5
+        },
+        "terminal_node_count": 5,
+        "succeeded_node_count": 5,
+        "completion_rate": 1.0,
+        "execution_count": 5,
+        "node_execution_counts": {
+          "dev-backend": 1,
+          "dev-frontend": 1,
+          "dev-tests": 1,
+          "release-readme": 1,
+          "qa-verify": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 4.849430499999926,
+        "cumulative_elapsed_seconds": 87.05487700000003,
+        "total_elapsed_seconds": 196.99839,
+        "active_elapsed_seconds": 87.05487700000003,
+        "human_wait_elapsed_seconds": 109.166791
+      },
+      "approvals": [
+        {
+          "id": "2ef54a457fdf4545af6da3a08dda60ec",
+          "status": "APPROVED",
+          "reason": "User authorized this software Task1-Task2 batch. Reviewed test uses temporary SQLite and Flask clients in offline read-only Docker."
+        },
+        {
+          "id": "05b2cf19917e48b7bbb6133391af5839",
+          "status": "APPROVED",
+          "reason": "Reviewed QA uses temporary SQLite and in-process Flask clients only; covered by user batch authorization. Delivered pytest replay via unittest may run zero cases and will be checked separately."
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dev-backend",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        },
+        {
+          "id": "dev-frontend",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        },
+        {
+          "id": "dev-tests",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        },
+        {
+          "id": "release-readme",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        },
+        {
+          "id": "qa-verify",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        }
+      ]
+    },
+    {
+      "task": 2,
+      "run_id": "e977d2612702489eb45f86f489e4dc05",
+      "workflow_status": "SUCCEEDED",
+      "metrics": {
+        "run_id": "e977d2612702489eb45f86f489e4dc05",
+        "status": "SUCCEEDED",
+        "node_count": 3,
+        "node_status_counts": {
+          "SUCCEEDED": 3
+        },
+        "terminal_node_count": 3,
+        "succeeded_node_count": 3,
+        "completion_rate": 1.0,
+        "execution_count": 3,
+        "node_execution_counts": {
+          "dev-implement": 1,
+          "release-docs": 1,
+          "qa-verify": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 6.520920699999806,
+        "cumulative_elapsed_seconds": 135.96165969999993,
+        "total_elapsed_seconds": 285.164785,
+        "active_elapsed_seconds": 135.96165969999993,
+        "human_wait_elapsed_seconds": 148.22968500000002
+      },
+      "approvals": [
+        {
+          "id": "73ab264001a14284abb42db3e22130c1",
+          "status": "APPROVED",
+          "reason": "User batch grant; inspected unittest uses private temporary SQLite, restores only application DB environment and in-process Flask clients."
+        },
+        {
+          "id": "b8f0100b16da447f83e57925eb9bcbd0",
+          "status": "APPROVED",
+          "reason": "Reviewed snapshot diff: correct whole-hour fixture expectation and close response only. Same offline temporary SQLite test scope; user batch grant."
+        },
+        {
+          "id": "93d8b92c5f444b6fbbfe579eddc8dedd",
+          "status": "APPROVED",
+          "reason": "Reviewed independent QA: temporary SQLite, DB environment restoration and Flask client only; covered by user batch grant."
+        }
+      ],
+      "nodes": [
+        {
+          "id": "dev-implement",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        },
+        {
+          "id": "release-docs",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        },
+        {
+          "id": "qa-verify",
+          "status": "SUCCEEDED",
+          "attempt_count": 1
+        }
+      ]
+    }
+  ],
+  "browser_task1": "software-task1-browser-20261205-corrected.json",
+  "browser_task2": "software-task2-browser-20261205-final.json",
+  "delivered_pytest": "software-task1-pytest-20261205.json",
+  "findings": [
+    "5 reviewed approvals: Task1 2, Task2 3; not unattended",
+    "importlib.reload, environment restoration, contextmanager, mkdtemp and Flask render_template_string remain outside guarded whitelist",
+    "Task1 QA unittest loading pytest can run zero tests; externally rerun 27 pytest cases passed",
+    "Browser probe selector/format corrections retained separately; no business source manually patched"
+  ],
+  "scope": "Browser checks cover booking/cancel and dashboard date-dependent hours, cancellation rate, room table and charts. Not exhaustive requirements proof."
+}

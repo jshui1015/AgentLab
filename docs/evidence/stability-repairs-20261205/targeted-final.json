@@ -1,0 +1,182 @@
+{
+  "tests_run": 19,
+  "passed": 19,
+  "failures": [],
+  "errors": [],
+  "skipped": 0,
+  "real_model_api_calls": 0,
+  "browser_controls": {
+    "factory_broken": {
+      "success": false,
+      "steps": [
+        {
+          "step": 1,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_api_match",
+          "passed": false,
+          "error": "UI KPI 0.0 differs from expected 1"
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    },
+    "factory": {
+      "success": true,
+      "steps": [
+        {
+          "step": 1,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_api_match",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "assert_api_match",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "assert_changed",
+          "passed": true
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    },
+    "main": {
+      "success": true,
+      "steps": [
+        {
+          "step": 1,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_api_match",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "assert_api_match",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "assert_changed",
+          "passed": true
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    },
+    "factory_already_called": {
+      "success": true,
+      "steps": [
+        {
+          "step": 1,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 2,
+          "action": "api_request",
+          "passed": true
+        },
+        {
+          "step": 3,
+          "action": "assert_api_match",
+          "passed": true
+        },
+        {
+          "step": 4,
+          "action": "capture",
+          "passed": true
+        },
+        {
+          "step": 5,
+          "action": "fill",
+          "passed": true
+        },
+        {
+          "step": 6,
+          "action": "click",
+          "passed": true
+        },
+        {
+          "step": 7,
+          "action": "assert_api_match",
+          "passed": true
+        },
+        {
+          "step": 8,
+          "action": "assert_changed",
+          "passed": true
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "none",
+      "infrastructure_error": false
+    }
+  }
+}

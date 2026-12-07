@@ -1,0 +1,32 @@
+{
+  "issue": "Transient error indication immediately after submission",
+  "causes": [
+    "Run ID is published before the first planning checkpoint; background deployment/status queries treated the normal absence as an exception",
+    "Stream first frame did not reset a previous failed task badge"
+  ],
+  "fixes": [
+    "Typed RunPreparing state for allocated runs without snapshots",
+    "Neutral preparation state and polling; no deployment until verification",
+    "Immediate preparing/running badge output in stream; previous failure state reset",
+    "Actual submission errors and corrupt checkpoints remain visible, including chained refresh"
+  ],
+  "validation": {
+    "run": 81,
+    "passed": 81,
+    "failures": 0,
+    "skipped": 0,
+    "seconds": 13.793,
+    "gradio_version": "6.32.0",
+    "real_registered_gradio_callbacks": true,
+    "browser_screenshot_validation": false
+  },
+  "source_hashes": {
+    "src/application/runs.py": "30d0515a344e93375bb05691f0d4faf21e28dd0700fa849ff08f903376529ddf",
+    "src/application/deployments.py": "2edc8fcedfeb37c891e589d216fc72e7eab155f6dc25f1e394176bab16ea8066",
+    "src/application/app_controls.py": "0619b46c796e0e158456a2048d9384db0c45d178a2dbc4b288a3ae5a18a0c289",
+    "src/ui/gradio_app.py": "cf473258b03e5bd161e9c969efc1472beb079f4143e890b99aae18ae61db2275",
+    "tests/test_ui_submission.py": "86e90152a5fd0ae2f45ab80c1036603f621ef1c0c8ae3a87ff07ceaca1b9500e",
+    "tests/test_semantic_app_controls.py": "86fb24aa21fdf6e553d48c2fc26da54f666470e0b75c01ad149821cf4678362d"
+  },
+  "user_service_restarted": false
+}

@@ -1,0 +1,36 @@
+{
+  "success": false,
+  "steps": [
+    {
+      "step": 1,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "assert_api_match",
+      "passed": false,
+      "error": "UI KPI 0.0 differs from expected 1"
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false,
+  "expected_outcome": "REJECT incorrect frontend despite API golden count 1"
+}

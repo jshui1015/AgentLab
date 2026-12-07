@@ -1,0 +1,92 @@
+{
+  "status": "PASSED_FOR_LISTED_CASES",
+  "runs": {
+    "default_task1": {
+      "run_id": "147a4ec614e64e7aa6233999e8d820ef",
+      "status": "SUCCEEDED",
+      "metrics": {
+        "run_id": "147a4ec614e64e7aa6233999e8d820ef",
+        "status": "SUCCEEDED",
+        "node_count": 4,
+        "node_status_counts": {
+          "SUCCEEDED": 4
+        },
+        "terminal_node_count": 4,
+        "succeeded_node_count": 4,
+        "completion_rate": 1.0,
+        "execution_count": 4,
+        "node_execution_counts": {
+          "C1": 1,
+          "C2": 1,
+          "C3": 1,
+          "V1": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 5.279180099954829,
+        "cumulative_elapsed_seconds": 156.05245180008933,
+        "total_elapsed_seconds": 10137.208323,
+        "active_elapsed_seconds": 156.05245180008933,
+        "human_wait_elapsed_seconds": 9980.932307
+      }
+    },
+    "custom_task1": {
+      "run_id": "2949c3be180b41098a640a4a7c48ccba",
+      "status": "SUCCEEDED",
+      "metrics": {
+        "run_id": "2949c3be180b41098a640a4a7c48ccba",
+        "status": "SUCCEEDED",
+        "node_count": 4,
+        "node_status_counts": {
+          "SUCCEEDED": 4
+        },
+        "terminal_node_count": 4,
+        "succeeded_node_count": 4,
+        "completion_rate": 1.0,
+        "execution_count": 4,
+        "node_execution_counts": {
+          "impl": 1,
+          "tests": 1,
+          "docs": 1,
+          "qa": 1
+        },
+        "revision_count": 0,
+        "process_elapsed_seconds": 5.725374100031331,
+        "cumulative_elapsed_seconds": 57.044902900233865,
+        "total_elapsed_seconds": 10309.207441,
+        "active_elapsed_seconds": 57.044902900233865,
+        "human_wait_elapsed_seconds": 10252.31169
+      }
+    },
+    "custom_task2": {
+      "run_id": "0f7c3d5f32a340b7a9fab9ed11f3cb66",
+      "status": "SUCCEEDED",
+      "metrics": {
+        "run_id": "0f7c3d5f32a340b7a9fab9ed11f3cb66",
+        "status": "SUCCEEDED",
+        "node_count": 3,
+        "node_status_counts": {
+          "SUCCEEDED": 3
+        },
+        "terminal_node_count": 3,
+        "succeeded_node_count": 3,
+        "completion_rate": 1.0,
+        "execution_count": 9,
+        "node_execution_counts": {
+          "dev-implement": 3,
+          "release-docs": 3,
+          "qa-verify": 3
+        },
+        "revision_count": 2,
+        "process_elapsed_seconds": 7.445418500108644,
+        "cumulative_elapsed_seconds": 377.42965289996937,
+        "total_elapsed_seconds": 1045.307867,
+        "active_elapsed_seconds": 377.42965289996937,
+        "human_wait_elapsed_seconds": 667.688411
+      }
+    }
+  },
+  "scope": "Default-role Task 1 and custom-team Task 1 -> Task 2. Not the entire Mid_Test set or every UI/CLI continuation path.",
+  "interventions": "Restricted tests and private draft updates were reviewed and approved by the coding assistant, explicitly counted in per-conversation evidence. Not zero intervention.",
+  "browser": true,
+  "upgrade_data_preserved": true
+}

@@ -1,0 +1,41 @@
+{
+  "method": "Observed and operated through the actual Gradio and application browser tabs; no generated business code or run state manually edited",
+  "date": "2026-12-07",
+  "team": "software / lead, dev, qa, release",
+  "group_id": "40f094f57eb24a82b50cf183b8768755",
+  "checks": [
+    {
+      "action": "Task 1: book Aurora 09:00–10:00 as Browser QA",
+      "observed": "Booking visible in availability"
+    },
+    {
+      "action": "Overlapping booking 09:30–10:30",
+      "observed": "That time overlaps an existing booking for this room."
+    },
+    {
+      "action": "Cancel, then rebook the released slot as Inherited Browser QA",
+      "observed": "Free all day after cancel; rebooking successful"
+    },
+    {
+      "action": "Submit original Task 2 in the same conversation",
+      "observed": "Inherited booking retained, active=1, minutes=60, Monday, 09:00"
+    },
+    {
+      "action": "Filter 2026-12-08 only, then 2026-12-07 only",
+      "observed": "Active usage/table/charts zero for Dec 8 and back to 1/60 for Dec 7"
+    },
+    {
+      "action": "Cancel inherited booking through real booking-page Cancel button",
+      "observed": "Availability released; dashboard active=0, cancellations=1, minutes=0, cancellation_rate=100%"
+    },
+    {
+      "action": "Rebook 09:00–10:00 as Final Browser QA",
+      "observed": "Active=1, cancellations=1, minutes=60, cancellation_rate=50%"
+    },
+    {
+      "action": "Natural language: Please restart the current application.",
+      "observed": "New deployment URL returned; active=1, cancellations=1, minutes=60 and rate=50% retained"
+    }
+  ],
+  "application_url": "http://127.0.0.1:44974/dashboard"
+}

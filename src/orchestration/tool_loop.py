@@ -12,8 +12,9 @@ from src.sandbox.execution_snapshot import is_test_entry
 from src.llm.actions import validate_action
 from src.sandbox.runner import dependency_feedback, missing_dependency, unresolved_dependency
 from src.tools.executor import ExecutionOutcome
-from src.tools.files import FILE_NOT_FOUND_PREFIX
+from src.tools.files import FILE_NOT_FOUND_PREFIX, FileTools
 from src.tools.web import encode_web_url
+from src.evaluation.test_preconditions import unresolved as unresolved_preconditions
 
 CODER_TOOLS = ("read_file", "write_file", "update_file", "delete_file", "run_python",
                "web_search", "fetch_url", "git_commit", "git_push", "request_clarification")
@@ -107,7 +108,7 @@ def web_evidence(events):
 
 def run_tool_loop(task, agent, executor, context, *, continuation=None, max_steps=16,
                   visible_messages=(), revise_generated_tests=False, bounded_research=False,
-                  inherited_draft_digests=None, web_limits=None, allow_defect_reports=False):
+                  inherited_draft_digests=None, web_limits=None, allow_defect_reports=False, planned_artifacts=None):
     context_record = json.loads(json.dumps(asdict(context)))
     state = continuation or {"history": agent.history, "step": 0, "events": [], "last_result": None,
                              "pending": None, "context": context_record, "workspace": str(task.workspace)}
@@ -125,6 +126,9 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
             tools.add("fetch_url")
         agent.set_action_scope(tools)
     agent._task_id = task.id
+    if isinstance(agent,JsonAgent):
+        from pathlib import Path
+        agent.diagnostics_dir=Path(task.workspace).resolve().parent/"protocol_failures"/task.id
     previous_ids = list(state.get("visible_message_ids", []))
     seen = set(previous_ids)
     new_messages = [message for message in visible_messages if message["id"] not in seen]
@@ -227,10 +231,28 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
             if skipped:
                 status, execution_id, request_id = skipped, None, None
                 result = ToolResult(False, error="No network call made. Use previous evidence and write your declared outputs now.")
+            elif action.name == "read_files":
+                action = validate_action(action)
+                paths=json.loads(action.arguments['paths'])
+                if not isinstance(paths,list) or not 1<=len(paths)<=8 or any(not isinstance(path,str) for path in paths):
+                    raise ValueError('read_files requires 1..8 relative paths')
+                if context.allowed_tools is not None and 'read_file' not in context.allowed_tools:
+                    raise ValueError('read_file permission is required')
+                results={}
+                for path in dict.fromkeys(paths):
+                    outcome=executor.execute_action(context,Action('read_file',{'path':path}))
+                    results[path]=asdict(outcome.result)
+                encoded=json.dumps(results,ensure_ascii=False)
+                if len(encoded)>65536:encoded=json.dumps({path:{'success':item['success'],'output':item['output'][:65536//len(results)],'error':item['error'],'truncated':len(item['output'])>65536//len(results)} for path,item in results.items()},ensure_ascii=False)
+                result=ToolResult(all(item['success'] for item in results.values()),output=encoded)
+                status,execution_id,request_id=('SUCCEEDED' if result.success else 'FAILED'),None,None
             elif action.name == "report_defect":
                 validate_action(action)
                 path = action.arguments["path"]
-                if not allow_defect_reports or path not in task.input_files:
+                if unresolved_preconditions(state['events']):
+                    status,execution_id,request_id='TEST_PRECONDITION_UNVERIFIED',None,None
+                    result=ToolResult(False,error=unresolved_preconditions(state['events']))
+                elif not allow_defect_reports or path not in task.input_files:
                     status, execution_id, request_id = "FAILED", None, None
                     result = ToolResult(False, error="Report only a declared upstream input; do not select arbitrary files or owners.")
                 else:
@@ -265,7 +287,24 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 result = ToolResult(True, output=request["response"])
                 status, execution_id, request_id = "ANSWERED", None, request["id"]
             elif action.name == "finish":
-                result = validate_task(task, task.workspace)
+                blocked=unresolved_preconditions(state["events"])
+                result = ToolResult(False,error=blocked) if blocked else validate_task(task, task.workspace)
+                if result.success and planned_artifacts is not None:
+                    from src.evaluation.delivery_integrity import check_delivery
+                    source = FileTools(task.workspace)
+                    contents = {}
+                    for name in dict.fromkeys((*task.input_files, *task.output_files)):
+                        item = source.read_file(name)
+                        if item.success: contents[name] = item.output
+                    integrity = check_delivery(contents, delivery_files=task.output_files,
+                                               reference_files=planned_artifacts)
+                    if not integrity['success']:
+                        result = ToolResult(False, error=(
+                            "Producer delivery is incomplete: " + json.dumps(integrity['defects'], ensure_ascii=False)
+                            + ". Repair the declared owner files before finish. Declared writable outputs: "
+                            + json.dumps(list(task.output_files))
+                            + ". Unlisted files will NOT be delivered. Move required content into a declared asset, "
+                            "update references to that declared asset, or inline it. Do not merely create an unlisted file."))
                 status, execution_id, request_id = ("SUCCEEDED" if result.success else "FAILED"), None, None
             else:
                 path = action.arguments.get("path")
@@ -345,6 +384,8 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
             state["events"].append({"step": state["step"], "action": action.name,
                 "arguments": action.arguments, "status": status, "execution_id": execution_id,
                 "request_id": request_id, "result": asdict(result)})
+            if action.name == "run_python" and getattr(outcome,"authorization_reused_from",None):
+                state["events"][-1]["authorization_reused_from"]=outcome.authorization_reused_from
             if failure:
                 state["events"][-1]["missing_dependency"] = failure
             if unavailable_read is not None:
@@ -365,7 +406,8 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
             if action.name == "finish" and result.success:
                 return {"status": "SUCCEEDED", "error": "", "events": state["events"]}
         except (OSError, ValueError, TypeError) as exc:
-            return {"status": "FAILED", "error": str(exc), "events": state["events"]}
+            return {"status": "FAILED", "error": str(exc), "events": state["events"],
+                    "protocol_failures":getattr(agent,"protocol_failures",[])}
     failure = unresolved_dependency(state["events"])
     error = dependency_feedback(failure) if failure else f"达到动作次数上限：{max_steps}"
     return {"status": "FAILED", "error": error, "events": state["events"]}

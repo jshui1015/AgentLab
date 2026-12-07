@@ -76,13 +76,19 @@ def render_error_cards(data):
         d = item.get("data",{})
         node = node_key(data,d.get("subtask_id"))
         current = states.get(node,{})
-        recovered = retry_recovered(data,item)
+        recovered = d.get('recovered') is True or retry_recovered(data,item)
         node_succeeded = current.get("status") == "SUCCEEDED"
         task_succeeded = node is None and data.get("metrics",{}).get("status") == "SUCCEEDED"
         historical = recovered or node_succeeded or task_succeeded
         status = item.get("status","FAILED")
         title = ("Execution interrupted" if status == "INTERRUPTED" else
                  "Execution outcome unknown" if status == "UNKNOWN" else titles.get(item.get("kind"),"Operation failed"))
+        if d.get('failure_kind')=='testing_error':
+            title='QA test error'
+        elif d.get('failure_kind')=='implementation_defect':
+            title='Implementation defect'
+        elif d.get('failure_kind')=='environment_error':
+            title='Execution environment error'
         badge = ("Recovered by retry" if recovered else
                  "Earlier failure · node now succeeded" if node_succeeded else
                  "Earlier failure · task now succeeded" if task_succeeded else status.replace("_"," ").title())

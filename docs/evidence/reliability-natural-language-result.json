@@ -1,0 +1,15 @@
+{
+  "run_id": "f3c931759f194c079e33cb1a22e8ed50",
+  "status": "SUCCEEDED",
+  "deployment": {
+    "status": "RUNNING",
+    "container": "agentlab-app-f8810c910392c38c3bf68b59",
+    "digest": "1121fab973d7977cc151f1ec9ea932170a7edebabfcaad5f73e905adc39c9856",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "url": "http://127.0.0.1:44798/"
+  },
+  "planning_mode": "short"
+}

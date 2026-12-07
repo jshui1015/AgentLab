@@ -1,0 +1,7 @@
+{
+  "docker": "29.9.2",
+  "recovered_before_graph_execution": true,
+  "initial_task1_status": "NEEDS_CLARIFICATION",
+  "browser_image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "test_image": "sha256:29d71399ca3d75ae670de05d908b948f9a46ab3cd25ac23ab76666fbb151189b"
+}

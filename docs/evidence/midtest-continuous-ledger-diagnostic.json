@@ -1,0 +1,49 @@
+{
+  "run_id": "1d8034b915f748078d31243cc11dbc7d",
+  "status": "FAILED",
+  "diagnosis": "Same named test failed then passed within the same attempt, but test_evidence requires every historical run to succeed and leaves the defect UNVERIFIED.",
+  "events": [
+    {
+      "path": "test_app.py",
+      "success": false,
+      "execution_id": "1b636253c0954ef791ed1e932f63bdc7"
+    },
+    {
+      "path": "test_app.py",
+      "success": true,
+      "execution_id": "9ef15765c86649c4823bff88ff86067e"
+    }
+  ],
+  "ledger": {
+    "f25b1170f84de68c": {
+      "id": "f25b1170f84de68c",
+      "reporter": "dev-tests",
+      "status": "UNVERIFIED",
+      "command": "python test_app.py",
+      "expected": "Busiest hours are defined as booking counts grouped by hour of day. With two bookings starting at 09:00 and 09:30 on the same day, hour 9 should have count 2 (each booking counted once in the hour of its start time).",
+      "actual": "test_busiest_hours_grouped_by_hour fails: hours[9] == 1 instead of 2. compute_dashboard in app.py increments hour_counts for every whole hour touched by a booking (first_hour..last_hour), so a 09:00-10:00 booking also increments hour 10, and a 09:30-10:30 booking increments hours 9 and 10; the 09:00 booking's hour 9 and the 09:30 booking's hour 9 should both count, but the implementation's per-hour expansion yields hour 9 == 1 for the observed data and inflates other hours. The metric should count each booking once, in the hour of its start time.",
+      "files": [
+        "app.py"
+      ],
+      "document_review": {},
+      "first_attempt": 1,
+      "last_failure_attempt": 1,
+      "retest": null,
+      "failure_history": [
+        {
+          "attempt": 1,
+          "actual": "test_busiest_hours_grouped_by_hour fails: hours[9] == 1 instead of 2. compute_dashboard in app.py increments hour_counts for every whole hour touched by a booking (first_hour..last_hour), so a 09:00-10:00 booking also increments hour 10, and a 09:30-10:30 booking increments hours 9 and 10; the 09:00 booking's hour 9 and the 09:30 booking's hour 9 should both count, but the implementation's per-hour expansion yields hour 9 == 1 for the observed data and inflates other hours. The metric should count each booking once, in the hour of its start time."
+        }
+      ],
+      "owners": [
+        "dev-implement"
+      ],
+      "revision": 1,
+      "retest_attempt": 2
+    }
+  },
+  "source_before_repair": {
+    "path": "src/orchestration/defect_ledger.py",
+    "sha256": "2bf494b836634b99ff331058a098594969f4bae31edb20920eab062fac7bfb88"
+  }
+}

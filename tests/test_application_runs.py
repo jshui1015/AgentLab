@@ -37,7 +37,7 @@ class ApplicationRunTests(unittest.TestCase):
         def create(*args):
             return agents.pop(0) if agents else SimpleNamespace(client=ScriptedClient([]), history=[])
         def execute(task, *args, **kwargs):
-            (task.workspace / output).write_text("verified report")
+            (task.workspace / output).write_text(repr("verified report") if output.endswith(".py") else "verified report")
             return {"status": "SUCCEEDED", "events": []}
         reviews = 0
         def verify(*args, **kwargs):
@@ -170,7 +170,7 @@ class ApplicationRunTests(unittest.TestCase):
             return_value={"success": False, "feedback": "Date controls did not update charts"},
         ) as behavior:
             result = runs.start_run(self.task_path, max_revisions=0)
-        behavior.assert_called_once_with("verified report")
+        behavior.assert_called_once_with(repr("verified report"))
         self.assertEqual(result["status"], "FAILED")
         self.assertFalse((Path(result["workspace"]) / "dashboard.py").exists())
         self.assertIn("Date controls", result["results"]["review"]["feedback"])
@@ -315,3 +315,43 @@ class GraphCliTests(unittest.TestCase):
                 patch.object(graph, "start_run", return_value=result), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(graph.main(), 1)
+
+
+class PersistedCompletedDependenciesTests(unittest.TestCase):
+ setUp=ApplicationRunTests.setUp
+ runtime=ApplicationRunTests.runtime
+ def test_completed_doc_test_dependency_survives_saved_plan(self):
+  self.task_path.write_text(json.dumps({'name':'web','goal':'Build a tool','inputs':{},'outputs':['app.py','README.md'],'validator':'agent'}))
+  self.plan=json.dumps({'subtasks':[
+   {'id':'impl','goal':'Build','capability':'coder','dependencies':[],'inputs':[],'outputs':['app.py'],'acceptance_criteria':['works']},
+   {'id':'tests','goal':'Test','capability':'coder','dependencies':['impl'],'inputs':['app.py'],'outputs':['test_app.py'],'acceptance_criteria':['works']},
+   {'id':'docs','goal':'Document README usage','capability':'coder','dependencies':['impl'],'inputs':['app.py'],'outputs':['README.md'],'acceptance_criteria':['Document tests']},
+   {'id':'review','goal':'Review','capability':'verifier','dependencies':['impl','tests','docs'],'inputs':['app.py','test_app.py','README.md'],'outputs':[],'acceptance_criteria':['correct']}]})
+  def execute(task,*args,**kwargs):
+   for name in task.output_files:(task.workspace/name).write_text('value=1' if name.endswith('.py') else 'Usage guide')
+   return {'status':'SUCCEEDED','events':[]}
+  with self.runtime(),patch.object(runs,'run_tool_loop',side_effect=execute):result=runs.start_run(self.task_path)
+  self.assertEqual(result['status'],'SUCCEEDED',result)
+  saved=runs.read_run_checkpoint(result['run_id']);plan=json.loads(saved['plan'])
+  doc=next(n for n in plan['subtasks'] if n['id']=='docs')
+  self.assertIn('tests',doc['dependencies'])
+  self.assertIn('test_app.py',doc['inputs'])
+  self.assertEqual(set(doc['dependencies']),set(next(n for n in saved['nodes'] if n['id']=='docs')['dependencies']))
+
+
+ def test_planned_runtime_assets_reach_actual_final_package(self):
+  self.task_path.write_text(json.dumps({'name':'app','goal':'Build web app','inputs':{},'outputs':['app.py'],'validator':'agent'}))
+  self.plan=json.dumps({'subtasks':[
+   {'id':'impl','goal':'Build web app','capability':'coder','dependencies':[],'inputs':[],'outputs':['app.py','templates/index.html','static/app.js','test_app.py'],'acceptance_criteria':['works']},
+   {'id':'review','goal':'Review','capability':'verifier','dependencies':['impl'],'inputs':['app.py'],'outputs':[],'acceptance_criteria':['correct']}]})
+  def execute(task,*args,**kwargs):
+   for name in task.output_files:
+    p=task.workspace/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('value=1' if name.endswith('.py') else 'asset content')
+   return {'status':'SUCCEEDED','events':[]}
+  with self.runtime(),patch.object(runs,'run_tool_loop',side_effect=execute):result=runs.start_run(self.task_path)
+  self.assertEqual(result['status'],'SUCCEEDED',result)
+  self.assertEqual(set(result['output_files']),{'app.py','templates/index.html','static/app.js'})
+  for name in result['output_files']:self.assertTrue((Path(result['workspace'])/name).is_file())
+  self.assertFalse((Path(result['workspace'])/'test_app.py').exists())
+  saved=runs.read_run_checkpoint(result['run_id'])
+  self.assertEqual(set(saved['metadata']['task']['output_files']),set(result['output_files']))

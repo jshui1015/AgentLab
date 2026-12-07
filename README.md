@@ -206,3 +206,9 @@ from the model API key and is sent only to the configured search endpoint.
 ## Execution observability
 
 Graph runs record model requests, API tokens, agent attempts, tool calls, approval events and failures in a separate local database. Expand **Execution details** in Gradio or run `python -m src.cli.app trace --run-id <ID>`. Optional Langfuse OTLP export does not control execution or recovery. See [monitoring setup and semantics](docs-en/observability.md).
+
+Runtime reliability, deployment contracts and current validation boundaries: [reliability report](docs-en/runtime-reliability.md).
+
+Trace timing and adaptive monitoring measurements: [polling performance](docs-en/polling-performance.md).
+
+Scoped test authorization reuse, external CLI/browser acceptance, paired model measurements and application upgrades: [runtime optimization](docs-en/runtime-optimization.md).

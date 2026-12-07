@@ -80,7 +80,7 @@ def _check_test_source(content):
             raise ValueError(
                 "原始需求未要求验证交付程序的命令行行为。请改写同一测试脚本，"
                 "直接导入交付函数做独立断言；如需运行交付的 unittest 测试，"
-                "导入测试模块后用 TestLoader().loadTestsFromModule 运行，无需启动子进程。"
+                "用 TestLoader().loadTestsFromModule 声明交付套件；受限运行时会在独立进程执行它。"
             )
         if "sys" in roots:
             raise ValueError(
@@ -132,6 +132,8 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
         }
         if task.requirement_ledger:
             evidence["requirement_ledger"] = list(task.requirement_ledger)
+    from src.evaluation.test_preconditions import RULE as precondition_rule
+    evidence=dict(evidence or {},test_precondition_rule=precondition_rule)
     events = []
     code_task = any(Path(p).suffix.lower() == ".py" for p in task.output_files)
     function_review = code_task and _function_review_without_cli((evidence or {}).get("original_goal", task.goal))
@@ -157,6 +159,18 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
     runner = runner or DockerRunner()
     files = FileTools(task.workspace)
     defects = []
+    if verification_scope == "final":
+        from src.evaluation.delivery_integrity import check_delivery
+        content = {}
+        for path in (*task.input_files, *task.output_files):
+            item = files.read_file(path)
+            if item.success:
+                content[path] = item.output
+        integrity = check_delivery(content,delivery_files=task.output_files)
+        if not integrity["success"]:
+            return {"success":False,"revision_required":True,"defects":integrity["defects"],
+                    "feedback":"Final package integrity check failed: " + "; ".join(d["actual"] for d in integrity["defects"]),
+                    "delivery_integrity":integrity,"verification_events":[]}
     language = expected_language(
         (evidence or {}).get("original_user_request")
         or (evidence or {}).get("original_goal", task.goal))
@@ -217,7 +231,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
         '常规测试直接调用交付函数，用断言或 unittest 核对结果、边界条件和随机对拍。'
         '将边界测试、随机对拍和交付测试套件验证合并进一个脚本，同一阶段一次run_python。'
         '交付unittest套件直接import测试模块，suite=unittest.TestLoader().loadTestsFromModule(module)，'
-        'result=unittest.TextTestRunner().run(suite)，必须assert result.wasSuccessful()，不启动额外子进程。'
+        'result=unittest.TextTestRunner().run(suite)，必须assert result.wasSuccessful()；受限运行时会把交付套件转为独立子进程执行，隔离模块缓存和数据库环境。不得直接调用交付测试函数或把交付TestCase混入独立QA套件。'
         'For a stateful app, read how its actual database path is configured and set a private temporary '
         'path before any import that initializes storage. Initialize each new fixture database. Isolate '
         'the delivered test suite’s environment changes from the independent tests. For persistence, '
@@ -280,6 +294,9 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                 return {"success": False, "revision_required": False, "feedback": result.error, "verification_events": events}
             contents[path] = result.output
         history.append({"role":"user", "content": json.dumps({"files": contents}, ensure_ascii=False)})
+    if (evidence or {}).get('browser_contract_required'):
+        from src.evaluation.browser_contract import instructions as browser_instructions
+        history[0]['content'] += (' This final data UI delivery also requires runtime browser verification. Finish with a short Python/document verdict and evidence only. Do not include browser_checks, browser steps, or a browser plan in finish. The runtime uses a separate model request and independent retry budget to build and validate the browser contract after your independent checks pass. Never claim browser execution already passed.')
     history.append({"role":"user", "content": json.dumps({"human_clarifications": answers, "human_approvals": list(approvals.values()),
         "acceptance_rule":"核对真实需求澄清和审批决定。澄清列表为空仅表示未发生需求提问，不代表缺少审批。审批以human_approvals为准：APPROVED允许对应动作，REJECTED要求不执行；不得把没有澄清误判为未审批。"}, ensure_ascii=False)})
     if task.clarifications:
@@ -327,12 +344,33 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
             "Separate concrete observations from analytical interpretations. Do not list checks that already passed "
             "as defects. For each unsupported optional claim, give the writer a short correction or removal instruction."
         )
+    from src.evaluation.defect_retests import targets as retest_targets, next_entry as next_retest
+    unresolved=(evidence or {}).get('unresolved_defects',[]) if verification_scope=='final' else []
+    required_retests=retest_targets(unresolved,task.input_files+task.output_files) if code_task else {}
+    if unresolved:
+        history[0]['content'] += (
+            ' Outstanding defects are mandatory final acceptance obligations, not historical notes. '
+            'For each, independently reproduce its expected behavior after repair. The runtime will '
+            'run uniquely declared delivered test suites twice in fresh isolated executions before '
+            'your independent checks; these runs do not replace independent QA. Do not merely '
+            'refer to previous passes. Never mark a defect resolved without current matching evidence. '
+            'Record failures against their actual owners, and do not claim a delivered suite is '
+            'broken merely because an unrelated independent test failed. '
+        )
+    history[0]['content'] += (' For state-transition metrics (cancellations, deletions, completions or refunds), '
+        'validate the actual public mutation endpoint and then its persisted/reporting result. '
+        'Direct SQL inserts of pre-transitioned rows cannot establish that the user action works. '
+        'If a continuation adds historical metrics, test compatibility with the inherited mutation paths.')
     latest_test = None
     latest_binding = None
     latest_entry = None
     start_step = 0
     sandbox = (Path(verification_workspace) if verification_workspace else task.workspace / ".verification").resolve()
+    from src.evaluation.qa_repair import contract_fingerprint
+    acceptance_fingerprint = contract_fingerprint(task, evidence, verification_scope)
     if continuation:
+        if continuation.get("acceptance_fingerprint", acceptance_fingerprint) != acceptance_fingerprint:
+            raise ValueError("Acceptance contract changed during resume; previous verification evidence is invalid")
         if Path(continuation["workspace"]).resolve() != sandbox.resolve():
             raise ValueError("Verifier检查点工作区不匹配")
         history=continuation["history"];events=continuation["events"]
@@ -344,6 +382,13 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
     # Reapply the runtime rule after restoring old histories, including legacy continuations.
     if scope_contract not in history[0]["content"]:
         history[0]["content"] += scope_contract
+    history[0]['content'] += (
+        ' If independent tests unexpectedly return HTTP 400, preserve all cases and assertions, '
+        'add response-body and fixture-state diagnostics to the SAME test file and run it. '
+        'Diagnose shared test state before blaming implementation. Each case needs isolated '
+        'temporary storage or explicit reset of its own temporary fixture, never production data. '
+        'Never replace a suite with a diagnostic-only case. Test-repair review rejections are '
+        'requests for evidence, not instructions to remove tests.')
     with nullcontext(str(sandbox)) as folder:
         sandbox = Path(folder)
         sandbox.mkdir(parents=True,exist_ok=True)
@@ -371,18 +416,25 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
             return {"success":False,"status":outcome.status,"request_id":outcome.request_id,
                 "error":outcome.result.error,"verification_events":events,
                 "continuation":{"workspace":str(sandbox.resolve()),"context":identity,"history":history,
-                  "verification_scope":verification_scope,
+                  "verification_scope":verification_scope,"acceptance_fingerprint":acceptance_fingerprint,
                   "events":events,"latest_test":latest_test,"format_errors":format_errors,"step":step,
                   "latest_binding":latest_binding,"latest_entry":latest_entry,
                   "pending":{"action":serialize(action),"request_id":outcome.request_id}}}
-        for step in range(start_step, max_steps + _FINISH_ATTEMPTS):
-            finish_only = step >= max_steps
+        for step in range(start_step, max_steps + 4 + _FINISH_ATTEMPTS):
+            repair_count = sum(e.get('event_type') == 'qa.test_repair' for e in events)
+            finish_only = step >= max_steps + 2 * repair_count
             try:
                 complete = client.complete_json if callable(getattr(type(client), "complete_json", None)) else client.complete
+                queued_retest=next_retest(required_retests,events)
+                automatic_retest=False
                 if pending:
                     raw = json.dumps(pending["action"])
+                    automatic_retest=pending['action'].get('arguments',{}).get('path') in required_retests
+                elif queued_retest and not finish_only:
+                    raw=json.dumps({'name':'run_python','arguments':{'path':queued_retest}})
+                    automatic_retest=True
                 else:
-                    messages = [*model_history(history), *_review_progress(step, max_steps, events, latest_test)]
+                    messages = [*model_history(history), *_review_progress(step, max_steps + 2 * repair_count, events, latest_test)]
                     try:
                         raw = complete(messages)
                     except (HKGAIEmptyResponse, HKGAIResponseTruncated) as exc:
@@ -391,9 +443,24 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                         ) else complete
                         events.append({"step": step + 1, "response_retry": str(exc)})
                         try:
-                            raw = retry([*messages, {"role": "user", "content":
-                                "上一响应不完整，请只返回一个简短、完整的 JSON 对象。"
-                                + (" 现在只允许 finish。" if finish_only else "")}])
+                            # The original transcript may contain entire source files and
+                            # test output. Retrying it unchanged can hit the same output
+                            # ceiling. Keep the contract and recorded test evidence, then
+                            # ask for a bounded verdict; never infer a pass from exit code.
+                            compact = [history[0], {"role": "user", "content": json.dumps({
+                                "original_user_request": (evidence or {}).get("original_user_request", task.goal),
+                                "requirement_ledger": (evidence or {}).get("requirement_ledger", ()),
+                                "latest_test_passed": latest_test,
+                                "latest_test_entry": latest_entry,
+                                "recent_test_events": [{"step": e.get("step"), "execution_id": e.get("execution_id"),
+                                    "arguments": e.get("arguments"), "result": {
+                                        "success": e.get("result", {}).get("success"),
+                                        "output": e.get("result", {}).get("output", "")[-3000:],
+                                        "error": e.get("result", {}).get("error", "")[-1500:]}}
+                                    for e in events if e.get("action") == "run_python"][-3:],
+                                "instruction": "Return one short finish JSON verdict. For every ledger ID include requirement_coverage with concrete evidence. If evidence is insufficient, mark unverified and passed=false. Do not rerun a test or claim a pass solely from this summary."
+                            }, ensure_ascii=False, default=str)}]
+                            raw = retry(compact)
                         except (HKGAIEmptyResponse, HKGAIResponseTruncated) as retry_error:
                             raise ModelAPIError(f"{retry_error}（Verifier 已重试一次）") from None
                 if not pending:
@@ -402,7 +469,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                 if isinstance(value, dict) and value.get("name") == "finish":
                     args = value.get("arguments")
                     if (set(value) != {"name", "arguments"} or not isinstance(args, dict)
-                            or set(args) - {"defects", "requirement_coverage"} != {"passed", "feedback"}
+                            or set(args) - {"defects", "requirement_coverage", "browser_checks"} != {"passed", "feedback"}
                             or type(args["passed"]) is not bool
                             or not isinstance(args["feedback"], str) or not args["feedback"].strip()):
                         raise ValueError("验收结论格式错误")
@@ -417,7 +484,47 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                     ):
                         raise ValueError("缺陷格式错误，files只能包含以下可返工文件："
                                          + json.dumps(sorted(revision_files), ensure_ascii=False))
+                    from src.evaluation.test_preconditions import unresolved as unresolved_preconditions
+                    blocked=unresolved_preconditions(events)
+                    if blocked:raise ValueError(blocked+' Repair and execute the test before passing or blaming upstream files.')
                     passed = args["passed"]
+                    if not passed and latest_test is False and not defects:
+                        raise ValueError('QA test repair required: a failed independent test without a structured producer defect must be diagnosed, corrected and rerun before finishing. Preserve all tests; derive expected values from the fixture.')
+                    repairs=[e for e in events if e.get('event_type')=='qa.test_repair']
+                    if repairs and repairs[-1]['status']=='AWAITING_RETEST':
+                        raise ValueError('QA test repair is awaiting a successful execution; explanation alone cannot finish verification')
+                    if repairs and repairs[-1]['status']=='RETEST_FAILED' and not defects:
+                        if repair_count < 2:
+                            history.append({'role':'user','content':
+                                'The diagnostic retest still failed. Do not finish or request producer rework without a concrete implementation defect. Repair the evidenced fixture isolation in the SAME test file, preserving all cases and assertions, then run it. Use a separate temporary database per case or reset only your own temporary fixture. Changing environment variables after importing a module may not change its cached database path; inspect the actual configuration.'})
+                            continue
+                        return {'success':False,'revision_required':False,'failure_kind':'testing_error',
+                                'feedback':'QA test verification incomplete: test repair budget exhausted after failed retest; implementation ownership is not established.',
+                                'verification_events':events}
+                    if passed and ((code_task and latest_test is None) or latest_test is False):
+                        raise ValueError("缺少成功的独立测试，或最近测试失败")
+                    if passed and required_retests:
+                        failed_retests=[e for e in events if e.get('origin')=='runtime_defect_retest'
+                            and e.get('result',{}).get('success') is not True]
+                        if failed_retests:
+                            raise ValueError('A required delivered-suite retest failed. Report finish(false) with its actual output and owner; unrelated independent passes cannot close it.')
+                        if next_retest(required_retests,events):
+                            raise ValueError('Outstanding delivered-suite retests have not finished')
+                        independent=[e for e in events if e.get('action')=='run_python'
+                            and e.get('arguments',{}).get('path','').startswith('verification_tests/')
+                            and e.get('result',{}).get('success') is True]
+                        if not independent:
+                            raise ValueError('Runtime delivered-suite retests passed; a separate independent QA test is still required')
+                    # Browser planning has its own bounded stage in the runtime.
+                    # Its protocol failures must never consume QA verdict retries.
+                    browser_config=(evidence or {}).get('browser_contract')
+                    if browser_config is None and args.get('browser_checks'):
+                        from src.evaluation.browser_contract import validate as validate_browser_contract
+                        try:
+                            browser_config=validate_browser_contract(args['browser_checks'],task.output_files,
+                                data_required=bool((evidence or {}).get('browser_contract_required')))
+                        except (ValueError,TypeError) as exc:
+                            events.append({'step':step+1,'action':'browser_contract_deferred','error':str(exc)})
                     ledger = (evidence or {}).get("requirement_ledger", ())
                     requirement_coverage = args.get("requirement_coverage")
                     if ledger:
@@ -461,8 +568,10 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                             raise ValueError("待验收快照在测试后变化，必须重新审批并测试")
                     if passed and ((code_task and latest_test is None) or latest_test is False):
                         raise ValueError("缺少成功的独立测试，或最近测试失败")
-                    return {"success": passed, "revision_required": not passed,
+                    return {"success": passed, "revision_required": not passed and (bool(defects) or latest_test is not False),
+                            "failure_kind": None if passed else 'implementation_defect' if defects else 'testing_error',
                             "feedback": args["feedback"], "verification_events": events,
+                            **({"browser_checks":browser_config} if browser_config else {}),
                             **({"requirement_coverage": requirement_coverage} if ledger else {}),
                             **({"defects": defects} if not passed and defects else {})}
                 if finish_only:
@@ -478,9 +587,29 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                 else:
                     target = isolated.resolve_path(path)
                     relative = target.relative_to(sandbox)
-                    if relative.parts[0] != "verification_tests" or target.suffix != ".py":
-                        raise ValueError("只能写入或执行verification_tests下独立测试")
+                    delivered_retest=(action.name=='run_python' and path in required_retests)
+                    if not delivered_retest and (relative.parts[0] != "verification_tests" or target.suffix != ".py"):
+                        raise ValueError("只能写入或执行verification_tests下独立测试，或运行台账要求的已声明交付套件")
                     if action.name == "write_file":
+                        if latest_test is False and path == latest_entry and not any(
+                                e.get('action')=='run_python' and e.get('status')=='REVISE_TEST'
+                                for e in events[-1:]):
+                            if repair_count >= 2:
+                                raise ValueError('QA test repair budget exhausted; verification remains incomplete')
+                            before_source = target.read_text(encoding='utf-8')
+                            after_source = action.arguments['content']
+                            from time import perf_counter
+                            repair_started=perf_counter()
+                            from src.evaluation.qa_repair import review_change
+                            previous_failure=next((e for e in reversed(events) if e.get('action')=='run_python'),{})
+                            assessment=review_change(client,before_source,after_source,previous_failure,
+                                (evidence or {}).get('original_user_request',task.goal))
+                            if not assessment['approved']:
+                                raise ValueError('QA repair rejected: '+assessment['reason'])
+                            events.append({'event_type':'qa.test_repair','path':path,
+                                'before':before_source,'after':after_source,'review':assessment,
+                                'failure':previous_failure,'review_seconds':perf_counter()-repair_started,
+                                'status':'AWAITING_RETEST'})
                         if latest_test is False and latest_entry and path != latest_entry:
                             result = ToolResult(False, error=(
                                 "上次独立测试已失败；禁止通过新文件名复制或重跑测试。"
@@ -499,6 +628,8 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                         outcome=executor.execute_action(
                             context, action, approval_id=pending["request_id"] if pending else None,
                             revise_verifier_tests=function_review,
+                            **({'retest_sequence':1+sum(e.get('origin')=='runtime_defect_retest'
+                                and e.get('arguments',{}).get('path')==path for e in events)} if automatic_retest else {}),
                         )
                         if outcome.status=="MISMATCH":
                             request=executor.request_approval(context,action)
@@ -506,6 +637,9 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                         if outcome.status in {"WAITING_APPROVAL","UNKNOWN"}:
                             return pause(outcome,action,step)
                         result=outcome.result
+                        if automatic_retest and outcome.execution_id and any(
+                                e.get('origin')=='runtime_defect_retest' and e.get('execution_id')==outcome.execution_id for e in events):
+                            result=replace(result,success=False,error='A cached execution cannot count as another fresh defect retest')
                         test_log = result.output + "\n" + result.error
                         # Imported suites may emit an empty discovery result before
                         # the entry point runs its actual suite.
@@ -525,8 +659,13 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                         pending=None
                 record = {"step": step + 1, "action": action.name,
                           "arguments": action.arguments, "result": asdict(result)}
+                if action.name == 'run_python' and automatic_retest:
+                    import hashlib
+                    record.update(origin='runtime_defect_retest',defect_ids=required_retests[path],
+                        source_sha256=hashlib.sha256(isolated.read_file(path).output.encode()).hexdigest())
                 if action.name == "run_python":
-                    record.update(status=outcome.status,execution_id=outcome.execution_id,request_id=outcome.request_id)
+                    record.update(status=outcome.status,execution_id=outcome.execution_id,request_id=outcome.request_id,authorization_reused_from=outcome.authorization_reused_from)
+                    record['failure_kind']=None if result.success else 'environment_error' if outcome.status in {'DEPENDENCY_BLOCKED','UNKNOWN'} else 'unclassified_test_failure'
                 failure = missing_dependency(result, path, getattr(executor, "runner", None)) if action.name == "run_python" else None
                 if failure:
                     repeated = any((event.get("missing_dependency") or {}).get("module") == failure["module"]
@@ -538,6 +677,13 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                         return {"success": False, "revision_required": False,
                                 "feedback": dependency_feedback(failure), "verification_events": events}
                 events.append(record)
+                if action.name=='run_python':
+                    for repair in events:
+                        if (repair.get('event_type')=='qa.test_repair' and repair['path']==path
+                                and repair['status']=='AWAITING_RETEST'):
+                            repair.update(status='RECOVERED' if result.success and latest_test else 'RETEST_FAILED',
+                                          retest_step=step+1,execution_id=outcome.execution_id)
+                            repair['failure'].update(failure_kind='testing_error',recovered=repair['status']=='RECOVERED')
                 if record.get("status") == "DEPENDENCY_BLOCKED":
                     return {"success": False, "revision_required": False,
                             "feedback": result.error, "verification_events": events}
@@ -547,13 +693,26 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                 return {"success": False, "revision_required": False,
                         "feedback": "Verifier模型或IO调用失败：" + str(exc), "verification_events": events}
             except (ValueError, TypeError) as exc:
-                events.append({"step": step + 1, "error": str(exc)})
+                if str(exc).startswith('QA repair') or str(exc).startswith('QA test repair'):
+                    rejected=sum(e.get('event_type')=='qa.repair_rejected' for e in events)
+                    events.append({'event_type':'qa.repair_rejected','error':str(exc),'failure_kind':'testing_error'})
+                    if rejected >= 3:
+                        return {'success':False,'revision_required':False,'failure_kind':'testing_error',
+                                'feedback':'QA test verification incomplete: diagnostic/repair budget exhausted. '+str(exc),
+                                'verification_events':events}
+                    history.append({'role':'user','content':json.dumps({'error':str(exc),
+                        'next_response':'Preserve every existing case and assertion. Add diagnostics of actual responses and fixture state in the SAME test file; execute it. Do not delete cases or guess new expected values. Alternatively report a structured evidenced implementation defect.'})})
+                    continue
+                from src.llm.protocol_evidence import save as save_protocol_evidence
+                failure=save_protocol_evidence(sandbox.parent/'protocol_failures'/task.id,task.id,locals().get('raw',''),exc,format_errors)
+                events.append({"step": step + 1, "error": str(exc), "protocol_failure":failure})
                 if not finish_only:
                     format_errors += 1
                 if not finish_only and format_errors > 2:
                     return {"success": False, "revision_required": False,
                             "feedback": "Verifier格式/动作校验失败，2次修复后仍无有效结论：" + str(exc), "verification_events": events}
                 history.append({"role": "user", "content": json.dumps({"error": str(exc),
+                    **({"browser_contract_schema": browser_instructions(task.output_files)} if (evidence or {}).get('browser_contract_required') else {}),
                     "next_response": (
                         "只返回一个JSON finish 结论，根据已取得的证据逐项核对。"
                         if finish_only else

@@ -1,0 +1,179 @@
+{
+  "success": true,
+  "steps": [
+    {
+      "step": 1,
+      "action": "assert_visible",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "assert_visible",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 6,
+      "action": "assert_visible",
+      "passed": true
+    },
+    {
+      "step": 7,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 8,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 9,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 10,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 11,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 12,
+      "action": "api_request",
+      "passed": true
+    },
+    {
+      "step": 13,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 14,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 15,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 16,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 17,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 18,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 19,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 20,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 21,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 22,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 23,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 24,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 25,
+      "action": "capture",
+      "passed": true
+    },
+    {
+      "step": 26,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 27,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 28,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 29,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 30,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 31,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 32,
+      "action": "assert_changed",
+      "passed": true
+    },
+    {
+      "step": 33,
+      "action": "assert_api_value",
+      "passed": true
+    },
+    {
+      "step": 34,
+      "action": "assert_api_value",
+      "passed": true
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false
+}

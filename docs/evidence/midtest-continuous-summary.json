@@ -1,0 +1,211 @@
+{
+  "scope": "Original six fresh tasks; repair run reported separately",
+  "rows": [
+    {
+      "scenario": "software",
+      "task": 1,
+      "name": "预约系统",
+      "run_id": "c94282bee62342e48638881621156480",
+      "status": "SUCCEEDED",
+      "succeeded_nodes": 4,
+      "total_nodes": 4,
+      "active_seconds": 71.91760149993934,
+      "human_wait_seconds": 86.902603,
+      "revisions": 0,
+      "approved_requests": 2,
+      "clarifications": 1,
+      "archived_outputs": [
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/software/task_1/app.py",
+          "sha256": "3ac0dbc1e668313eadcf1934c0d5215e1b2ad6198fa72254806bb2dd7a8daa91",
+          "bytes": 21050
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/software/task_1/test_app.py",
+          "sha256": "ce9cc4623f96f4ac2faa0e46df49085ad0dcc26eb776ed1170eb4453c364b0ac",
+          "bytes": 7455
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/software/task_1/README.md",
+          "sha256": "4289ec938c35953fe0cdd56be18a0a26f48f4590797d8796f539708769bd9e52",
+          "bytes": 5265
+        }
+      ]
+    },
+    {
+      "scenario": "software",
+      "task": 2,
+      "name": "仪表盘",
+      "run_id": "1d8034b915f748078d31243cc11dbc7d",
+      "status": "FAILED",
+      "succeeded_nodes": 1,
+      "total_nodes": 4,
+      "active_seconds": 189.64242960023694,
+      "human_wait_seconds": 242.53772999999998,
+      "revisions": 1,
+      "approved_requests": 4,
+      "clarifications": 0
+    },
+    {
+      "scenario": "newsroom",
+      "task": 1,
+      "name": "校园新闻",
+      "run_id": "3d533356d5fe476995473ce0bb2e6659",
+      "status": "SUCCEEDED",
+      "succeeded_nodes": 4,
+      "total_nodes": 4,
+      "active_seconds": 52.01879920018837,
+      "human_wait_seconds": 0,
+      "revisions": 0,
+      "approved_requests": 0,
+      "clarifications": 0,
+      "archived_outputs": [
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/newsroom/task_1/news_report.md",
+          "sha256": "0328b73adf7ab11b11460d22b6e60b4c4699afceed5895946546805c2319c68c",
+          "bytes": 5459
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/newsroom/task_1/channel_pack.txt",
+          "sha256": "3cdd5a0fc2c1e5bd659306c00d136e7443105f8bf1ab6ebd8b9693b486754fa7",
+          "bytes": 7373
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/newsroom/task_1/sources.md",
+          "sha256": "86ee13328e3285b00c1144ef5e7d00168796412026b1120c3623200f5db22aad",
+          "bytes": 3576
+        }
+      ]
+    },
+    {
+      "scenario": "newsroom",
+      "task": 2,
+      "name": "写作检测事实核查",
+      "run_id": "79c6e1c188d945cd88915042f3afb108",
+      "status": "SUCCEEDED",
+      "succeeded_nodes": 3,
+      "total_nodes": 3,
+      "active_seconds": 92.00197200011462,
+      "human_wait_seconds": 0,
+      "revisions": 0,
+      "approved_requests": 0,
+      "clarifications": 1,
+      "archived_outputs": [
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/newsroom/task_2/ai_writing_detector_fact_check.md",
+          "sha256": "e3ae3a05fff9aceb0488e6a1218f737e0a38397a8b35e83f4e3bd90b554b0a45",
+          "bytes": 15238
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/newsroom/task_2/sources.md",
+          "sha256": "f575d5aefc2ab2663f45d4386bdc16774ad97ec17c244870fcf3abaf86568376",
+          "bytes": 10795
+        }
+      ]
+    },
+    {
+      "scenario": "fund",
+      "task": 1,
+      "name": "模拟投资提案",
+      "run_id": "fb9d0f8b686d4b3d932d0fa7de422020",
+      "status": "SUCCEEDED",
+      "succeeded_nodes": 4,
+      "total_nodes": 4,
+      "active_seconds": 128.02293749991804,
+      "human_wait_seconds": 0,
+      "revisions": 1,
+      "approved_requests": 0,
+      "clarifications": 1,
+      "archived_outputs": [
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/fund/task_1/proposal.md",
+          "sha256": "48f9214ebd0e4922ac1ca02f3b802d8ed9f11511916491728d781c3ffe4095a7",
+          "bytes": 10220
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/fund/task_1/sources.md",
+          "sha256": "ce57e1e2b043753bec8c1785377908f27ca0d57a9102fc9095aae4e70ccf62ea",
+          "bytes": 6051
+        }
+      ]
+    },
+    {
+      "scenario": "fund",
+      "task": 2,
+      "name": "半导体 HTML 演示",
+      "run_id": "31cc0b39d1684ea196ea8b74b7386e66",
+      "status": "SUCCEEDED",
+      "succeeded_nodes": 4,
+      "total_nodes": 4,
+      "active_seconds": 269.16822220012546,
+      "human_wait_seconds": 0,
+      "revisions": 1,
+      "approved_requests": 0,
+      "clarifications": 1,
+      "archived_outputs": [
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/fund/task_2/semiconductor_outlook_2026.html",
+          "sha256": "abb5f4a23e7d713a65dc63767cc1d2cc535b37f270931c7c8b3cbcbcbf3cdca1",
+          "bytes": 31194
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/fund/task_2/sources.md",
+          "sha256": "92746a3329afe9159ef6847b200cf693354d54f96a35f7d154fa0d36c70d199e",
+          "bytes": 20913
+        },
+        {
+          "path": "deliverables/Mid_Test_Continuous_20261204/fund/task_2/deck_guide.md",
+          "sha256": "b2549e546fd3fc9fc414a70b8ffe13d64e8e5b1850b493ede8f7c09da8c162e2",
+          "bytes": 7973
+        }
+      ]
+    }
+  ],
+  "task_successes": 5,
+  "task_total": 6,
+  "task_completion_rate": 0.8333333333333334,
+  "succeeded_nodes": 20,
+  "total_nodes": 23,
+  "subtask_completion_rate": 0.8695652173913043,
+  "repair": {
+    "run_id": "0197add4d5a34f028b0e697c907df0fb",
+    "status": "SUCCEEDED",
+    "metrics": {
+      "run_id": "0197add4d5a34f028b0e697c907df0fb",
+      "status": "SUCCEEDED",
+      "node_count": 4,
+      "node_status_counts": {
+        "SUCCEEDED": 4
+      },
+      "terminal_node_count": 4,
+      "succeeded_node_count": 4,
+      "completion_rate": 1.0,
+      "execution_count": 4,
+      "node_execution_counts": {
+        "dev-implement": 1,
+        "dev-tests": 1,
+        "release-readme": 1,
+        "qa-verify": 1
+      },
+      "revision_count": 0,
+      "process_elapsed_seconds": 5.297195899998769,
+      "cumulative_elapsed_seconds": 325.3839663998224,
+      "total_elapsed_seconds": 626.220772,
+      "active_elapsed_seconds": 325.3839663998224,
+      "human_wait_elapsed_seconds": 300.822835
+    },
+    "interventions": 4,
+    "archived_outputs": [
+      {
+        "path": "deliverables/Mid_Test_Continuous_20261204/software/task_2_repaired/app.py",
+        "sha256": "3d6ecc8dfbabc3a656caa457b832ca3379434a9bd639b1fa7a12b04aa0424d3f",
+        "bytes": 35226
+      },
+      {
+        "path": "deliverables/Mid_Test_Continuous_20261204/software/task_2_repaired/README.md",
+        "sha256": "2313909ca1871cbc038fc221063672c9eb2fb5dd0bf39047f430a4aa5d4fff85",
+        "bytes": 8903
+      }
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manager Dashboard &middot; Meeting Room Booking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Manager Dashboard</h1>
+    <p class="subtitle">Room usage, reserved time, busiest days and times, and cancellations</p>
+    <nav class="topnav">
+      <a class="nav-link" href="{{ url_for('index') }}">&larr; Back to booking</a>
+    </nav>
+  </header>
+
+  <main>
+    {% if message %}
+      <div class="flash notice" role="status">{{ message }}</div>
+    {% endif %}
+
+    <section class="card" id="filters">
+      <h2>Select a date range</h2>
+      <form method="get" action="{{ url_for('dashboard') }}" class="inline-form">
+        <div class="field">
+          <label for="start">Start date</label>
+          <input type="date" id="start" name="start" value="{{ selected_start }}" required>
+        </div>
+        <div class="field">
+          <label for="end">End date</label>
+          <input type="date" id="end" name="end" value="{{ selected_end }}" required>
+        </div>
+        <div class="field">
+          <label for="room">Room</label>
+          <select id="room" name="room">
+            <option value="" {% if not selected_room %}selected{% endif %}>All rooms</option>
+            {% for room in rooms %}
+              <option value="{{ room.id }}" {% if selected_room == room.id %}selected{% endif %}>{{ room.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit">Update dashboard</button>
+      </form>
+      <p class="hint">
+        Default range: the last {{ default_range_days }} days including today.
+        A booking is counted on its <strong>start date only</strong>.
+        Reserved time and busiest day/slot metrics use <strong>active (non-cancelled)</strong> bookings only.
+        Cancellation metrics include cancelled bookings.
+      </p>
+    </section>
+
+    {% if metrics.is_empty %}
+      <section class="card zero-state" id="zero-state">
+        <h2>No bookings in this range</h2>
+        <p class="empty">There are no bookings between {{ metrics.start_date }} and {{ metrics.end_date }}{% if selected_room %} for the selected room{% endif %}. Try widening the date range or choosing another room.</p>
+      </section>
+    {% else %}
+      <section class="card" id="summary">
+        <h2>Summary</h2>
+        <p class="interpretation">{{ metrics.summary.message }}</p>
+        <ul class="summary-list">
+          <li><strong>Most used room:</strong> {{ metrics.summary.most_used_room or "n/a" }}</li>
+          <li><strong>Least used room:</strong> {{ metrics.summary.least_used_room or "n/a" }}</li>
+          <li><strong>Busiest day:</strong> {{ metrics.summary.peak_day or "n/a" }}</li>
+          <li><strong>Busiest slot:</strong> {{ metrics.summary.peak_slot or "n/a" }}</li>
+          <li><strong>Overall cancellation rate:</strong> {{ "%.1f"|format(metrics.overall_cancellation_rate * 100) }}% ({{ metrics.total_cancelled }} of {{ metrics.total_bookings }})</li>
+        </ul>
+      </section>
+
+      <section class="card" id="per-room">
+        <h2>Usage per room</h2>
+        <div class="chart-row">
+          <div class="chart-box">
+            <h3>Bookings per room</h3>
+            <div id="chart-bookings" class="chart" role="img" aria-label="Bar chart of bookings per room"></div>
+          </div>
+          <div class="chart-box">
+            <h3>Reserved hours per room</h3>
+            <div id="chart-hours" class="chart" role="img" aria-label="Bar chart of reserved hours per room"></div>
+          </div>
+        </div>
+        <table class="bookings" id="room-table">
+          <thead>
+            <tr><th>Room</th><th>Bookings</th><th>Active</th><th>Cancelled</th><th>Reserved (min)</th><th>Reserved (h)</th><th>Cancellation rate</th></tr>
+          </thead>
+          <tbody>
+            {% for r in metrics.rooms %}
+              <tr>
+                <td>{{ r.room_name }}</td>
+                <td>{{ r.booking_count }}</td>
+                <td>{{ r.active_count }}</td>
+                <td>{{ r.cancelled_count }}</td>
+                <td>{{ r.reserved_minutes }}</td>
+                <td>{{ "%.2f"|format(r.reserved_hours) }}</td>
+                <td>{{ "%.1f"|format(r.cancellation_rate * 100) }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" id="busiest">
+        <h2>Busiest days and times</h2>
+        <div class="chart-row">
+          <div class="chart-box">
+            <h3>Bookings by day of week</h3>
+            <div id="chart-days" class="chart" role="img" aria-label="Bar chart of bookings by day of week"></div>
+          </div>
+          <div class="chart-box">
+            <h3>Bookings by 30-minute slot</h3>
+            <div id="chart-slots" class="chart" role="img" aria-label="Bar chart of bookings by time slot"></div>
+          </div>
+        </div>
+        <table class="bookings" id="day-table">
+          <thead><tr><th>Day of week</th><th>Active bookings</th></tr></thead>
+          <tbody>
+            {% for d in metrics.busiest_days %}
+              <tr><td>{{ d.day }}</td><td>{{ d.count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <table class="bookings" id="slot-table">
+          <thead><tr><th>Time slot</th><th>Active bookings</th></tr></thead>
+          <tbody>
+            {% for s in metrics.busiest_slots %}
+              <tr><td>{{ s.slot }}</td><td>{{ s.count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    {% endif %}
+  </main>
+
+  <script id="dashboard-data" type="application/json">{{ metrics|tojson }}</script>
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

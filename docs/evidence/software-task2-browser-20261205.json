@@ -1,0 +1,31 @@
+{
+  "success": false,
+  "steps": [
+    {
+      "step": 1,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "assert_text",
+      "passed": false,
+      "error": "Locator expected to contain text '1'\nActual value: None\nError: element(s) not found \nCall log:\n  - Expect \"to_contain_text\" locator(\"#card-total-hours\") with timeout 5000ms\n  - waiting for locator(\"#card-total-hours\")\n\nAria snapshot:\n- banner:\n  - heading \"Manager Dashboard\" [level=1]\n  - paragraph: Room usage, reserved time, busiest days and hours, and cancellations for the selected date range.\n  - paragraph:\n    - link \"\u2190 Back to booking\":\n      - /url: /\n- heading \"Date range and room\" [level=2]\n- text: Start date\n- textbox \"Start date\": 2030-01-15\n- text: End date\n- textbox \"End date\": 2030-01-15\n- text: Room\n- combobox \"Room\":\n  - option \"All rooms\" [selected]\n  - option \"Room 1\"\n  - option \"Room 2\"\n  - option \"Room 3\"\n  - option \"Room 4\"\n- button \"Apply\"\n- paragraph: A booking is counted if its date falls within the range (inclusive). Reserved time is the booking duration, clipped to the range. Cancellation rate = cancelled / total bookings.\n- heading \"Summary\" [level=2]\n- text: "
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false,
+  "scope": "External synthetic fixtures seeded via actual booking/cancel APIs; final artifact code unchanged."
+}

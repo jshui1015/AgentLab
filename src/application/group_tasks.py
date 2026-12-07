@@ -145,7 +145,8 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
         prompts[0]["content"] = (
             'Convert this request to a runnable task specification. Only two JSON shapes are allowed: '
             '{"kind":"task","needs_research":false,"task":{"name":"safe_ascii_name","goal":"full goal and acceptance criteria",'
-            '"inputs":{},"outputs":["relative_filename.py"],"validator":"agent"}} or '
+            '"inputs":{},"outputs":["relative_filename.py"],"validator":"agent",'
+            '"feature_entries":[{"name":"Page name","path":"reports/weekly","purpose":"What users do there"}]}} or '
             '{"kind":"clarify","content":"one essential question"}. '
             'Set needs_research to true only if external sources are required. Outputs must be individual supported files; never list a directory or a trailing-slash path such as app/. If the app uses an app/ directory, list its concrete files (for example app.py and models.py) instead. '
             'List the actual HTML when requested as a deliverable, not only its generator. '
@@ -158,6 +159,14 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
             'ask when alternative definitions materially change the result; otherwise state and document the '
             'chosen convention. Follow-up tasks must use verified previous artifacts as the authoritative '
             'interface and data schema, not substitute fabricated production records. '
+            "For web apps/sites/pages, declare feature_entries for only this round's new or modified user-facing "
+            'pages. Each entry has name, site-relative path, purpose. Optional visible_text must be an array '
+            'of 1–6 individual short text strings actually visible on the page, not an object or a combined '
+            'comma-separated list of different controls. A feature path is its landing page: its name must match a heading there, and visible_text must be present on that exact initial page with empty storage. Do not require detail-page booking controls or per-record Cancel buttons on a resource-list page. Test downstream interactions separately. Reuse actual existing navigation labels and headings for unchanged inherited pages, rather than inventing new ones. Optional implementation_files must be a subset '
+            'of task.outputs; omit it when file ownership is not yet known. Never reference previous/ inputs '
+            'as current output ownership. A continuation may '
+            'replace a file with the same name as a previous/ input; describe the current output package, not the '
+            'historical file. Never provide a complete URL in a feature entry. '
             'Preserve any required inputs using the authorized workspace paths in the goal. Keep inputs as an empty '
             'object so the runtime can attach the authorized copies. For explicitly requested Python packages, '
             'task may include python_dependencies with runtime and test arrays of distribution names '
@@ -165,6 +174,13 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
             + json.dumps([item.to_record() for item in authorized], ensure_ascii=False)
         )
     prompts[0]["content"] += "\n" + EXECUTION_STACK_RULE
+    prompts[0]['content'] += (
+        ' Feature entries must name actual concrete navigable pages, never Flask route templates '
+        'such as /rooms/<int:room_id> or their percent-encoded forms. For a resource-specific page '
+        'whose identifier is not known yet, declare the resource-list/home page that users enter first, '
+        'and require navigation to actual existing resources during browser validation. '
+        'Do not add new product features, such as analytics, beyond the current user request. '
+        'Necessary implementation details are allowed, but must not become invented user requirements.')
     if previous:
         prompts[0]["content"] += (
             "\nThis is a follow-up. Use files under previous/ as read-only inputs; "
@@ -256,6 +272,11 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
                 validate_source_counts(intent["task"]["goal"], goal)
             break
         except ValueError as exc:
+            # Task-spec failures precede child-run creation; retain their raw
+            # response outside the not-yet-existing child workspace.
+            from src.llm.protocol_evidence import save as save_spec_failure
+            save_spec_failure(runs.PROJECT_ROOT / 'runs' / 'protocol_failures' / 'group_task_specs',
+                              'group_task_spec', raw, exc, attempt)
             if attempt == 2:
                 raise
             correction = [{"role": "system", "content": (
@@ -393,20 +414,92 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
         return launch(run_id, actor, conversation_id, goal, message_id,
                       continue_from=previous, include_prior_context=False, **options)
     history = tuple(router.history(actor, conversation_id))
-    from src.application.app_controls import intent as app_intent, respond as app_response
-    if app_intent(goal):
+    control_reply_id=sha256((message_id+':app-control').encode()).hexdigest()[:32]
+    previous_control=next((m for m in history if m.kind=='app_control' and m.id==control_reply_id),None)
+    if previous_control:
+        return {'run_id':previous_control.task_id or '', 'status':'APP_CONTROL','content':previous_control.content}
+    from src.application.app_controls import route_request, respond as app_response
+    associated = {entry["origin"]["child_run_id"] for entry in entries.values()
+                  if entry["origin"]["conversation_id"] == conversation_id}
+    # Clarification/queued receipts can refer to a run that does not exist yet.
+    # Lifecycle commands target a verified delivery, never such a placeholder.
+    current_app = next((m.task_id for m in reversed(history)
+        if m.kind=='task_receipt' and m.task_id in associated
+        and m.content.startswith(('SUCCEEDED','Task status: SUCCEEDED','任务状态：SUCCEEDED'))),None)
+    from src.application.app_controls import task_context
+    active_task=None
+    seen=set()
+    for receipt in reversed(history):
+        if receipt.kind=='task_receipt' and receipt.task_id in associated and receipt.task_id not in seen:
+            seen.add(receipt.task_id)
+            context_state=task_context(receipt.task_id,include_terminal=True)
+            if context_state is not None:
+                active_task=context_state if context_state.get('active',True) else None
+                break
+            if len(seen)>=8:break
+    prior={entry['origin']['child_run_id']:entry for entry in entries.values()
+           if entry['origin']['conversation_id']==conversation_id}
+    candidates={}
+    for receipt in reversed(history):
+        entry=prior.get(receipt.task_id)
+        if (entry and receipt.kind=='task_receipt' and receipt.content.startswith('SUCCEEDED ·')
+                and receipt.sender_id==entry['origin'].get('coordinator','supervisor')):
+            original=entry.get('original_goal',entry.get('message',{}).get('content',''))
+            answers='\n'.join(item['answer'] for item in entry.get('clarification_answers',()))
+            candidates.setdefault(receipt.task_id,'\n'.join((original[:1600],answers[:600],receipt.content[:600])))
+    pending_route=saved['metadata'].get('pending_conversation_routes',{}).get(conversation_id)
+    if pending_route and (pending_route.get('sender_id')!=actor or pending_route.get('answered_by') or pending_route.get('superseded_by')):pending_route=None
+    pending_task=next((entries[m.id] for m in reversed(history) if m.id in entries and m.sender_id==actor
+        and entries[m.id].get('clarification') and not entries[m.id].get('answered_by') and not entries[m.id].get('superseded_by')),None)
+    pending_context=pending_route or ({'request':pending_task.get('original_goal',pending_task['message']['content']),
+        'question':pending_task['clarification'],'answers':pending_task.get('clarification_answers',())} if pending_task else None)
+    route=None
+    try:route=route_request(goal,current_app,history=history,active_task=active_task,
+                           candidates=list(candidates.items()),pending=pending_context)
+    except (OSError,ValueError):app_action='unavailable'
+    else:
+        app_action=('clarify' if route['kind']=='clarify' else 'task_control' if route['target']=='task' else route['action']) if route and route['kind'] in {'control','clarify'} else None
+    if route:
+        with messaging.edit_router(run_id) as (current,current_router):
+            _group(current_router,actor,conversation_id)
+            current['metadata'].setdefault('conversation_route_decisions',{})[message_id]={
+                'request':goal,**{key:route.get(key) for key in ('kind','action','target','target_run','answers_pending','question')}}
+        if route['kind'] in {'new','continue'}:
+            selected=route['target_run'] if route['kind']=='continue' else None
+            if selected and selected not in candidates:raise ValueError('Continuation target is not a verified delivery in this conversation')
+            if route['answers_pending'] and pending_route:
+                return launch(run_id,actor,conversation_id,goal,message_id,continue_from=selected,
+                    routing_parent=pending_route['message_id'],include_prior_context=False,**options)
+            if route['answers_pending'] and pending_task:
+                return launch(run_id,actor,conversation_id,goal,message_id,continue_from=selected or pending_task['origin'].get('previous_run_id'),
+                    clarification_parent=pending_task['origin']['message_id'],include_prior_context=False,**options)
+            if pending_context:
+                with messaging.edit_router(run_id) as (current,current_router):
+                    if pending_route:current['metadata']['pending_conversation_routes'][conversation_id]['superseded_by']=message_id
+                    elif pending_task:current['metadata']['group_launches'][pending_task['origin']['message_id']]['superseded_by']=message_id
+            return launch(run_id,actor,conversation_id,goal,message_id,continue_from=selected,include_prior_context=False,**options)
+    if app_action:
         reply_id = sha256((message_id + ":app-control").encode()).hexdigest()[:32]
         previous_reply = next((m for m in history if m.id == reply_id), None)
         if previous_reply:
             return {"run_id": previous_reply.task_id or "", "status": "APP_CONTROL", "content": previous_reply.content}
         associated = {entry["origin"]["child_run_id"] for entry in entries.values()
                       if entry["origin"]["conversation_id"] == conversation_id}
-        target = next((m.task_id for m in reversed(history) if m.kind == "task_receipt"
-                       and m.task_id in associated), None)
-        answer = app_response(goal, target)
+        target = current_app
+        answer = route['question'] if route and route['kind']=='clarify' else app_response(goal,target,action=app_action)
         with messaging.edit_router(run_id) as (current, current_router):
             group = _group(current_router, actor, conversation_id)
             roles = current["metadata"].get("scenario_roles", {})
+            if route and route['kind']=='clarify':
+                original=pending_context['request'] if route['answers_pending'] and pending_context else goal
+                answers=list(pending_context.get('answers',())) if route['answers_pending'] and pending_context else []
+                if route['answers_pending']:answers.append({'question':pending_context['question'],'answer':goal})
+                routes=current['metadata'].setdefault('pending_conversation_routes',{})
+                if routes.get(conversation_id):current['metadata'].setdefault('conversation_route_history',[]).append(routes[conversation_id])
+                routes[conversation_id]={'message_id':message_id,'sender_id':actor,'request':original,'question':answer,'answers':answers,
+                    'candidates':list(candidates.items())}
+            elif route and pending_route:
+                current['metadata']['pending_conversation_routes'][conversation_id]['answered_by' if route['answers_pending'] else 'superseded_by']=message_id
             speaker = next((key for key,value in roles.items() if value["role"] == "supervisor"),
                            next(member for member in group.member_ids if not member.startswith("human:")))
             current_router.send(actor, Message(conversation_id=conversation_id,sender_id=actor,
@@ -427,7 +520,7 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     pending = next((entries[message.id] for message in reversed(history)
                     if message.id in entries and message.sender_id == actor
                     and entries[message.id].get("clarification")
-                    and not entries[message.id].get("answered_by")), None)
+                    and not entries[message.id].get("answered_by") and not entries[message.id].get("superseded_by")), None)
     prior = {entry["origin"]["child_run_id"]: entry for entry in entries.values()
              if entry["origin"]["conversation_id"] == conversation_id}
     candidates = {}
@@ -462,7 +555,7 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
 
 
 def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=False, continue_from=None, on_started=None, attachments=(),
-           routing_question=None, include_prior_context=True, clarification_parent=None):
+           routing_question=None, include_prior_context=True, clarification_parent=None, routing_parent=None):
     messaging._require_cli_actor(actor)
     if not isinstance(message_id, str) or not re.fullmatch(r"[0-9a-f]{32}", message_id):
         raise ValueError("Message ID must be 32 lowercase hexadecimal characters")
@@ -500,6 +593,13 @@ def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=
                 recipient_ids=tuple(member for member in group.member_ids if member != actor),
                 content=goal, kind="task_request", task_id=run_id, id=message_id))
             entry = entries[message_id] = {"origin": origin, "message": to_record(message)}
+            if routing_parent:
+                parent=saved['metadata'].get('pending_conversation_routes',{}).get(conversation_id)
+                if (not parent or parent['message_id']!=routing_parent or parent.get('sender_id')!=actor
+                        or parent.get('answered_by') or parent.get('superseded_by')):
+                    raise ValueError('The pending conversation route changed. Please retry your reply.')
+                entry.update(original_goal=parent['request'],clarification_answers=[*parent.get('answers',()),{'question':parent['question'],'answer':goal}])
+                parent['answered_by']=message_id
             if clarification_parent:
                 parent = entries.get(clarification_parent)
                 if (not parent or not parent.get("clarification") or parent.get("answered_by")
@@ -525,6 +625,18 @@ def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=
             raise ValueError("Message ID is already bound to a different request")
     origin = entry["origin"]
     child_id = origin["child_run_id"]
+    # Persist development context independently of application lifecycle messages.
+    with messaging.edit_router(run_id) as (current, current_router):
+        request = current["metadata"]["group_launches"][message_id]
+        request["request_context"] = {
+            "request_id": message_id,
+            "original_goal": entry.get("original_goal", entry["message"]["content"]),
+            "clarification_questions_and_answers": list(entry.get("clarification_answers", ())),
+            "intent": "continuation" if origin.get("previous_run_id") else "new_task",
+            "parent_run_id": origin.get("previous_run_id"),
+            "current_run_id": child_id,
+            "inherited_artifact_snapshot": request.get("request_context", {}).get("inherited_artifact_snapshot", {}),
+        }
     if entry.get("clarification"):
         return {"run_id": None, "status": "NEEDS_CLARIFICATION", "clarification": entry["clarification"]}
     if (runs.PROJECT_ROOT / "runs" / child_id).exists():
@@ -538,6 +650,12 @@ def launch(run_id, actor, conversation_id, goal, message_id, *, continue_latest=
         path, clarification = None, routing_question
     elif origin.get("previous_run_id"):
         previous, previous_dependencies = _previous_delivery(origin)
+        with messaging.edit_router(run_id) as (current, current_router):
+            context = current["metadata"]["group_launches"][message_id]["request_context"]
+            snapshot = {item.destination: item.expected_sha256 for item in previous}
+            if context["inherited_artifact_snapshot"] and context["inherited_artifact_snapshot"] != snapshot:
+                raise ValueError("Verified parent snapshot changed; continuation requires a new request")
+            context["inherited_artifact_snapshot"] = snapshot
         path, clarification = _task_for_goal(
             goal, roles, previous=previous, context=entry["prior_context"],
             attachments=attachments,
@@ -600,7 +718,37 @@ def sync_receipt(origin):
         return status
     detail = f"Run {child_id}"
     if state == "SUCCEEDED":
-        files = checkpoint["metadata"]["task"]["output_files"]
+        task=checkpoint["metadata"]["task"]
+        files=task["output_files"]
+        previous_id=origin.get('previous_run_id')
+        if previous_id:
+            previous=runs.read_run_checkpoint(previous_id)
+            previous_task=previous['metadata']['task']
+            previous_name=previous_task.get('name') or ', '.join(previous_task.get('output_files',()))
+            changes=task.get('feature_entries') or []
+            if changes:
+                description='; '.join(item['name']+' — '+item['purpose'] for item in changes)
+            else:
+                description=(task.get('original_user_request') or task.get('goal') or '').strip()[:500]
+            chinese=bool(re.search(r'[\u3400-\u9fff]',task.get('original_user_request','') or task.get('goal','')))
+            if chinese:
+                detail+=f"。基于已有交付「{previous_name}」（运行 {previous_id}），本轮新增或修改：{description}"
+            else:
+                detail+=f". Based on existing delivery {previous_name} (run {previous_id}), this continuation added or updated: {description}"
+        if task.get('feature_entries'):
+            try:
+                from src.application import deployments
+                deployment=deployments.status(child_id,inspect_container=False)
+            except (OSError,ValueError) as exc:
+                deployment={'status':'UNAVAILABLE','error':str(exc)}
+            verification=deployment.get('entry_verification') or {}
+            if deployment.get('status')=='RUNNING' and verification.get('success') is True:
+                detail += ". Feature entry links below passed browser verification."
+            else:
+                reason=deployment.get('error') or verification.get('error') or (
+                    'browser verification was not run' if deployment.get('status')=='NOT_DEPLOYED'
+                    else 'deployment or browser verification did not complete')
+                detail += ". Feature entries are not verified; no functional URL is available. Reason: "+str(reason)[:500]
         detail += ". Deliverables: " + ", ".join(files)
     pending_ids = ()
     if state in {"WAITING_HUMAN", "WAITING_APPROVAL"}:

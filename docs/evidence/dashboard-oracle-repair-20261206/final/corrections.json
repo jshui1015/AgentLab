@@ -1,0 +1,8 @@
+[
+  {
+    "step": 18,
+    "old": "09:00",
+    "new": "10:00",
+    "reason": "Independently derive weekday/hour from active fixtures"
+  }
+]

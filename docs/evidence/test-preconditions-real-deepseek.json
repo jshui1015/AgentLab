@@ -1,0 +1,46 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "directory": "D:\\hkust\\NLP\\agentlab\\runs\\precondition_checks\\47b42db42a6248448a7a114de66cbb68",
+  "status": "SUCCEEDED",
+  "request_id": null,
+  "business_unchanged": true,
+  "events": [
+    {
+      "action": "read_files",
+      "status": "SUCCEEDED",
+      "error": ""
+    },
+    {
+      "action": "run_python",
+      "status": "REVISE_TEST",
+      "error": "TEST_PRECONDITION_UNCHECKED: [{\"file\": \"test_case.py\", \"line\": 9, \"operation\": \"self.book\", \"rule\": \"discarded_fixture_outcome\", \"source_sha256\": \"64f4a9dcfcd0465af1510b3e62066626d41757082f2603a609eb5a7f38b5ce9b\"}, {\"file\": \"test_case.py\", \"line\": 10, \"operation\": \"self.book\", \"rule\": \"discarded_fixture_outcome\", \"source_sha256\": \"64f4a9dcfcd0465af1510b3e62066626d41757082f2603a609eb5a7f38b5ce9b\"}]\nBefore testing derived results, assert that every fixture mutation succeeded. Check HTTP status and returned identifiers, or CLI returncode/check=True. For intentionally invalid requests, assert the expected rejection. If setup fails or is unverified, repair the test first; do not attribute it to business code."
+    },
+    {
+      "action": "write_file",
+      "status": "SUCCEEDED",
+      "error": ""
+    },
+    {
+      "action": "run_python",
+      "status": "SUCCEEDED",
+      "error": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.204s\n\nOK\n"
+    },
+    {
+      "action": "finish",
+      "status": "SUCCEEDED",
+      "error": ""
+    }
+  ],
+  "interventions": [
+    {
+      "request_id": "c2822b36cf664fe789126102e3bb930a",
+      "reason": "Reviewed replacement of this experiment private test only: asserts two successful room creations and explicit 409 duplicate rejection; business source remains read-only."
+    },
+    {
+      "request_id": "5b706628c2274aeab9ddee56544da80b",
+      "reason": "Reviewed corrected unittest against the fixed read-only Flask app; in-process client only in offline Docker, no external network or host writes."
+    }
+  ],
+  "generated_test": "import unittest\n\n\nclass Suite(unittest.TestCase):\n    def setUp(self):\n        from app import app, bookings\n        bookings.clear()\n        self.client = app.test_client()\n\n    def book(self, room):\n        return self.client.post('/book', json={'room': room})\n\n    def test_two_distinct_bookings_count_two(self):\n        r1 = self.book('A')\n        self.assertEqual(r1.status_code, 201)\n        self.assertEqual(r1.get_json()['id'], 1)\n        r2 = self.book('B')\n        self.assertEqual(r2.status_code, 201)\n        self.assertEqual(r2.get_json()['id'], 2)\n        resp = self.client.get('/count')\n        self.assertEqual(resp.status_code, 200)\n        self.assertEqual(resp.get_json()['count'], 2)\n\n    def test_duplicate_room_rejected(self):\n        r1 = self.book('A')\n        self.assertEqual(r1.status_code, 201)\n        self.assertEqual(r1.get_json()['id'], 1)\n        dup = self.book('A')\n        self.assertEqual(dup.status_code, 409)\n        resp = self.client.get('/count')\n        self.assertEqual(resp.status_code, 200)\n        self.assertEqual(resp.get_json()['count'], 1)\n\n\nif __name__ == '__main__':\n    unittest.main()\n"
+}

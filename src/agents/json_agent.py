@@ -1,6 +1,10 @@
 from src.observability.recorder import protocol_action, record_protocol_failure
 import json
 import re
+import os
+import hashlib
+from pathlib import Path
+from uuid import uuid4
 from dataclasses import asdict
 
 from src.llm.actions import ActionParseError, parse_action
@@ -14,6 +18,7 @@ SYSTEM_PROMPT = """你是执行任务的 Agent。每次只返回一个 JSON 对�
 格式：{"name": "动作名称", "arguments": {}}
 允许动作：
 - read_file：arguments 必须包含字符串 path，读取任务工作目录中的文本文件。
+- read_files：paths 为1至8个相对路径字符串组成的JSON数组，例如 {"paths":["app.py","README.md"]}；兼容包含该数组的JSON字符串。多个已声明输入优先一次读取，不重复读取未变化的文件。
 - write_file：arguments 必须包含字符串 path 和 content；新建直接执行，覆盖已有文件须等待人工审批。
 - run_python：arguments 必须包含字符串 path，执行已有 Python 文件。
 - update_file：字符串 path/content，修改已有文件须等待人工审批。
@@ -32,6 +37,8 @@ SYSTEM_PROMPT = """你是执行任务的 Agent。每次只返回一个 JSON 对�
 每次write_file只提交一个文件，先提交精简实现，再分别提交测试和说明；避免在一个JSON中拼接多份文件或冗长示例。
 同一阶段的边界、随机对拍和交付单测放在同一脚本运行一次。
 历史写入动作若含 content_omitted=true，是上下文压缩元数据，不是文件正文；不要复制为写入内容，需要查看文件时先 read_file。
+测试先断言夹具准备成功：用于后续统计的 HTTP 写请求必须检查成功状态和返回标识，CLI 检查返回码或使用 check=True。预期拒绝的负例应断言拒绝；未确认前置成功时先修测试，不把统计差异直接上报为业务代码缺陷。
+测试运行由可信运行器收集。pytest 夹具函数不得用 FunctionTestCase 包装；并发线程必须各自创建 Flask test_client，不能共用主线程的客户端。
 结束时主程序会独立验收结果。"""
 
 
@@ -44,9 +51,13 @@ class JsonAgent:
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
         self._task_id = None
         self.allowed_actions = None
+        self.protocol_failures = []
+        self.diagnostics_dir = None
 
     def set_action_scope(self, tools):
         self.allowed_actions = frozenset(tools) | {"finish"}
+        if "read_file" in self.allowed_actions and os.environ.get("AGENTLAB_BATCH_READS","1") == "1":
+            self.allowed_actions = self.allowed_actions | {"read_files"}
         lines = []
         for line in SYSTEM_PROMPT.splitlines():
             if line.startswith("- ") and line[2:].partition("：")[0] not in self.allowed_actions:
@@ -117,6 +128,24 @@ class JsonAgent:
                 return action
             except ActionParseError as exc:
                 record_protocol_failure(response, exc, len(format_failures))
+                from src.observability.redaction import redact
+                text=redact(response)
+                failure={'task_id':task.id,'retry':len(format_failures),'error':str(exc),
+                         'response':text[:131072],'response_sha256':hashlib.sha256(text.encode()).hexdigest(),
+                         'truncated':len(text)>131072,'invalid_fields':[]}
+                try:
+                    parsed=json.loads(candidate)
+                    if isinstance(parsed,dict) and isinstance(parsed.get('arguments'),dict):
+                        failure['invalid_fields']=[{'field':'arguments.'+key,'type':type(value).__name__} for key,value in parsed['arguments'].items() if not isinstance(value,str)]
+                except (ValueError,TypeError):pass
+                self.protocol_failures.append(failure)
+                if self.diagnostics_dir is not None:
+                    try:
+                        directory=Path(self.diagnostics_dir);directory.mkdir(parents=True,exist_ok=True)
+                        path=directory/(uuid4().hex+'.json')
+                        path.write_text(json.dumps(failure,ensure_ascii=False,indent=2),encoding='utf-8')
+                        failure['file']=str(path)
+                    except OSError as io_error:failure['storage_error']=type(io_error).__name__
                 format_failures.append(str(exc))
                 if len(format_failures) > self.max_format_retries:
                     details = "；".join(dict.fromkeys(format_failures))

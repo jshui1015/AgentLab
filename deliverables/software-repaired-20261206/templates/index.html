@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meeting Room Booking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Meeting Room Booking</h1>
+    <p class="subtitle">Shared availability for {{ rooms|length }} rooms &middot; 30-minute slots &middot; {{ day_start }}&ndash;{{ day_end }}</p>
+    <nav class="topnav">
+      <a class="nav-link" href="{{ url_for('dashboard') }}">Manager dashboard &rarr;</a>
+    </nav>
+  </header>
+
+  <main>
+    {% if error %}
+      <div class="flash error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="card" id="availability">
+      <h2>Check availability</h2>
+      <form method="get" action="{{ url_for('index') }}" class="inline-form">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" value="{{ selected_date }}" required>
+        <button type="submit">Show availability</button>
+        <a class="link" href="{{ url_for('index', date=today) }}">Today</a>
+      </form>
+
+      <div class="grid-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Time</th>
+              {% for room in rooms %}
+                <th>{{ room.name }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for slot in slots %}
+              <tr>
+                <th scope="row">{{ slot }}</th>
+                {% for room in rooms %}
+                  {% set booker = availability[room.name][slot] %}
+                  {% if booker %}
+                    <td class="slot booked" title="Booked by {{ booker }}">{{ booker }}</td>
+                  {% else %}
+                    <td class="slot free">Free</td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="booking-form">
+      <h2>Book a room</h2>
+      <form method="post" action="{{ url_for('book') }}" class="booking-form">
+        <div class="field">
+          <label for="room_id">Room</label>
+          <select id="room_id" name="room_id" required>
+            {% for room in rooms %}
+              <option value="{{ room.id }}" {% if form.get('room_id')|string == room.id|string %}selected{% endif %}>{{ room.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="book-date">Date</label>
+          <input type="date" id="book-date" name="date" value="{{ form.get('date') or selected_date }}" required>
+        </div>
+        <div class="field">
+          <label for="start">Start</label>
+          <input type="time" id="start" name="start" step="1800" min="{{ day_start }}" max="{{ day_end }}" value="{{ form.get('start', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="end">End</label>
+          <input type="time" id="end" name="end" step="1800" min="{{ day_start }}" max="{{ day_end }}" value="{{ form.get('end', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="booker">Booker name</label>
+          <input type="text" id="booker" name="booker" maxlength="80" value="{{ form.get('booker', '') }}" required>
+        </div>
+        <button type="submit">Book</button>
+      </form>
+    </section>
+
+    <section class="card" id="bookings">
+      <h2>Bookings on {{ selected_date }}</h2>
+      {% if bookings %}
+        <table class="bookings">
+          <thead>
+            <tr><th>Room</th><th>Time</th><th>Booked by</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for b in bookings %}
+              <tr>
+                <td>{{ b.room_name }}</td>
+                <td>{{ b.start_time }}&ndash;{{ b.end_time }}</td>
+                <td>{{ b.booker }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('cancel', booking_id=b.id) }}" class="cancel-form">
+                    <input type="hidden" name="date" value="{{ selected_date }}">
+                    <button type="submit" class="danger">Cancel</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty">No bookings for this date yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

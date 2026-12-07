@@ -1,0 +1,120 @@
+[
+  {
+    "run_id": "67a2df5b89f24a74bf877e138694aa9a",
+    "request_id": "897bda1e93fb4eaf984ea6f374cdb0b3",
+    "entry": "verify.py",
+    "action_digest": "cfa4e299a6738f972ab9dc21d0c8b900490891262dbc1dade2bebfee6a31f282",
+    "manifest": [
+      {
+        "path": "app.py",
+        "sha256": "e0018691e79ec7584eefc6a2d251789a4734a2bd8ceba4ebfc52b01268c3abe1",
+        "size": 6349
+      },
+      {
+        "path": "models.py",
+        "sha256": "fa09113fe16f5661d9a38ecb9d715000d4a7ec7edcff92e19d33cbfdf29c2a0e",
+        "size": 4856
+      },
+      {
+        "path": "static/style.css",
+        "sha256": "2fcecb96435f54851a61fc2848c9fa706192a53da5235b7b837ef708cfed7952",
+        "size": 3290
+      },
+      {
+        "path": "templates/availability.html",
+        "sha256": "89e16176c06f47c3b37f573181a651cd81eeee1303991a38b34bc40f93d211b8",
+        "size": 1465
+      },
+      {
+        "path": "templates/base.html",
+        "sha256": "6ee7651b789fcad98e5b704d3255e1f7807abde438253c6b5b5a9014eb055d59",
+        "size": 852
+      },
+      {
+        "path": "templates/book.html",
+        "sha256": "41dcbc79b8129130373355dee14f6d6832d9acb60a22d3aec5a264b090549ae2",
+        "size": 1220
+      },
+      {
+        "path": "templates/bookings.html",
+        "sha256": "c5149857c6f07b25df1606ff21a06369eabc80a2d7e8591c0bff6252358e83fa",
+        "size": 1793
+      },
+      {
+        "path": "templates/help.html",
+        "sha256": "85b7196ac042d6b0c7dcb059cdfcf37a4afd3d40284fb49f1616fad2fe2d7692",
+        "size": 1776
+      },
+      {
+        "path": "verify.py",
+        "sha256": "6e1520095f7650a10af5db7418d0e1bf9281bb81e9552ba051cbf7321877dea9",
+        "size": 8644
+      }
+    ],
+    "reason": "Reviewed: only local container HTTP subprocess, temporary SQLite, synthetic fixtures and concurrency checks; existing user authorization for restricted tests. No source or expected-value edits."
+  },
+  {
+    "run_id": "67a2df5b89f24a74bf877e138694aa9a",
+    "request_id": "867812f940624a59b62c5c4d1500a784",
+    "entry": "verification_tests/test_final.py",
+    "action_digest": "b565e6b27a1b7240d2c9859de66b867881527a13f20411345361a9f46fb1ff64",
+    "manifest": [
+      {
+        "path": "README.md",
+        "sha256": "476e773a0cb6bdad6384fd0072a775cd9019176284e3e08a94993917262a7917",
+        "size": 5602
+      },
+      {
+        "path": "app.py",
+        "sha256": "e0018691e79ec7584eefc6a2d251789a4734a2bd8ceba4ebfc52b01268c3abe1",
+        "size": 6349
+      },
+      {
+        "path": "models.py",
+        "sha256": "fa09113fe16f5661d9a38ecb9d715000d4a7ec7edcff92e19d33cbfdf29c2a0e",
+        "size": 4856
+      },
+      {
+        "path": "static/style.css",
+        "sha256": "2fcecb96435f54851a61fc2848c9fa706192a53da5235b7b837ef708cfed7952",
+        "size": 3290
+      },
+      {
+        "path": "templates/availability.html",
+        "sha256": "89e16176c06f47c3b37f573181a651cd81eeee1303991a38b34bc40f93d211b8",
+        "size": 1465
+      },
+      {
+        "path": "templates/base.html",
+        "sha256": "6ee7651b789fcad98e5b704d3255e1f7807abde438253c6b5b5a9014eb055d59",
+        "size": 852
+      },
+      {
+        "path": "templates/book.html",
+        "sha256": "41dcbc79b8129130373355dee14f6d6832d9acb60a22d3aec5a264b090549ae2",
+        "size": 1220
+      },
+      {
+        "path": "templates/bookings.html",
+        "sha256": "c5149857c6f07b25df1606ff21a06369eabc80a2d7e8591c0bff6252358e83fa",
+        "size": 1793
+      },
+      {
+        "path": "templates/help.html",
+        "sha256": "85b7196ac042d6b0c7dcb059cdfcf37a4afd3d40284fb49f1616fad2fe2d7692",
+        "size": 1776
+      },
+      {
+        "path": "verification_tests/test_final.py",
+        "sha256": "8becaab354180da4543d8d15eb8538b6846923869e079c89d5ce4797495c9080",
+        "size": 7284
+      },
+      {
+        "path": "verify.py",
+        "sha256": "6e1520095f7650a10af5db7418d0e1bf9281bb81e9552ba051cbf7321877dea9",
+        "size": 8644
+      }
+    ],
+    "reason": "Reviewed QA unittest: temporary SQLite, Flask test client, thread-scoped database calls, synthetic fixtures; inherited verify.py snapshot unchanged. Restricted test authorization; no source/oracle changes."
+  }
+]

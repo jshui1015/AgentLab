@@ -1,0 +1,6 @@
+{
+  "success": true,
+  "output": "...........................                                              [100%]\n27 passed in 0.72s\n",
+  "error": "",
+  "scope": "Actual pytest execution, not unittest zero-test loading"
+}

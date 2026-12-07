@@ -1,0 +1,99 @@
+{
+  "success": true,
+  "steps": [
+    {
+      "step": 1,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 6,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 7,
+      "action": "capture",
+      "passed": true
+    },
+    {
+      "step": 8,
+      "action": "capture",
+      "passed": true
+    },
+    {
+      "step": 9,
+      "action": "capture",
+      "passed": true
+    },
+    {
+      "step": 10,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 11,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 12,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 13,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 14,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 15,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 16,
+      "action": "assert_changed",
+      "passed": true
+    },
+    {
+      "step": 17,
+      "action": "assert_changed",
+      "passed": true
+    },
+    {
+      "step": 18,
+      "action": "assert_changed",
+      "passed": true
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false
+}

@@ -27,6 +27,8 @@ class TaskDefinition:
     original_user_request: str = ""
     clarifications: tuple[dict, ...] = ()
     requirement_tracking: bool = False
+    browser_checks: dict | None = None
+    feature_entries: tuple[dict, ...] | None = None
 
 
 def _safe_relative_path(value: object, field_name: str, code=False) -> str:
@@ -52,7 +54,8 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
     if not isinstance(raw, dict) or set(raw) - {
             "name", "goal", "inputs", "outputs", "validator", "permission_policy",
             "memory_mode", "planning", "behavior_check", "python_dependencies",
-            "original_user_request", "clarifications", "requirement_tracking"
+            "original_user_request", "clarifications", "requirement_tracking", "browser_checks",
+            "feature_entries"
     } or not {"name", "goal", "inputs", "outputs", "validator"} <= set(raw):
         raise ValueError("任务配置必须包含 name、goal、inputs、outputs、validator，可选 permission_policy、memory_mode")
     if not isinstance(raw["name"], str) or not raw["name"].strip():
@@ -86,9 +89,9 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
     if set(inputs).intersection(outputs):
         raise ValueError("输入文件与输出文件不能使用相同路径")
     behavior = raw.get("behavior_check")
-    if behavior is not None and (behavior != "booking_dashboard" or "dashboard.py" not in outputs
+    if behavior is not None and (behavior not in {"booking_dashboard", "workshop_standard_http", "text_cleanup_cli", "csv_totals_cli", "stats_json_cli"} or ("dashboard.py" if behavior == "booking_dashboard" else "app.py") not in outputs
                                  or raw["validator"] != "agent"):
-        raise ValueError("booking_dashboard behavior check requires dashboard.py and the agent validator")
+        raise ValueError("External behavior check requires its declared entry and the agent validator")
     if raw["validator"] not in ALLOWED_VALIDATORS:
         raise ValueError("未知 validator")
     from src.tools.permission_policy import validate_permission_policy
@@ -113,12 +116,26 @@ def load_task_definition(path: Path, project_root: Path) -> TaskDefinition:
                    for key in ("question", "answer"))
             for item in clarifications)):
         raise ValueError("clarifications 必须为 question/answer 字符串对象数组")
+    browser_checks=raw.get('browser_checks')
+    if browser_checks is not None:
+        from src.evaluation.browser_acceptance import validate_plan
+        if not isinstance(browser_checks,dict) or set(browser_checks)-{'entry','framework','path','steps'}:
+            raise ValueError('Invalid browser_checks configuration')
+        if browser_checks.get('entry') not in outputs or browser_checks.get('framework') not in {'static','flask','python_http'}:
+            raise ValueError('Browser entry must be a declared output with a supported framework')
+        validate_plan({key:value for key,value in browser_checks.items() if key in {'path','steps'}})
+    from src.evaluation.feature_entries import requires_feature_entries, validate_feature_entries
+    feature_entries = validate_feature_entries(raw.get('feature_entries'), outputs)
+    if ('feature_entries' in raw and requires_feature_entries(raw['goal'], outputs)
+            and not feature_entries):
+        raise ValueError("Web application tasks must declare feature_entries")
     requirement_tracking = raw.get("requirement_tracking", False)
     if type(requirement_tracking) is not bool:
         raise ValueError("requirement_tracking 必须为布尔值")
     return TaskDefinition(raw["name"].strip(), raw["goal"].strip(), inputs,
                           outputs, raw["validator"], policy, mode, planning, behavior, dependencies,
-                          original_user_request, tuple(clarifications), requirement_tracking)
+                          original_user_request, tuple(clarifications), requirement_tracking, browser_checks,
+                          tuple(feature_entries) if 'feature_entries' in raw else None)
 
 
 def prepare_workspace(definition: TaskDefinition, workspace: Path) -> None:

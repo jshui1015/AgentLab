@@ -1,0 +1,104 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "task": {
+    "name": "paired_document",
+    "goal": "Read sales_a.txt and sales_b.txt. Sum the amounts for each category across both inputs. Deliver only report.md in English with exact lines Books: <total>, Pens: <total>, Refund: <total>, Grand total: <total>, followed by a short method explanation. No external research, code, or additional deliverables. Independently verify the arithmetic against both input files.",
+    "inputs": {
+      "sales_a.txt": "sales_a.txt",
+      "sales_b.txt": "sales_b.txt"
+    },
+    "outputs": [
+      "report.md"
+    ],
+    "validator": "agent",
+    "memory_mode": "off",
+    "planning": {
+      "scope": "single_coder",
+      "required_roles": [
+        "coder",
+        "verifier"
+      ],
+      "needs_research": false,
+      "requires_separate_deliverables": false,
+      "required_dependencies": [],
+      "file_owners": {}
+    }
+  },
+  "memory": "off",
+  "workers": 1,
+  "max_revisions": 1,
+  "pairs": [
+    {
+      "pair": 1,
+      "order": [
+        "baseline",
+        "optimized"
+      ],
+      "runs": {
+        "baseline": {
+          "run_id": "ead4cf006fdf4c0b97c5da2a3ef3624d",
+          "status": "SUCCEEDED",
+          "elapsed_seconds": 13.896,
+          "external_arithmetic_pass": true,
+          "report": "Books: 7\nPens: 2\nRefund: -1\nGrand total: 8\n\nMethod: I read both input files (sales_a.txt and sales_b.txt), parsed each line as a category name followed by an amount, and summed the amounts for each category across both files. Books totals 3 (from sales_a.txt) + 4 (from sales_b.txt) = 7; Pens totals 2 (from sales_a.txt) + 0 (from sales_b.txt) = 2; Refund totals 0 (from sales_a.txt) + (-1) (from sales_b.txt) = -1. The grand total is the sum of the three category totals: 7 + 2 + (-1) = 8.\n",
+          "model_calls": 10,
+          "model_seconds": 12.976,
+          "tools": {
+            "read_file": 2,
+            "write_file": 1
+          }
+        },
+        "optimized": {
+          "run_id": "8dcd65574e78452db8b195c7569ef6f0",
+          "status": "SUCCEEDED",
+          "elapsed_seconds": 7.223,
+          "external_arithmetic_pass": true,
+          "report": "Books: 7\nPens: 2\nRefund: -1\nGrand total: 8\n\nMethod: I read sales_a.txt (Books 3, Pens 2) and sales_b.txt (Books 4, Refund -1). I summed each category across both files: Books = 3 + 4 = 7, Pens = 2, Refund = -1. The grand total is 7 + 2 + (-1) = 8. I verified the arithmetic independently by re-adding the per-file values.\n",
+          "model_calls": 5,
+          "model_seconds": 6.5,
+          "tools": {
+            "read_file": 2,
+            "write_file": 1
+          }
+        }
+      }
+    },
+    {
+      "pair": 2,
+      "order": [
+        "optimized",
+        "baseline"
+      ],
+      "runs": {
+        "optimized": {
+          "run_id": "1142cbfaa1b7437687cd710032bbeab0",
+          "status": "SUCCEEDED",
+          "elapsed_seconds": 6.599,
+          "external_arithmetic_pass": true,
+          "report": "Books: 7\nPens: 2\nRefund: -1\nGrand total: 8\n\nMethod: I read sales_a.txt (Books 3, Pens 2) and sales_b.txt (Books 4, Refund -1), summed each category across both files (Books 3+4=7, Pens 2, Refund -1), and added the category totals to get the grand total (7+2-1=8).\n",
+          "model_calls": 5,
+          "model_seconds": 5.914,
+          "tools": {
+            "read_file": 2,
+            "write_file": 1
+          }
+        },
+        "baseline": {
+          "run_id": "35cd4a93f6b748b384eaa7057418fcc8",
+          "status": "SUCCEEDED",
+          "elapsed_seconds": 15.724,
+          "external_arithmetic_pass": true,
+          "report": "Books: 7\nPens: 2\nRefund: -1\nGrand total: 8\n\nMethod: I read both input files (sales_a.txt and sales_b.txt), parsed each line as a category followed by an amount, and summed the amounts per category across both files. Books: 3 (a) + 4 (b) = 7; Pens: 2 (a) + 0 (b) = 2; Refund: 0 (a) + (-1) (b) = -1. The grand total is the sum of all category totals: 7 + 2 + (-1) = 8. The arithmetic was independently re-verified against both source files.\n",
+          "model_calls": 10,
+          "model_seconds": 14.829,
+          "tools": {
+            "read_file": 2,
+            "write_file": 1
+          }
+        }
+      }
+    }
+  ],
+  "limitation": "Two paired trials describe this fixed synthetic task only; they do not establish stable general speedup."
+}

@@ -1,0 +1,14 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "kind": "real API classification; no deployment operations",
+  "passed": 11,
+  "total": 12,
+  "source_unchanged": true,
+  "source_hashes": {
+    "src/application/app_controls.py": "8c6a40a57277e9987964a16397eb74393d7595e5e4c60a68a6a34cc2ff2db2aa",
+    "src/application/assistant.py": "ab8ecbdd421f2d4a7c828e7d79dff185c55ce7cd7ac8731478988fcb844b95e3",
+    "src/application/group_tasks.py": "5aff77acf1d29681d62de1d7ed7e6425044acb01cef81c3d446b10069444393d"
+  },
+  "user_application_changed": false
+}

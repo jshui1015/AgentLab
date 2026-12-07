@@ -1,6 +1,7 @@
 """Plain terminal presentation; no model calls or persistence."""
 import sys
 import unicodedata
+import re
 
 
 def _text(value):
@@ -43,12 +44,16 @@ def show_error(message):
 def show_run_result(result):
     print(f"Run ID: {_text(result['run_id'])}")
     print(f"Task status: {_text(result['status'])}")
+    if "validation_summary" in result:
+        print("Artifact validation: " + _text(result["validation_summary"]["artifact_validation"]))
     print(f"Output directory: {_text(result['workspace'])}")
     deployment = result.get("deployment") or {}
-    if deployment.get("url"):
-        print(f"Open app: {_text(deployment['url'])}")
-    elif deployment.get("status") == "FAILED":
-        print("Deployment failed: " + _text(deployment.get("error", "Unknown error")))
+    if deployment:
+        from src.application.app_controls import delivery_text
+        note=delivery_text(deployment)
+        if note:
+            note=re.sub(r"\[([^\]]+)\]\(([^)]+)\)",r"\1: \2",note).replace("**","")
+            print("\n".join(_text(line) for line in note.splitlines()))
     if result.get("error"):
         show_error(result["error"])
     if result["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN"}:

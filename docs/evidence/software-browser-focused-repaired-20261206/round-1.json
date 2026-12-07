@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-05",
+  "provider": "configured DeepSeek",
+  "scope": "Same-group Task 2 repair rerun using an already verified Task 1; not a fresh Task 1 batch",
+  "scenarios": {
+    "software": {
+      "group_id": "b8922f876cd44591b6504d385bad2ff7",
+      "conversation_id": "f300816ea7a541b2b8c31186a7318efd",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "3ea0812f29bc4167893cbc418be2e963",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Should the booking system be shared across the whole team (a single central server/database that everyone connects to, so all bookings are visible and conflicts are prevented), or is a single-user local app acceptable? This determines whether I build a multi-user web app with a shared SQLite database or a local-only tool."
+              },
+              "seconds": 1.5154993000032846
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "a7b64cca4b1c4f01bc39994cee8aeb89",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "f924f53e44b240fdab17d355b64c4625"
+              },
+              "seconds": 74.36638690000109
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "f924f53e44b240fdab17d355b64c4625",
+          "metrics": {
+            "run_id": "f924f53e44b240fdab17d355b64c4625",
+            "status": "SUCCEEDED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 5
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 5,
+            "completion_rate": 1.0,
+            "execution_count": 5,
+            "node_execution_counts": {
+              "dev-db": 1,
+              "dev-app": 1,
+              "dev-tests": 1,
+              "release-docs": 1,
+              "qa-verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 5.7149362999989535,
+            "cumulative_elapsed_seconds": 105.31116409999231,
+            "total_elapsed_seconds": 194.849512,
+            "active_elapsed_seconds": 105.31116409999231,
+            "human_wait_elapsed_seconds": 88.850461
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 31.139964000001783
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 7.846635900001274
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "3fda91d33a9345ef95ff9276cfbb2417",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "For the dashboard's date-range metrics, which convention should define a booking's contribution? Specifically: (a) should a booking count toward a room's usage on its start date only, or across every day it spans; (b) should \"total time reserved\" include cancelled bookings or only active/completed ones; and (c) should the default date range be the last 30 days, current month, or all records?"
+              },
+              "seconds": 1.499533700000029
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "336f345e59854eb2b108482f7d2d821d",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "5f084015d3fa411abd63d866856dfe06"
+              },
+              "seconds": 60.28699130000314
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "5f084015d3fa411abd63d866856dfe06",
+          "metrics": {
+            "run_id": "5f084015d3fa411abd63d866856dfe06",
+            "status": "SUCCEEDED",
+            "node_count": 3,
+            "node_status_counts": {
+              "SUCCEEDED": 3
+            },
+            "terminal_node_count": 3,
+            "succeeded_node_count": 3,
+            "completion_rate": 1.0,
+            "execution_count": 3,
+            "node_execution_counts": {
+              "dev-implement": 1,
+              "release-docs": 1,
+              "qa-verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 26.287140300002648,
+            "cumulative_elapsed_seconds": 207.16996599999402,
+            "total_elapsed_seconds": 510.899298,
+            "active_elapsed_seconds": 207.16996599999402,
+            "human_wait_elapsed_seconds": 301.929732
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 33.71820829999342
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 20.328932799995528
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 19.06567240000004
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 52.172139700000116
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 30.986010699998587
+            }
+          ]
+        }
+      }
+    }
+  },
+  "seed_task1_run_id": "f924f53e44b240fdab17d355b64c4625"
+}

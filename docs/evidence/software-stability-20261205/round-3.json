@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-04",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "a9f4c6cb36664ad1884ab182a4b2e25d",
+      "conversation_id": "6e4d9e52bb7845ca900d66f652a82ad2",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "088452b1ab6941f38285687fc369a4f1",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Should the booking system be a shared server-side web app that all team members access through a browser (with bookings stored centrally in SQLite), or a single-user local tool? This affects who can see and safely update records."
+              },
+              "seconds": 1.125797299999249
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "675413f71b144ea78f2a566f1739e93d",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "1130b12fe83f42eb90b7b1f93e60fc4b"
+              },
+              "seconds": 63.64590400000088
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "1130b12fe83f42eb90b7b1f93e60fc4b",
+          "metrics": {
+            "run_id": "1130b12fe83f42eb90b7b1f93e60fc4b",
+            "status": "SUCCEEDED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 5
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 5,
+            "completion_rate": 1.0,
+            "execution_count": 10,
+            "node_execution_counts": {
+              "dev-backend": 2,
+              "dev-frontend": 2,
+              "dev-tests": 2,
+              "release-docs": 2,
+              "qa-verify": 2
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 4.9322855999998865,
+            "cumulative_elapsed_seconds": 178.92629209999723,
+            "total_elapsed_seconds": 425.971152,
+            "active_elapsed_seconds": 178.92629209999723,
+            "human_wait_elapsed_seconds": 256.06188
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 37.10626170000069
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 24.83605820000048
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 8.974678099999437
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 44.24187659999916
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 8.400991399999839
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "e8eafb4bcb934bff8198e458cbb1e2fa",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "54401cdf4a334652802db8ef914e1eaa"
+              },
+              "seconds": 104.0718485999987
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "54401cdf4a334652802db8ef914e1eaa",
+          "metrics": {
+            "run_id": "54401cdf4a334652802db8ef914e1eaa",
+            "status": "FAILED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 2,
+              "FAILED": 1,
+              "CANCELLED": 2
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 2,
+            "completion_rate": 0.4,
+            "execution_count": 3,
+            "node_execution_counts": {
+              "impl_backend": 1,
+              "impl_frontend": 1,
+              "impl_tests": 1,
+              "release_docs": 0,
+              "qa_verify": 0
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 17.27049889999762,
+            "cumulative_elapsed_seconds": 187.7131559999998,
+            "total_elapsed_seconds": 10009.019644,
+            "active_elapsed_seconds": 187.7131559999998,
+            "human_wait_elapsed_seconds": 9818.348486
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 17.60637339999994
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 19.55245940000168
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 17.387238499999512
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 16.822147300001234
+            },
+            {
+              "status": "FAILED",
+              "seconds": 17.627941899998405
+            }
+          ]
+        }
+      }
+    }
+  }
+}

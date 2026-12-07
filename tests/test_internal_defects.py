@@ -124,7 +124,7 @@ class InternalDefectTests(unittest.TestCase):
                     self.assertEqual((task.workspace / 'test_rules.py').read_text(), '# original failing regression')
                 for path in task.output_files:
                     (task.workspace / path).write_text('verified content')
-                return dict(status='SUCCEEDED', events=[])
+                return dict(status='SUCCEEDED', events=[{'action':'run_python','arguments':{'path':'test_rules.py'},'result':{'success':True,'output':'regression passed'}}] if context.subtask_id == 'tests' else [])
             with patch.object(runs, 'load_settings', return_value=object()), \
                  patch.object(runs, 'create_agent', side_effect=create), \
                  patch.object(runs, 'run_tool_loop', side_effect=execute), \

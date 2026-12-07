@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-05",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "286181b0b3914aea8971707264e9bbd6",
+      "conversation_id": "5b7bf75aa13d4dc7b736afcb7d2c8fed",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "717fbbd454d44999bb4de561ca7c1deb",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Should the booking system be a shared server-side app that all team members access through a browser (so everyone sees the same live availability and bookings), or a single-user local tool? Also, do you need user accounts/login to identify who booked a room, or is entering a name on each booking sufficient?"
+              },
+              "seconds": 1.5653725000011036
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "1018f69da20c46fc8d1261fac7283dd2",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "3712284f150b43ddb719aee1fcbae2c0"
+              },
+              "seconds": 46.69371179999871
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "3712284f150b43ddb719aee1fcbae2c0",
+          "metrics": {
+            "run_id": "3712284f150b43ddb719aee1fcbae2c0",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "dev-app": 1,
+              "dev-tests": 1,
+              "release-readme": 1,
+              "qa-verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 7.967434099999082,
+            "cumulative_elapsed_seconds": 91.89296260000265,
+            "total_elapsed_seconds": 264.009371,
+            "active_elapsed_seconds": 91.89296260000265,
+            "human_wait_elapsed_seconds": 170.970667
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 28.46023089999653
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 13.855389600001217
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 10.163216299995838
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "85add3e6a929487f85052e726474a7a1",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "2018b5d3540443a6999bb843f0a9f6ae"
+              },
+              "seconds": 64.19664809999813
+            }
+          ],
+          "status": "WAITING_APPROVAL",
+          "run_id": "2018b5d3540443a6999bb843f0a9f6ae",
+          "metrics": {
+            "run_id": "2018b5d3540443a6999bb843f0a9f6ae",
+            "status": "WAITING_APPROVAL",
+            "node_count": 3,
+            "node_status_counts": {
+              "WAITING_APPROVAL": 1,
+              "PENDING": 2
+            },
+            "terminal_node_count": 0,
+            "succeeded_node_count": 0,
+            "completion_rate": null,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "dev_impl": 2,
+              "release_docs": 1,
+              "qa_verify": 1
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 54.60645729999669,
+            "cumulative_elapsed_seconds": 208.3971504999936,
+            "total_elapsed_seconds": null,
+            "active_elapsed_seconds": 208.3971504999936,
+            "human_wait_elapsed_seconds": 181.559578
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 20.18016770000395
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 58.83122469999944
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 13.987977500000852
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 54.768544999998994
+            }
+          ]
+        }
+      }
+    }
+  }
+}

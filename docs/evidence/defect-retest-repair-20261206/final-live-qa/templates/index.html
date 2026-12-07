@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meeting Room Booking</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Meeting Room Booking</h1>
+    <p class="subtitle">Shared booking for {{ room_names|join(', ') }} &mdash; 30-minute slots, {{ slot_times[0] }}&ndash;{{ slot_times[-1] }}.</p>
+  </header>
+
+  <main>
+    <div id="flash" class="flash" role="status" aria-live="polite" hidden></div>
+
+    <section id="availability-section" class="card">
+      <h2>Check availability</h2>
+      <form id="availability-form" class="inline-form" method="get" action="/">
+        <label for="avail-date">Date</label>
+        <input type="date" id="avail-date" name="date" required>
+        <button type="submit">Show availability</button>
+      </form>
+      <p class="hint">Free slots are shown in green; taken slots show the booker name. Click a free slot to prefill the booking form.</p>
+      <div id="availability" class="availability">
+        <p class="muted">Choose a date and press &ldquo;Show availability&rdquo;.</p>
+      </div>
+    </section>
+
+    <section id="booking-section" class="card">
+      <h2>Book a room</h2>
+      <form id="booking-form" class="booking-form" method="post" action="/book">
+        <div class="field">
+          <label for="book-room">Room</label>
+          <select id="book-room" name="room" required>
+            {% for room in rooms %}
+            <option value="{{ room['name'] }}">{{ room['name'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="book-date">Date</label>
+          <input type="date" id="book-date" name="date" required>
+        </div>
+        <div class="field">
+          <label for="book-start">Start time</label>
+          <select id="book-start" name="start" required>
+            {% for t in slot_times[:-1] %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="book-end">End time</label>
+          <select id="book-end" name="end" required>
+            {% for t in slot_times[1:] %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="book-name">Booker name</label>
+          <input type="text" id="book-name" name="booker" placeholder="Your name" required>
+        </div>
+        <div class="field actions">
+          <button type="submit">Book room</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="bookings-section" class="card">
+      <h2>Upcoming bookings</h2>
+      <form id="bookings-filter" class="inline-form" method="get" action="/">
+        <label for="filter-date">Date</label>
+        <input type="date" id="filter-date" name="date">
+        <label for="filter-room">Room</label>
+        <select id="filter-room" name="room">
+          <option value="">All rooms</option>
+          {% for room in rooms %}
+          <option value="{{ room['name'] }}">{{ room['name'] }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Filter</button>
+      </form>
+      <table id="bookings-table" class="bookings-table">
+        <thead>
+          <tr>
+            <th>Room</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Booked by</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="bookings-body">
+          <tr><td colspan="5" class="muted">Loading bookings&hellip;</td></tr>
+        </tbody>
+      </table>
+      <p id="bookings-empty" class="muted" hidden>No active bookings.</p>
+    </section>
+
+    <section id="help-section" class="card help">
+      <h2>How to use this app</h2>
+      <ol>
+        <li><strong>Check availability:</strong> pick a date in &ldquo;Check availability&rdquo; and press &ldquo;Show availability&rdquo;. Each room shows its 30-minute slots; green slots are free and taken slots display the booker name.</li>
+        <li><strong>Book a room:</strong> choose a room, date, start time and end time (both on 30-minute boundaries), enter your name, and press &ldquo;Book room&rdquo;. Overlapping bookings for the same room and date are rejected by the server, so double bookings cannot happen.</li>
+        <li><strong>Cancel a booking:</strong> find it in &ldquo;Upcoming bookings&rdquo; and press &ldquo;Cancel&rdquo;. The slot becomes free immediately and can be booked again.</li>
+      </ol>
+      <p class="muted">All bookings are stored on the shared server, so everyone sees the same data. No login is required &mdash; just enter your name when booking.</p>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    var flash = document.getElementById('flash');
+    function showMessage(text, isError) {
+      flash.textContent = text;
+      flash.className = 'flash ' + (isError ? 'flash-error' : 'flash-ok');
+      flash.hidden = false;
+    }
+    function today() {
+      var d = new Date();
+      var m = String(d.getMonth() + 1).padStart(2, '0');
+      var day = String(d.getDate()).padStart(2, '0');
+      return d.getFullYear() + '-' + m + '-' + day;
+    }
+    var availDate = document.getElementById('avail-date');
+    var bookDate = document.getElementById('book-date');
+    var filterDate = document.getElementById('filter-date');
+    if (!availDate.value) availDate.value = today();
+    if (!bookDate.value) bookDate.value = today();
+
+    function loadAvailability(date) {
+      var container = document.getElementById('availability');
+      container.innerHTML = '<p class="muted">Loading&hellip;</p>';
+      fetch('/api/availability?date=' + encodeURIComponent(date))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.ok) { container.innerHTML = '<p class="error">' + data.error + '</p>'; return; }
+          var html = '<table class="avail-table"><thead><tr><th>Room</th>';
+          data.slot_times.slice(0, -1).forEach(function (t) { html += '<th>' + t + '</th>'; });
+          html += '</tr></thead><tbody>';
+          data.rooms.forEach(function (room) {
+            html += '<tr><th class="room-name">' + room.room + '</th>';
+            room.slots.forEach(function (slot) {
+              if (slot.free) {
+                html += '<td class="slot free" data-room="' + room.room + '" data-date="' + data.date + '" data-start="' + slot.start + '" data-end="' + slot.end + '">free</td>';
+              } else {
+                html += '<td class="slot taken" title="Booked by ' + slot.booker + '">' + slot.booker + '</td>';
+              }
+            });
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          container.innerHTML = html;
+          container.querySelectorAll('td.slot.free').forEach(function (cell) {
+            cell.addEventListener('click', function () {
+              document.getElementById('book-room').value = cell.dataset.room;
+              document.getElementById('book-date').value = cell.dataset.date;
+              document.getElementById('book-start').value = cell.dataset.start;
+              document.getElementById('book-end').value = cell.dataset.end;
+              document.getElementById('book-name').focus();
+            });
+          });
+        })
+        .catch(function () { container.innerHTML = '<p class="error">Could not load availability.</p>'; });
+    }
+
+    function loadBookings() {
+      var params = [];
+      if (filterDate.value) params.push('date=' + encodeURIComponent(filterDate.value));
+      var room = document.getElementById('filter-room').value;
+      if (room) params.push('room=' + encodeURIComponent(room));
+      var url = '/api/bookings' + (params.length ? '?' + params.join('&') : '');
+      fetch(url)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var body = document.getElementById('bookings-body');
+          var empty = document.getElementById('bookings-empty');
+          if (!data.ok) { body.innerHTML = '<tr><td colspan="5" class="error">' + data.error + '</td></tr>'; return; }
+          if (!data.bookings.length) {
+            body.innerHTML = '';
+            empty.hidden = false;
+            return;
+          }
+          empty.hidden = true;
+          body.innerHTML = data.bookings.map(function (b) {
+            return '<tr><td>' + b.room + '</td><td>' + b.date + '</td><td>' + b.start + '&ndash;' + b.end +
+              '</td><td>' + b.booker + '</td><td><button type="button" class="cancel-btn" data-id="' + b.id + '">Cancel</button></td></tr>';
+          }).join('');
+          body.querySelectorAll('.cancel-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () { cancelBooking(btn.dataset.id); });
+          });
+        })
+        .catch(function () { document.getElementById('bookings-body').innerHTML = '<tr><td colspan="5" class="error">Could not load bookings.</td></tr>'; });
+    }
+
+    function cancelBooking(id) {
+      if (!confirm('Cancel this booking?')) return;
+      fetch('/api/bookings/' + id + '/cancel', { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.ok) { showMessage(data.error || 'Cancel failed.', true); return; }
+          showMessage('Booking cancelled.', false);
+          loadBookings();
+          loadAvailability(availDate.value);
+        })
+        .catch(function () { showMessage('Cancel failed.', true); });
+    }
+
+    document.getElementById('availability-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      loadAvailability(availDate.value);
+    });
+
+    document.getElementById('bookings-filter').addEventListener('submit', function (e) {
+      e.preventDefault();
+      loadBookings();
+    });
+
+    document.getElementById('booking-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var payload = {
+        room: document.getElementById('book-room').value,
+        date: document.getElementById('book-date').value,
+        start: document.getElementById('book-start').value,
+        end: document.getElementById('book-end').value,
+        booker: document.getElementById('book-name').value
+      };
+      fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+        .then(function (res) {
+          if (!res.data.ok) { showMessage(res.data.error || 'Booking failed.', true); return; }
+          showMessage('Booked ' + res.data.booking.room + ' on ' + res.data.booking.date + ' ' + res.data.booking.start + '\u2013' + res.data.booking.end + '.', false);
+          loadBookings();
+          loadAvailability(availDate.value);
+        })
+        .catch(function () { showMessage('Booking failed.', true); });
+    });
+
+    loadAvailability(availDate.value);
+    loadBookings();
+  })();
+  </script>
+</body>
+</html>

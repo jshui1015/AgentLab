@@ -152,5 +152,5 @@ if __name__ == "__main__":
             if not path.exists() or path.read_bytes() != content.encode():
                 parser.error("Fixture differs: " + name)
         else:
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(content.encode("utf-8"))
     print("memory-ab-v1: 8 train, 24 test, 8 curated lessons; " + ("verified" if args.check else "built"))

@@ -1,0 +1,69 @@
+{
+  "status": "FAILED",
+  "preflight": {
+    "docker": {
+      "ready": true,
+      "detail": "29.9.2"
+    }
+  },
+  "tests_run": 654,
+  "passed": 641,
+  "skipped": [
+    {
+      "test": "test_previous_delivery_accepts_symlinked_project_root (test_application_messaging.ApplicationMessagingTests.test_previous_delivery_accepts_symlinked_project_root)",
+      "reason": "requires directory symlinks"
+    },
+    {
+      "test": "test_generated_directory_cannot_escape_via_symlink (test_assistant.AssistantTests.test_generated_directory_cannot_escape_via_symlink)",
+      "reason": "当前环境不支持创建目录符号链接"
+    },
+    {
+      "test": "test_path_retargeted_after_planning_is_rejected (test_chat_inputs.ChatInputTests.test_path_retargeted_after_planning_is_rejected)",
+      "reason": "symlinks unavailable"
+    },
+    {
+      "test": "test_symlink_escape_and_hidden_target_are_rejected (test_chat_inputs.ChatInputTests.test_symlink_escape_and_hidden_target_are_rejected)",
+      "reason": "symlinks unavailable"
+    },
+    {
+      "test": "test_symlinked_temp_base_keeps_entry_and_output_boundaries (test_execution_snapshot.ExecutionSnapshotTests.test_symlinked_temp_base_keeps_entry_and_output_boundaries)",
+      "reason": "requires directory symlinks"
+    },
+    {
+      "test": "test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering (test_graph_hitl.GraphHitlTests.test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering)",
+      "reason": "Host protects the .git marker; tamper variant requires writable marker support"
+    },
+    {
+      "test": "test_symlinked_database_and_sidecar_are_rejected (test_human_requests.HumanRequestsTests.test_symlinked_database_and_sidecar_are_rejected)",
+      "reason": "当前环境不支持符号链接"
+    },
+    {
+      "test": "test_unsafe_files_are_rejected_before_request (test_python_execution_approval.SnapshotBoundaryTests.test_unsafe_files_are_rejected_before_request) (mode='symlink')",
+      "reason": "Windows symlink privilege is unavailable"
+    },
+    {
+      "test": "test_container_matches_host_user_without_relaxing_isolation (test_runtime.RuntimeTests.test_container_matches_host_user_without_relaxing_isolation)",
+      "reason": "POSIX user mapping"
+    },
+    {
+      "test": "test_commit_mode_change_requires_new_approval (test_runtime_approval_policy.RuntimeApprovalTests.test_commit_mode_change_requires_new_approval)",
+      "reason": "Filesystem does not represent executable mode changes"
+    },
+    {
+      "test": "test_commit_symlink_and_ungranted_tool_denied_before_request (test_runtime_approval_policy.RuntimeApprovalTests.test_commit_symlink_and_ungranted_tool_denied_before_request)",
+      "reason": "symlinks unavailable"
+    },
+    {
+      "test": "test_independent_execution_accepts_a_symlinked_workspace (test_verifier.VerifierTests.test_independent_execution_accepts_a_symlinked_workspace)",
+      "reason": "requires directory symlinks"
+    }
+  ],
+  "failures": [
+    {
+      "test": "test_status_and_official_metrics_are_readable (test_run_summary.RunSummaryTests.test_status_and_official_metrics_are_readable)",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\hkust\\NLP\\agentlab\\tests\\test_run_summary.py\", line 15, in test_status_and_official_metrics_are_readable\n    self.assertNotIn(\">SUCCEEDED<\",text)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\nAssertionError: '>SUCCEEDED<' unexpectedly found in '\\n<style>\\n.trace-run-summary{border:1px solid var(--border-color-primary,#e2e8f0);border-radius:14px;\\npadding:16px;background:var(--block-background-fill,#fff);color:var(--body-text-color,#1e293b)}\\n.trace-run-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}\\n.trace-run-heading{font-size:14px;font-weight:600}\\n.trace-run-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:20px;\\nfont-size:12px;font-weight:600;background:var(--run-tint,#f1f5f9);color:var(--run-color,#475569)}\\n.trace-run-dot{width:6px;height:6px;border-radius:50%;background:currentColor}\\n.trace-run-caption{font-size:12px;color:var(--body-text-color-subdued,#64748b);margin:6px 0 12px}\\n.trace-run-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}\\n.trace-run-metric{padding:10px 12px;border:1px solid var(--border-color-primary,#e2e8f0);border-radius:10px;\\nbackground:var(--background-fill-secondary,#f8fafc);min-width:0}\\n.trace-run-label{display:block;font-size:11px;color:var(--body-text-color-subdued,#64748b);margin-bottom:5px}\\n.trace-run-value{display:block;font-size:18px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}\\n.trace-run-summary details{margin-top:12px;font-size:12px;color:var(--body-text-color-subdued,#64748b)}\\n.trace-run-summary details summary{cursor:pointer}\\n.trace-run-info{display:grid;gap:6px;padding-top:8px;overflow-wrap:anywhere}\\n.trace-run-info code{font-size:11px;user-select:all}\\n</style>\\n<section class=\"trace-run-summary\" aria-label=\"Run summary\"><div class=\"trace-run-header\"><span class=\"trace-run-heading\">Run summary</span><span class=\"trace-run-badge\" style=\"--run-color:#15803d;--run-tint:#dcfce7\"><span class=\"trace-run-dot\" aria-hidden=\"true\"></span>Completed</span></div><p class=\"trace-run-caption\">3 of 3 nodes completed</p><div class=\"trace-run-metrics\"><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Total time</span><span class=\"trace-run-value\">2m 28.3s</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Active execution</span><span class=\"trace-run-value\">1m 36.9s</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Human wait</span><span class=\"trace-run-value\">51.4 s</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Model requests</span><span class=\"trace-run-value\">22</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Completed nodes</span><span class=\"trace-run-value\">3 / 3</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Rework rounds</span><span class=\"trace-run-value\">1</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Workflow status</span><span class=\"trace-run-value\">SUCCEEDED</span></div><div class=\"trace-run-metric\"><span class=\"trace-run-label\">Artifact validation</span><span class=\"trace-run-value\">UNVERIFIED</span></div></div><details><summary>Trace information</summary><div class=\"trace-run-info\"><span>Trace ID: <code>abc123</code></span><span>Stored locally · external export disabled</span></div></details></section>'\n"
+    }
+  ],
+  "errors": [],
+  "elapsed_seconds": 330.815
+}

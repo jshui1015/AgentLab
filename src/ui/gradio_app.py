@@ -24,6 +24,7 @@ _TASK_STATES = {
     "SUCCEEDED": ("Completed", "success"),
     "FAILED": ("Failed", "error"),
     "RUNNING": ("Running", "running"),
+    "PREPARING": ("Preparing", "running"),
     "WAITING_HUMAN": ("Awaiting reply", "waiting"),
     "WAITING_APPROVAL": ("Awaiting approval", "waiting"),
     "UNKNOWN": ("Needs review", "waiting"),
@@ -435,16 +436,18 @@ def _message_run_id(message):
 
 def _receipt_text(status, detail):
     label = _TASK_STATES.get(status, (status.replace("_", " ").capitalize(), ""))[0]
-    _, separator, files = detail.partition(". Deliverables: ")
-    if separator and files:
-        return f"**{label}**\n\n" + "\n".join("- " + escape(name) for name in files.split(", "))
-    return f"**{label}**"
+    summary, separator, files = detail.partition(". Deliverables: ")
+    if not separator:
+        return f"**{label}**" + ("\n\n" + escape(detail) if detail else "")
+    names = files.splitlines()[0].split(", ") if files else []
+    return (f"**{label}**\n\n{escape(summary)}\n\n**Deliverables**\n\n"
+            + "\n".join("- " + escape(name) for name in names))
 
 
 def _display_history(history):
     display = []
     for message in history:
-        view = {key: value for key, value in message.items() if key != "_run_id"}
+        view = {key: value for key, value in message.items() if key not in {"_run_id","_submission_error"}}
         if message["role"] == "assistant" and "_run_id" not in message and _message_run_id(message):
             lines = message["content"].splitlines()
             status = lines[0].split("：", 1)[-1].removeprefix("Task status: ").strip()
@@ -586,7 +589,11 @@ def _group_history(group):
                                 detail = "Verified. Deliverables: " + ", ".join(delivered_files(run_id))
                     except (OSError, ValueError):
                         pass
-                history.append({"role": "assistant", "content": _receipt_text(status, detail), "_run_id": run_id})
+                content=_receipt_text(status, detail)
+                if status=='SUCCEEDED':
+                    from src.application.app_controls import append_delivery
+                    content=append_delivery(content,run_id)
+                history.append({"role": "assistant", "content": content, "_run_id": run_id})
                 continue
             else:
                 text = detail or text
@@ -604,10 +611,18 @@ def build_app():
         from src.application import deployments
         from src.application.app_controls import delivery_text
         state = deployments.automatic(run_id)
+        if state['status']=='PREPARING':
+            return 'Preparing the task…',gr.skip(),gr.Timer(value=5,active=True)
         note = delivery_text(state) or "Web apps start automatically after verification."
-        if not run_id or runs.get_run_status(run_id)["status"] not in {"SUCCEEDED", "FAILED", "CANCELLED"}:
-            return note, gr.skip()
-        return note, _display_history(history)
+        from src.ui.polling import deployment_interval
+        try:task_status = runs.get_run_status(run_id)["status"] if run_id else None
+        except runs.RunPreparing:
+            return 'Preparing the task…',gr.skip(),gr.Timer(value=5,active=True)
+        interval = deployment_interval(task_status, state['status']) if run_id else None
+        timer = gr.Timer(value=interval or 30, active=interval is not None)
+        if task_status not in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+            return note, gr.skip(), timer
+        return note, _display_history(history), timer
 
     def send(text, session_id, run_id, attachments, group, role_mode, started):
         if not (text or "").strip():
@@ -820,7 +835,12 @@ def build_app():
         if not run_id:
             return (_display_history(history), gr.HTML(value="", visible=False), [], "", {}, gr.Markdown(visible=True), gr.Column(visible=False),
                     gr.Button(visible=False), receipt_update, gr.Row(visible=False), heading, *request_fields("", []))
-        snapshot = runs.get_run_status(run_id)
+        try:snapshot = runs.get_run_status(run_id)
+        except runs.RunPreparing:
+            state='FAILED' if history and history[-1].get('_submission_error') else 'PREPARING'
+            return (_display_history(history),gr.HTML(value=_status_badge(state,False),visible=True),
+                    [],str(runs.get_run_workspace(run_id)),{},gr.Markdown(visible=False),gr.Column(visible=True),
+                    gr.Button(visible=False),receipt_update,gr.Row(visible=True),heading,*request_fields('',[]))
         nodes = [[node["id"], node.get("assigned_agent_id"),
                   _TASK_STATES.get(node["status"], (node["status"].replace("_", " ").capitalize(), ""))[0],
                   node.get("attempt_count", 0)] for node in snapshot["subtasks"]]
@@ -908,6 +928,12 @@ def build_app():
             updates = Queue()
             active_run = None if show_chat else args[0]
 
+            def submission_status(*,failed=False,finished=False):
+                if not show_chat:return ()
+                if finished:return (gr.skip(),)
+                state='FAILED' if failed else 'RUNNING' if active_run else 'PREPARING'
+                return (gr.HTML(value=_status_badge(state,False),visible=True),)
+
             def execute():
                 with observe_activity(updates.put):
                     if show_chat:
@@ -928,7 +954,7 @@ def build_app():
                     value='<span role="status">Saving decision…</span>', visible=True)
                 initial[run_outputs.index(pending_panel)] = gr.Group(visible=False)
                 initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
-            yield (*initial, feed.render(running=True, fallback=loading_text), gr.Timer(active=bool(active_run)), loading())
+            yield (*initial, feed.render(running=True, fallback=loading_text), gr.Timer(active=bool(active_run)), loading(),*submission_status())
             with ThreadPoolExecutor(max_workers=1) as worker:
                 result = worker.submit(execute)
                 while not result.done() or not updates.empty():
@@ -946,9 +972,9 @@ def build_app():
                             bound[run_outputs.index(receipt)] = gr.HTML(
                                 value=f'<span role="status">{escape(value)}</span>', visible=True)
                         yield (*bound, feed.render(running=True, fallback=loading_text),
-                               gr.Timer(active=bool(active_run)), loading())
+                               gr.Timer(active=bool(active_run)), loading(),*submission_status())
                     elif feed.add(event):
-                        yield (*unchanged, feed.render(running=True, fallback=loading_text), gr.skip(), loading())
+                        yield (*unchanged, feed.render(running=True, fallback=loading_text), gr.skip(), loading(),*submission_status())
                 try:
                     outputs = result.result()
                 except (OSError, ValueError) as exc:
@@ -956,6 +982,7 @@ def build_app():
                         failure_history = [*pending, {
                             "role": "assistant",
                             "content": "Request failed: " + str(exc),
+                            "_submission_error": True,
                         }]
                         # Keep the error through the chained refresh, which reads history state.
                         failed = (failure_history, *unchanged[1:3], text, unchanged[4],
@@ -965,7 +992,7 @@ def build_app():
                     else:
                         failed = unchanged
                     feed.add(ActivityEvent("Request failed", state="failed"))
-                    yield (*failed, feed.render(), gr.Timer(active=False), idle)
+                    yield (*failed, feed.render(), gr.Timer(active=False), idle,*submission_status(failed=True))
                     return
                 if show_chat:
                     if not active_run:
@@ -975,7 +1002,7 @@ def build_app():
                         messages = [*messages[:-1], {**last, "content": last["content"] + duration}]
                         outputs = (messages, *rest)
                     outputs = (*outputs, _display_history(outputs[0]))
-                yield (*outputs, feed.render(), gr.Timer(active=False), idle)
+                yield (*outputs, feed.render(), gr.Timer(active=False), idle,*submission_status(finished=True))
         return stream
 
     def clear_activity():
@@ -1076,7 +1103,7 @@ def build_app():
                         workspace = gr.Textbox(label="Output directory", interactive=False)
                 with gr.Accordion("Workspace", open=True, visible=False, elem_id="task-workspace") as workspace_panel:
                     deployment_notice = gr.Markdown("Application delivery will appear after verification.")
-                    deployment_timer = gr.Timer(value=5)
+                    deployment_timer = gr.Timer(value=5, active=False)
                     workspace_note = gr.Markdown()
                     artifact = gr.Dropdown(label="File", interactive=True, visible=False)
                     with gr.Row(visible=False) as local_file_actions:
@@ -1089,8 +1116,9 @@ def build_app():
                                           buttons=["copy", "download"])
                 workspace_timer = gr.Timer(value=1.5, active=False)
 
-        run_id.change(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat], queue=False, api_visibility="private")
-        deployment_timer.tick(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat], queue=False, api_visibility="private")
+        run_id.change(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat, deployment_timer], queue=False, api_visibility="private")
+        deployment_timer.tick(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat, deployment_timer], queue=False, api_visibility="private")
+        history.change(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat, deployment_timer], queue=False, api_visibility="private")
         chat_inputs = [prompt, session_id, run_id, attachments, group_state, role_mode]
         chat_outputs = [history, session_id, run_id, prompt, recent]
         request_outputs = [requests, request_id, request_question, code_panel, pending_file, pending_preview, pending_panel,
@@ -1112,7 +1140,7 @@ def build_app():
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
             event(stream_activity(send, len(chat_outputs) + 1, show_chat=True), [*chat_inputs, history],
-                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").success(
+                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading, status], show_progress="hidden", api_visibility="private").success(
                 lambda: gr.File(value=None, visible=False), outputs=attachments, api_visibility="private").success(
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")

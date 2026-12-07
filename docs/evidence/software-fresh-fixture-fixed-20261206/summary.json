@@ -1,0 +1,104 @@
+{
+  "status": "FAILED_STOPPED",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "source_unchanged": true,
+  "source_changes": [],
+  "manual_code_or_oracle_edits": 0,
+  "clarification_replies": 1,
+  "approvals": 0,
+  "task1": {
+    "run_id": "95098860eceb4ecea00e01951daa5644",
+    "status": "FAILED",
+    "metrics": {
+      "run_id": "95098860eceb4ecea00e01951daa5644",
+      "status": "FAILED",
+      "node_count": 5,
+      "node_status_counts": {
+        "SUCCEEDED": 4,
+        "FAILED": 1
+      },
+      "terminal_node_count": 5,
+      "succeeded_node_count": 4,
+      "completion_rate": 0.8,
+      "execution_count": 8,
+      "node_execution_counts": {
+        "dev-implement": 1,
+        "dev-ui": 1,
+        "dev-tests": 2,
+        "release-docs": 2,
+        "qa-verify": 2
+      },
+      "revision_count": 1,
+      "process_elapsed_seconds": 154.56692919999477,
+      "cumulative_elapsed_seconds": 155.7593438999902,
+      "total_elapsed_seconds": 155.759358,
+      "active_elapsed_seconds": 155.7593438999902,
+      "human_wait_elapsed_seconds": 0
+    }
+  },
+  "task2": {
+    "status": "NOT_RUN",
+    "reason": "Stopped at Task1 terminal failure; no reuse or bypass of unverified Task1"
+  },
+  "failure": {
+    "error": "Previously reported defects lack matching runtime tests or independent document re-review evidence.",
+    "final_independent_tests_passed": 12,
+    "unresolved_defects": {
+      "8b77d9bfe20d9644": {
+        "id": "8b77d9bfe20d9644",
+        "reporter": "qa-verify",
+        "status": "UNVERIFIED",
+        "command": "pytest.main(['-q','test_app.py']) invoked from independent QA suite then subsequent booking on Room A 2031-03-10",
+        "expected": "Delivered test_app.py isolates its database and leaves no residual bookings; a fresh valid booking returns 201",
+        "actual": "409 'That time slot is already booked for Room A on 2031-03-10' \u2014 delivered suite leaked bookings into the shared configured DB",
+        "files": [
+          "test_app.py"
+        ],
+        "document_review": {},
+        "first_attempt": 1,
+        "last_failure_attempt": 1,
+        "retest": null,
+        "failure_history": [
+          {
+            "attempt": 1,
+            "actual": "409 'That time slot is already booked for Room A on 2031-03-10' \u2014 delivered suite leaked bookings into the shared configured DB"
+          }
+        ],
+        "owners": [
+          "dev-tests"
+        ],
+        "revision": 1,
+        "retest_attempt": 2
+      },
+      "2d85464d325ee83e": {
+        "id": "2d85464d325ee83e",
+        "reporter": "qa-verify",
+        "status": "UNVERIFIED",
+        "command": "test_app.py run history",
+        "expected": "Deterministic pass",
+        "actual": "Earlier run: 6 failed, 3 passed; later run: 9 passed \u2014 flaky/non-isolated",
+        "files": [
+          "test_app.py"
+        ],
+        "document_review": {},
+        "first_attempt": 1,
+        "last_failure_attempt": 1,
+        "retest": null,
+        "failure_history": [
+          {
+            "attempt": 1,
+            "actual": "Earlier run: 6 failed, 3 passed; later run: 9 passed \u2014 flaky/non-isolated"
+          }
+        ],
+        "owners": [
+          "dev-tests"
+        ],
+        "revision": 1,
+        "retest_attempt": 2
+      }
+    },
+    "classification": "Missing final independent regression evidence for previously reported delivered pytest-suite database leakage; not a claimed application failure or fixture-runtime regression"
+  },
+  "next_step": "Ensure final QA re-executes the delivered suite after the repair, checks isolation before/after, and attaches matching runtime evidence to each outstanding defect. Do not waive UNVERIFIED defects or silently count business-only tests as proof."
+}

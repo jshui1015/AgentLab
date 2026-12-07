@@ -164,3 +164,9 @@ python -m unittest discover -s tests -v
 ## 执行可观测性
 
 Graph 默认记录模型请求、API Token、Agent 轮次、工具、审批和失败。网页展开 **Execution details**，或运行 `python -m src.cli.app trace --run-id <ID>`。可选导出至 Langfuse，不参与任务调度和恢复决策。详见[监控使用说明](docs/observability.md)。
+
+运行可靠性、部署声明与本轮验收范围见[可靠性优化报告](docs/runtime-reliability.md)。
+
+Trace耗时分解、终态轮询和部署缓存的实测结果见[性能优化说明](docs/polling-performance.md)。
+
+测试授权复用、CLI/浏览器外部验收、模型配对实验与续作升级：[运行优化说明](docs/runtime-optimization.md)。

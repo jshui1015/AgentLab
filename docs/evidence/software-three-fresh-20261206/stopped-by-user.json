@@ -1,0 +1,104 @@
+{
+  "status": "STOP_REQUESTED_BY_USER",
+  "run_id": "07ebcfa074db469598268a25641335ab",
+  "phase": "safe",
+  "nodes": [
+    [
+      "dev-implement",
+      "SUCCEEDED"
+    ],
+    [
+      "dev-tests",
+      "SUCCEEDED"
+    ],
+    [
+      "release-docs",
+      "SUCCEEDED"
+    ],
+    [
+      "qa-verify",
+      "FAILED"
+    ]
+  ],
+  "feedback": {
+    "dev-implement": {
+      "revision": 2,
+      "feedback": "{\"success\": false, \"steps\": [{\"step\": 1, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 2, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 3, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 4, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 5, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 6, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 7, \"action\": \"api_request\", \"passed\": true}, {\"step\": 8, \"action\": \"api_request\", \"passed\": true}, {\"step\": 9, \"action\": \"api_request\", \"passed\": true}, {\"step\": 10, \"action\": \"api_request\", \"passed\": true}, {\"step\": 11, \"action\": \"api_request\", \"passed\": true}, {\"step\": 12, \"action\": \"api_request\", \"passed\": true}, {\"step\": 13, \"action\": \"fill\", \"passed\": true}, {\"step\": 14, \"action\": \"fill\", \"passed\": true}, {\"step\": 15, \"action\": \"click\", \"passed\": true}, {\"step\": 16, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 17, \"action\": \"assert_number\", \"passed\": false, \"error\": \"UI KPI 450.0 differs from expected 510\"}], \"page_errors\": [], \"image\": \"sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db\", \"network\": \"none\", \"infrastructure_error\": false}",
+      "verifier_id": "qa-verify"
+    },
+    "dev-tests": {
+      "revision": 2,
+      "feedback": "{\"success\": false, \"steps\": [{\"step\": 1, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 2, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 3, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 4, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 5, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 6, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 7, \"action\": \"api_request\", \"passed\": true}, {\"step\": 8, \"action\": \"api_request\", \"passed\": true}, {\"step\": 9, \"action\": \"api_request\", \"passed\": true}, {\"step\": 10, \"action\": \"api_request\", \"passed\": true}, {\"step\": 11, \"action\": \"api_request\", \"passed\": true}, {\"step\": 12, \"action\": \"api_request\", \"passed\": true}, {\"step\": 13, \"action\": \"fill\", \"passed\": true}, {\"step\": 14, \"action\": \"fill\", \"passed\": true}, {\"step\": 15, \"action\": \"click\", \"passed\": true}, {\"step\": 16, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 17, \"action\": \"assert_number\", \"passed\": false, \"error\": \"UI KPI 450.0 differs from expected 510\"}], \"page_errors\": [], \"image\": \"sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db\", \"network\": \"none\", \"infrastructure_error\": false}",
+      "verifier_id": "qa-verify"
+    },
+    "release-docs": {
+      "revision": 2,
+      "feedback": "{\"success\": false, \"steps\": [{\"step\": 1, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 2, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 3, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 4, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 5, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 6, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 7, \"action\": \"api_request\", \"passed\": true}, {\"step\": 8, \"action\": \"api_request\", \"passed\": true}, {\"step\": 9, \"action\": \"api_request\", \"passed\": true}, {\"step\": 10, \"action\": \"api_request\", \"passed\": true}, {\"step\": 11, \"action\": \"api_request\", \"passed\": true}, {\"step\": 12, \"action\": \"api_request\", \"passed\": true}, {\"step\": 13, \"action\": \"fill\", \"passed\": true}, {\"step\": 14, \"action\": \"fill\", \"passed\": true}, {\"step\": 15, \"action\": \"click\", \"passed\": true}, {\"step\": 16, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 17, \"action\": \"assert_number\", \"passed\": false, \"error\": \"UI KPI 450.0 differs from expected 510\"}], \"page_errors\": [], \"image\": \"sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db\", \"network\": \"none\", \"infrastructure_error\": false}",
+      "verifier_id": "qa-verify"
+    },
+    "qa-verify": {
+      "revision": 2,
+      "feedback": "{\"success\": false, \"steps\": [{\"step\": 1, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 2, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 3, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 4, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 5, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 6, \"action\": \"assert_visible\", \"passed\": true}, {\"step\": 7, \"action\": \"api_request\", \"passed\": true}, {\"step\": 8, \"action\": \"api_request\", \"passed\": true}, {\"step\": 9, \"action\": \"api_request\", \"passed\": true}, {\"step\": 10, \"action\": \"api_request\", \"passed\": true}, {\"step\": 11, \"action\": \"api_request\", \"passed\": true}, {\"step\": 12, \"action\": \"api_request\", \"passed\": true}, {\"step\": 13, \"action\": \"fill\", \"passed\": true}, {\"step\": 14, \"action\": \"fill\", \"passed\": true}, {\"step\": 15, \"action\": \"click\", \"passed\": true}, {\"step\": 16, \"action\": \"assert_number\", \"passed\": true}, {\"step\": 17, \"action\": \"assert_number\", \"passed\": false, \"error\": \"UI KPI 450.0 differs from expected 510\"}], \"page_errors\": [], \"image\": \"sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db\", \"network\": \"none\", \"infrastructure_error\": false}",
+      "verifier_id": "qa-verify"
+    }
+  },
+  "last_observations": [
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.067316,
+      "ended_at": 1796532236.067316
+    },
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.165938,
+      "ended_at": 1796532236.165938
+    },
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.262437,
+      "ended_at": 1796532236.262437
+    },
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.36899,
+      "ended_at": 1796532236.36899
+    },
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.463789,
+      "ended_at": 1796532236.463789
+    },
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.592174,
+      "ended_at": 1796532236.592174
+    },
+    {
+      "kind": "event",
+      "name": "memory.recorded",
+      "status": "RECORDED",
+      "started_at": 1796532236.673019,
+      "ended_at": 1796532236.673019
+    },
+    {
+      "kind": "event",
+      "name": "task.finished",
+      "status": "FAILED",
+      "started_at": 1796532236.757924,
+      "ended_at": 1796532236.757924
+    }
+  ],
+  "note": "Stop further testing after second-round continuation issues; third round not started."
+}

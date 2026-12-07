@@ -1,0 +1,163 @@
+[
+  {
+    "request": "先别让它跑着了",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "stop"
+    ],
+    "actual": "stop",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.6046340000029886
+  },
+  {
+    "request": "不用开着了，今天先到这里",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "stop"
+    ],
+    "actual": "stop",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.4871129999955883
+  },
+  {
+    "request": "Could you bring it back so I can use it again?",
+    "application_status": "STOPPED",
+    "active_task": null,
+    "expected": [
+      "start",
+      "restart"
+    ],
+    "actual": "start",
+    "passed": true,
+    "raw_response": "{\"action\":\"start\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.5562348999956157
+  },
+  {
+    "request": "我想再看一眼刚才做好的那个页面",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "open"
+    ],
+    "actual": "open",
+    "passed": true,
+    "raw_response": "{\"action\":\"open\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.5818136000016239
+  },
+  {
+    "request": "Is it still up?",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "status"
+    ],
+    "actual": "status",
+    "passed": true,
+    "raw_response": "{\"action\":\"status\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.468360600003507
+  },
+  {
+    "request": "它为什么能防止重复预约？",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": null,
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.5011255999997957
+  },
+  {
+    "request": "Add a weekly export button to this.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": null,
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.7325207999965642
+  },
+  {
+    "request": "Can you shut down the one on my other computer?",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "clarify"
+    ],
+    "actual": null,
+    "passed": false,
+    "raw_response": "{\"action\":\"none\",\"target\":\"ambiguous\"}",
+    "error": null,
+    "seconds": 0.7205178000003798
+  },
+  {
+    "request": "先暂停一下",
+    "application_status": "RUNNING",
+    "active_task": {
+      "status": "RUNNING"
+    },
+    "expected": [
+      "clarify"
+    ],
+    "actual": "clarify",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"ambiguous\"}",
+    "error": null,
+    "seconds": 0.5659939000033773
+  },
+  {
+    "request": "Stop working on the task; I want to change its requirements.",
+    "application_status": "RUNNING",
+    "active_task": {
+      "status": "RUNNING"
+    },
+    "expected": [
+      "task_control"
+    ],
+    "actual": "task_control",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"task\"}",
+    "error": null,
+    "seconds": 0.7688564999989467
+  },
+  {
+    "request": "Please stop every app we launched.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "clarify"
+    ],
+    "actual": null,
+    "passed": false,
+    "raw_response": "{\"action\":\"none\",\"target\":\"ambiguous\"}",
+    "error": null,
+    "seconds": 0.6713842000026489
+  },
+  {
+    "request": "Translate 'please shut it down' into Chinese.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": null,
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.7355288999970071
+  }
+]

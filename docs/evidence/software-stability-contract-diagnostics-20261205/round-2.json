@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-05",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "70de5daab9a44cd19d4006d9a7316867",
+      "conversation_id": "5a2242cccdf44c378dff1d82efe65607",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "c6d1b1537785486b86bf6b887aaf44e5",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Who needs to use the system, and how should they access it? Specifically: (1) Is this a single shared web app hosted on a server that all team members access from their own browsers (so bookings are visible to everyone in real time), or does each person run it locally? (2) Do users need individual logins/accounts, or is a simple shared system with just a name field per booking acceptable? (3) Roughly how many rooms and how many people are on the team?"
+              },
+              "seconds": 1.3254376000004413
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "c755c98c47774249987c0b054b306d41",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "f0ace7a53fe046f19c654f6d8771bc98"
+              },
+              "seconds": 45.18774259999918
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "f0ace7a53fe046f19c654f6d8771bc98",
+          "metrics": {
+            "run_id": "f0ace7a53fe046f19c654f6d8771bc98",
+            "status": "SUCCEEDED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 5
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 5,
+            "completion_rate": 1.0,
+            "execution_count": 5,
+            "node_execution_counts": {
+              "dev-app": 1,
+              "dev-ui": 1,
+              "dev-tests": 1,
+              "release-readme": 1,
+              "qa-verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 8.011279499998636,
+            "cumulative_elapsed_seconds": 105.08111899999858,
+            "total_elapsed_seconds": 422.696799,
+            "active_elapsed_seconds": 105.08111899999858,
+            "human_wait_elapsed_seconds": 321.371028
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 9.655441700000665
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 10.45677980000255
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 10.32497819999844
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 27.549392199998692
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 11.144424400001299
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "9708fe93eba340b3a6736d0db14f35e1",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "169a34e382eb4a5998e762fb5a6ae978"
+              },
+              "seconds": 68.55626120000306
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "169a34e382eb4a5998e762fb5a6ae978",
+          "metrics": {
+            "run_id": "169a34e382eb4a5998e762fb5a6ae978",
+            "status": "WAITING_APPROVAL",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 1,
+              "WAITING_APPROVAL": 1,
+              "FAILED": 1,
+              "PENDING": 1
+            },
+            "terminal_node_count": 2,
+            "succeeded_node_count": 1,
+            "completion_rate": 0.5,
+            "execution_count": 3,
+            "node_execution_counts": {
+              "dev-implement": 1,
+              "dev-tests": 1,
+              "release-docs": 1,
+              "qa-verify": 0
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 0.006844399998954032,
+            "cumulative_elapsed_seconds": 64.79628070000035,
+            "total_elapsed_seconds": 105.993716,
+            "active_elapsed_seconds": 64.79628070000035,
+            "human_wait_elapsed_seconds": 41.35958
+          },
+          "resumes": [
+            {
+              "status": "FAILED",
+              "seconds": 0.23659409999891068
+            }
+          ]
+        }
+      }
+    }
+  }
+}

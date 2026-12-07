@@ -1,5 +1,6 @@
 from src.observability.recorder import model_request
 import json
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -85,9 +86,12 @@ class DeepSeekClient:
             timeout = max(self.timeout, 90) if json_mode else self.timeout
             try:
                 data = self._read_response(request, timeout)
-            except HTTPError:
-                raise
-            except (TimeoutError, URLError, OSError):
+            except HTTPError as transient:
+                if not json_mode or transient.code not in {429, 500, 502, 503, 504}:
+                    raise
+                transient.close()
+                data = self._read_response(request, timeout)
+            except (TimeoutError, URLError, OSError, HTTPException):
                 if not json_mode:
                     raise
                 data = self._read_response(request, timeout)
@@ -103,7 +107,7 @@ class DeepSeekClient:
             message = explanations.get(exc.code, "请求被拒绝，请检查服务状态和配置")
             exc.close()
             raise ModelAPIError(f"DeepSeek HTTP {exc.code}：{message}") from None
-        except (TimeoutError, URLError, OSError):
+        except (TimeoutError, URLError, OSError, HTTPException):
             raise ModelAPIError("DeepSeek 连接失败或超时，请检查网络后重试") from None
         except (ValueError, UnicodeError):
             raise ModelAPIError("DeepSeek 返回了无法读取的 JSON 响应") from None

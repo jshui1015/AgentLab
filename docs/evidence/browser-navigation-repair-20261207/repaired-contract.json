@@ -1,0 +1,194 @@
+{
+  "entry": "app.py",
+  "framework": "flask",
+  "path": "/book",
+  "steps": [
+    {
+      "action": "fill",
+      "selector": "#room_id",
+      "value": "1"
+    },
+    {
+      "action": "fill",
+      "selector": "#date",
+      "value": "2030-01-07"
+    },
+    {
+      "action": "fill",
+      "selector": "#start_time",
+      "value": "09:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#end_time",
+      "value": "10:30"
+    },
+    {
+      "action": "fill",
+      "selector": "#booked_by",
+      "value": "Alice"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "#booking-form button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "#room_id",
+      "value": "1"
+    },
+    {
+      "action": "fill",
+      "selector": "#date",
+      "value": "2030-01-08"
+    },
+    {
+      "action": "fill",
+      "selector": "#start_time",
+      "value": "14:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#end_time",
+      "value": "15:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#booked_by",
+      "value": "Bob"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "#booking-form button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "#room_id",
+      "value": "2"
+    },
+    {
+      "action": "fill",
+      "selector": "#date",
+      "value": "2030-01-07"
+    },
+    {
+      "action": "fill",
+      "selector": "#start_time",
+      "value": "09:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#end_time",
+      "value": "11:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#booked_by",
+      "value": "Carol"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "#booking-form button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "#room_id",
+      "value": "3"
+    },
+    {
+      "action": "fill",
+      "selector": "#date",
+      "value": "2030-01-09"
+    },
+    {
+      "action": "fill",
+      "selector": "#start_time",
+      "value": "10:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#end_time",
+      "value": "12:00"
+    },
+    {
+      "action": "fill",
+      "selector": "#booked_by",
+      "value": "Dave"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "#booking-form button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "a[href='/dashboard']"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-01"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-31"
+    },
+    {
+      "action": "click",
+      "selector": "#range-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-active",
+      "value": 4
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-cancelled",
+      "value": 0
+    },
+    {
+      "action": "capture",
+      "selector": "#chart-room-bookings",
+      "name": "roomchart",
+      "mode": "screenshot"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-07"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-07"
+    },
+    {
+      "action": "click",
+      "selector": "#range-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-active",
+      "value": 2
+    },
+    {
+      "action": "assert_changed",
+      "selector": "#chart-room-bookings",
+      "name": "roomchart",
+      "mode": "screenshot"
+    }
+  ]
+}

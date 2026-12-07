@@ -1,0 +1,24 @@
+{
+  "name": "paired_document",
+  "goal": "Read sales_a.txt and sales_b.txt. Sum the amounts for each category across both inputs. Deliver only report.md in English with exact lines Books: <total>, Pens: <total>, Refund: <total>, Grand total: <total>, followed by a short method explanation. No external research, code, or additional deliverables. Independently verify the arithmetic against both input files.",
+  "inputs": {
+    "sales_a.txt": "sales_a.txt",
+    "sales_b.txt": "sales_b.txt"
+  },
+  "outputs": [
+    "report.md"
+  ],
+  "validator": "agent",
+  "memory_mode": "off",
+  "planning": {
+    "scope": "single_coder",
+    "required_roles": [
+      "coder",
+      "verifier"
+    ],
+    "needs_research": false,
+    "requires_separate_deliverables": false,
+    "required_dependencies": [],
+    "file_owners": {}
+  }
+}

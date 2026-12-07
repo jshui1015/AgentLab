@@ -1,0 +1,31 @@
+{
+  "live_batch": "STOPPED_AFTER_ROUND_2",
+  "round_3": "NOT_RUN",
+  "live_retest_after_repairs": "NOT_RUN",
+  "repairs": [
+    "Complete test inputs from existing upstream frontend/backend runtime outputs, including direct producer dependencies",
+    "Require explicit synchronization after synthetic API writes",
+    "Report missing/ambiguous numeric selectors and mismatched filters as UNVERIFIED contract errors, without producer rework",
+    "Preserve numeric mismatches as application failures"
+  ],
+  "targeted_regression": {
+    "run": 28,
+    "passed": 24,
+    "skipped": 4
+  },
+  "offline_chromium_regression": {
+    "run": 15,
+    "passed": 15
+  },
+  "limitations": [
+    "No automatic repair of invalid runtime browser selectors; contract errors remain UNVERIFIED",
+    "Round 2 final retained feedback is UI KPI 450 versus expected 510; this numeric discrepancy is not automatically classified as contract-only or cleared by these changes"
+  ],
+  "full_regression": {
+    "run": 700,
+    "passed": 658,
+    "skipped": 42,
+    "failures": 0,
+    "duration_seconds": 235.549
+  }
+}

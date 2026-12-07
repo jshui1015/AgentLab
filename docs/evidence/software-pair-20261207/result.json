@@ -1,0 +1,280 @@
+{
+  "date": "2026-12-06",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "fd0d33260b3d41cc82decdfc11303932",
+      "conversation_id": "4260587fec034a0696204f3e7d7cfac9",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "42aba5b6eab0410094c0e0f1396c566b",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "edd797ce66914338aaaad57a7c59dfaa"
+              },
+              "seconds": 63.16278070001863
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "edd797ce66914338aaaad57a7c59dfaa",
+          "metrics": {
+            "run_id": "edd797ce66914338aaaad57a7c59dfaa",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 12,
+            "node_execution_counts": {
+              "dev_impl": 3,
+              "dev_tests": 3,
+              "release_docs": 3,
+              "qa_verify": 3
+            },
+            "revision_count": 2,
+            "process_elapsed_seconds": 10.177900399983628,
+            "cumulative_elapsed_seconds": 264.25961780000944,
+            "total_elapsed_seconds": 453.076224,
+            "active_elapsed_seconds": 264.25961780000944,
+            "human_wait_elapsed_seconds": 186.986444
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 40.92832609999459
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 40.6861628999759
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 40.28407969998079
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 42.515118599985726
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 29.825926799996523
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 16.078183700010413
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "1720c86b20204ea8bdc5ae2d61f42755",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "d3dfc81b856c4a33984943e993cec685"
+              },
+              "seconds": 86.66745949999313
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "4dfe1e3bb93c461e9481d7c961327543",
+              "status": "RETURNED",
+              "result": {
+                "status": "FAILED",
+                "run_id": "96ecf52c0c934af9a0c698d78f41340d"
+              },
+              "seconds": 38.5353031999839
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, show bookings per room, total reserved time, busiest days and times, and cancellations. Use the existing booking records and clear charts and summaries. Preserve the original booking features.",
+              "message_id": "ac0696c155b44a909e2081c5f94935ed",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "851c595fb01b4eb2940784b5a8425add"
+              },
+              "seconds": 63.97873649999383
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "2044a441753c49c0896b62d021475cd1",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "15ee675970a144f89d6f026a8ff17db7"
+              },
+              "seconds": 81.38054420001572
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "32a85ac56ae544a9a79396c6dfe82734",
+              "status": "RETURNED",
+              "result": {
+                "status": "FAILED",
+                "run_id": "3becfad92b3e4a51b9399dc724fca940"
+              },
+              "seconds": 97.44276659999741
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "4a614ab1c09845938c1fdfb1eabfdd8b",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "cc9fc190cf1d47b9b72dcf4acc06ece1"
+              },
+              "seconds": 93.16038609997486
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "cbbe502384294f8698cbbd92d18af071",
+              "status": "RETURNED",
+              "result": {
+                "status": "FAILED",
+                "error": "规划错误：节点 release-docs 的输入没有声明直接生产依赖：README.md",
+                "run_id": "e5cd800ab0584530a3f3ff478b382631"
+              },
+              "seconds": 33.15294079997693
+            },
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "5f418a1234174531928d21c753d60766",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "c9be2c72409640b4be855fcee3903ad7"
+              },
+              "seconds": 97.06746569997631
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "c9be2c72409640b4be855fcee3903ad7",
+          "metrics": {
+            "run_id": "c9be2c72409640b4be855fcee3903ad7",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 12,
+            "node_execution_counts": {
+              "dev-implement": 3,
+              "dev-tests": 3,
+              "release-docs": 3,
+              "qa-verify": 3
+            },
+            "revision_count": 2,
+            "process_elapsed_seconds": 18.156281600007787,
+            "cumulative_elapsed_seconds": 418.48050919995876,
+            "total_elapsed_seconds": 654.453603,
+            "active_elapsed_seconds": 418.48050919995876,
+            "human_wait_elapsed_seconds": 233.657224
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 83.01424180000322
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 37.83137570001418
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 46.754368499998236
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 11.830404400010593
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 11.959595000022091
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 43.33711319998838
+            },
+            {
+              "status": "FAILED",
+              "seconds": 8.343736400012858
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 57.128349399979925
+            },
+            {
+              "status": "FAILED",
+              "seconds": 23.453978699981235
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 39.474843900010455
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 106.9431925000099
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 45.52482379999128
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 26.08052749998751
+            },
+            {
+              "status": "FAILED",
+              "seconds": 26.226362699992023
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 63.141589500010014
+            },
+            {
+              "status": "FAILED",
+              "seconds": 23.121885000000475
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 51.9558304999955
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 113.36567410000134
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 40.06615909998072
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 61.35448310000356
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 42.370538899995154
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 26.30796289999853
+            }
+          ]
+        }
+      }
+    }
+  }
+}

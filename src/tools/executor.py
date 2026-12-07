@@ -48,6 +48,7 @@ class ExecutionOutcome:
     result: ToolResult
     request_id: str | None = None
     runtime_binding: str | None = None
+    authorization_reused_from: str | None = None
 
 
 class ToolExecutor:
@@ -165,15 +166,28 @@ class ToolExecutor:
         revise_verifier_tests: bool = False,
         authored_test_paths: frozenset[str] = frozenset(),
         draft_digest: str | None = None,
+        retest_sequence: int | None = None,
     ) -> ExecutionOutcome:
-        self._execution_context = context
+        self._execution_context = replace(context,allowed_tools=tuple(sorted(self.allowed_tools & set(context.allowed_tools if context.allowed_tools is not None else self.allowed_tools))))
+        reused_authorization = None
         try:
             normalized = self._validate_action(action)
+            if retest_sequence is not None:
+                from src.sandbox.execution_snapshot import is_test_entry
+                if (type(retest_sequence) is not int or retest_sequence not in (1,2)
+                        or action.name!='run_python' or not is_test_entry(normalized.get('path',''))):
+                    return self._failed('Only a read-only test entry permits bounded runtime retest sequence 1 or 2')
         except ValueError as exc:
             return self._failed(str(exc))
 
         try:
             permission = self._check_permission(context, action, normalized)
+            if action.name=='run_python':
+                from src.sandbox.execution_snapshot import is_test_entry
+                from src.evaluation.test_preconditions import inspect as inspect_preconditions,feedback
+                if is_test_entry(normalized['path']):
+                    issues=inspect_preconditions(self.files,normalized['path'])
+                    if issues:return ExecutionOutcome(None,'REVISE_TEST',ToolResult(False,error=feedback(issues)))
             if approval_id is not None:
                 request = self.human.get_request(context.task_id, approval_id)
                 stored = request.get("action") or {}
@@ -187,6 +201,10 @@ class ToolExecutor:
                     return ExecutionOutcome(None, "MISMATCH", ToolResult(False, error="单次权限范围或策略已变化"), approval_id)
                 if recorded is not None and original == action.arguments:
                     self.human.assert_approved(context, Action(action.name, stored), approval_id)
+                    if retest_sequence is not None:
+                        expected_key=self._execution_key(context,Action(action.name,stored),approval_id)+':defect-retest:'+str(retest_sequence)
+                        if recorded.get('execution_key')!=expected_key:
+                            return ExecutionOutcome(None,'MISMATCH',ToolResult(False,error='Approval already belongs to another execution sequence; request a fresh decision or use an eligible read-only snapshot grant'),approval_id)
                     if recorded["status"] == "RUNNING":
                         result = ToolResult(False, error="执行结果不确定，禁止自动重跑")
                         self.human.finish_execution(recorded["id"], "UNKNOWN", result)
@@ -210,9 +228,14 @@ class ToolExecutor:
             return ExecutionOutcome(None, status, ToolResult(False, error=str(exc)), approval_id)
         except (OSError, ValueError) as exc:
             return self._failed(str(exc))
+        if requires_approval and approval_id is None and action.name == 'run_python' and permission is None:
+            from src.hitl.test_authorization import find_grant
+            reused_authorization = find_grant(self.human,context,json.loads(approval_action.arguments['runtime_binding']))
+            if reused_authorization:
+                requires_approval = False
         if requires_approval:
             if approval_id is None:
-                if action.name == "run_python" and permission is None and not self.python_writable_outputs(normalized["path"]):
+                if action.name == "run_python" and permission is None and retest_sequence is None and not self.python_writable_outputs(normalized["path"]):
                     prior = self.human.store.find_successful_approved_execution(
                         context.task_id, context.subtask_id, context.agent_id, context.attempt,
                         action_digest(approval_action),
@@ -257,6 +280,10 @@ class ToolExecutor:
         execution_key = None
         if action.name in _IDEMPOTENT_ACTIONS or permission is not None:
             execution_key = self._execution_key(context, approval_action, approval_id)
+            if retest_sequence is not None:
+                # Each planned repeat executes once; resuming that same repeat
+                # still reuses its result and never replays an uncertain run.
+                execution_key += ':defect-retest:' + str(retest_sequence)
 
         try:
             execution, created = self.human.begin_execution(
@@ -289,10 +316,12 @@ class ToolExecutor:
                 approval_action.arguments.get("runtime_binding"),
             )
 
+        if reused_authorization:
+            self.human.store.record_authorization_reuse(execution['id'],reused_authorization)
         activity_key = ("tool", execution["id"])
         label = None
         try:
-            if requires_approval or draft_update:
+            if requires_approval or draft_update or reused_authorization:
                 permission = self._check_permission(context, action, normalized)
                 current, _ = self._bound_action(action, normalized, permission)
                 if action_digest(current) != action_digest(approval_action):
@@ -332,7 +361,7 @@ class ToolExecutor:
         execution = self.human.finish_execution(execution["id"], status, result)
         return ExecutionOutcome(
             execution["id"], status, result, execution.get("request_id"),
-            approval_action.arguments.get("runtime_binding"),
+            approval_action.arguments.get("runtime_binding"), reused_authorization,
         )
 
     def _check_permission(self, context, action, arguments):
@@ -357,6 +386,8 @@ class ToolExecutor:
                 summary = question or f"This Python execution requires approval for {action.arguments['path']}."
                 if findings:
                     summary += "\n\nReview findings:\n" + "\n".join(f"- {finding}" for finding in findings)
+                if json.loads(action.arguments.get('runtime_binding','{}')).get('reuse_scope'):
+                    summary += "\n\nApproval scope: allow this exact read-only test snapshot to run again within this task for this Agent. Changes to code, entry, permissions, sandbox or image require a new decision."
                 return summary
             return question
         scope = json.loads(scope)
@@ -402,6 +433,11 @@ class ToolExecutor:
                 expected=json.loads(self._approved_python_binding)
                 if snapshot.binding!=expected:
                     return ToolResult(False,error="执行快照在登记后变化，需要重新审批")
+                from src.evaluation.test_preconditions import inspect as inspect_preconditions,feedback
+                from src.sandbox.execution_snapshot import is_test_entry
+                if is_test_entry(arguments['path']):
+                    issues=inspect_preconditions(FileTools(snapshot.root),arguments['path'])
+                    if issues:return ToolResult(False,error=feedback(issues))
                 return snapshot.execute(self.runner)
             finally:
                 snapshot.close()

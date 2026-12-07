@@ -1,0 +1,10 @@
+{
+  "src/sandbox/test_runner.py": "804b5b2f124a87422e6930651e5d424b7bd88325e83ed8c50203afbe33670673",
+  "src/evaluation/browser_acceptance.py": "cf1392324095560013dbfa4c0067f279b20f3c4b2b5e5a7cd43beba6bfd7d6a4",
+  "src/evaluation/browser_worker.py": "7b817f9d5e304ba7e3415473f736b934221303235c0c58f5aa92c660e825376d",
+  "src/evaluation/browser_contract.py": "b7c4b31f9cbf95366917d34b64bda0f0987a34c656540857024e4eca2b38a184",
+  "tests/test_fixture_lifecycle.py": "2b0da5f204064ff087a2d338e319035df5015506ea3577fdd3dd52f007ddd9a9",
+  "tests/test_browser_fixture_setup.py": "9a2cce44536de92386bd5cfc24f00d717a9c16018b7ab3e9a8508ff1a2593deb",
+  "tests/test_stability_repairs.py": "c439babdea2a1136b49c0d7fc2721fb10913904590850284acae562d5a20a7d2",
+  "tests/test_browser_oracles.py": "719a67d226539497079d9bdf9a8825d703a5b2ea610ed1c88d6759ddc9f92a81"
+}

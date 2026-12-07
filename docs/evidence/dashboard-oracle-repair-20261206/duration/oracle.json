@@ -1,0 +1,57 @@
+{
+  "active_minutes": 450,
+  "durations": [
+    120,
+    120,
+    60,
+    150
+  ],
+  "active_count": 4,
+  "cancelled_ids": [
+    5
+  ],
+  "busiest_day": "Sunday",
+  "busiest_hour": "10:00",
+  "records": [
+    {
+      "room_id": 1,
+      "date": "2030-01-06",
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "booker": "Alice",
+      "id": 1
+    },
+    {
+      "room_id": 1,
+      "date": "2030-01-06",
+      "start_time": "13:00",
+      "end_time": "15:00",
+      "booker": "Bob",
+      "id": 2
+    },
+    {
+      "room_id": 2,
+      "date": "2030-01-07",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "booker": "Carol",
+      "id": 3
+    },
+    {
+      "room_id": 3,
+      "date": "2030-01-08",
+      "start_time": "14:00",
+      "end_time": "16:30",
+      "booker": "Dave",
+      "id": 4
+    },
+    {
+      "room_id": 2,
+      "date": "2030-01-09",
+      "start_time": "09:00",
+      "end_time": "10:00",
+      "booker": "Eve",
+      "id": 5
+    }
+  ]
+}

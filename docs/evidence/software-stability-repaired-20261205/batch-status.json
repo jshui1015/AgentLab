@@ -1,0 +1,6 @@
+{
+  "status": "STOPPED_FOR_REPAIR",
+  "reason": "Round 1 Task 2 failed browser contract schema; round 2 Task 2 left at safe approval checkpoint. Runtime was unchanged during this batch.",
+  "completed_three_rounds": false,
+  "followup_batch": "software-stability-browser-contract-20261205"
+}

@@ -1,0 +1,54 @@
+{
+  "traces": [
+    {
+      "run_id": "f3c931759f194c079e33cb1a22e8ed50",
+      "timing": {
+        "model_call_seconds_sum": 19.80318021774292,
+        "tool_call_seconds_sum": 2.3441104888916016,
+        "model_wall_seconds": 19.80318021774292,
+        "tool_wall_seconds": 2.3441104888916016,
+        "model_tool_overlap_seconds": 0.0,
+        "other_active_seconds_estimate": 0.9508171933703125,
+        "human_wait_seconds": 104.743548,
+        "total_seconds": 127.9463,
+        "unknown_duration_calls": 0,
+        "scope": "Observed spans; parallel/nested durations overlap. Other active time is an estimate, not a measured CPU duration."
+      },
+      "active_seconds": 23.098107900004834
+    },
+    {
+      "run_id": "21864d2cebf24924b24b39576992c312",
+      "timing": {
+        "model_call_seconds_sum": 42.55929398536682,
+        "tool_call_seconds_sum": 3.8865795135498047,
+        "model_wall_seconds": 42.55929398536682,
+        "tool_wall_seconds": 3.8865795135498047,
+        "model_tool_overlap_seconds": 0.0,
+        "other_active_seconds_estimate": 1.8922721010167152,
+        "human_wait_seconds": 189.016916,
+        "total_seconds": 237.461356,
+        "unknown_duration_calls": 0,
+        "scope": "Observed spans; parallel/nested durations overlap. Other active time is an estimate, not a measured CPU duration."
+      },
+      "active_seconds": 48.33814559993334
+    }
+  ],
+  "checks": {
+    "uncached_monitor": {
+      "iterations": 5,
+      "docker_calls": 5,
+      "elapsed_seconds": 0.564796
+    },
+    "cached_monitor": {
+      "iterations": 100,
+      "docker_calls": 0,
+      "elapsed_seconds": 0.039515
+    },
+    "history_render": {
+      "iterations": 100,
+      "docker_calls": 0,
+      "elapsed_seconds": 0.053816
+    }
+  },
+  "limits": "Local samples of state reads/rendering; not a task-level speedup claim. Wall-time spans may overlap; human wait remains separate."
+}

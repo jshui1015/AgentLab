@@ -1,0 +1,54 @@
+{
+  "8b77d9bfe20d9644": {
+    "id": "8b77d9bfe20d9644",
+    "reporter": "qa-verify",
+    "status": "UNVERIFIED",
+    "command": "pytest.main(['-q','test_app.py']) invoked from independent QA suite then subsequent booking on Room A 2031-03-10",
+    "expected": "Delivered test_app.py isolates its database and leaves no residual bookings; a fresh valid booking returns 201",
+    "actual": "409 'That time slot is already booked for Room A on 2031-03-10' — delivered suite leaked bookings into the shared configured DB",
+    "files": [
+      "test_app.py"
+    ],
+    "document_review": {},
+    "first_attempt": 1,
+    "last_failure_attempt": 1,
+    "retest": null,
+    "failure_history": [
+      {
+        "attempt": 1,
+        "actual": "409 'That time slot is already booked for Room A on 2031-03-10' — delivered suite leaked bookings into the shared configured DB"
+      }
+    ],
+    "owners": [
+      "dev-tests"
+    ],
+    "revision": 1,
+    "retest_attempt": 2
+  },
+  "2d85464d325ee83e": {
+    "id": "2d85464d325ee83e",
+    "reporter": "qa-verify",
+    "status": "UNVERIFIED",
+    "command": "test_app.py run history",
+    "expected": "Deterministic pass",
+    "actual": "Earlier run: 6 failed, 3 passed; later run: 9 passed — flaky/non-isolated",
+    "files": [
+      "test_app.py"
+    ],
+    "document_review": {},
+    "first_attempt": 1,
+    "last_failure_attempt": 1,
+    "retest": null,
+    "failure_history": [
+      {
+        "attempt": 1,
+        "actual": "Earlier run: 6 failed, 3 passed; later run: 9 passed — flaky/non-isolated"
+      }
+    ],
+    "owners": [
+      "dev-tests"
+    ],
+    "revision": 1,
+    "retest_attempt": 2
+  }
+}

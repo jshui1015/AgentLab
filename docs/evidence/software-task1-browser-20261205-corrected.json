@@ -1,0 +1,60 @@
+{
+  "success": true,
+  "steps": [
+    {
+      "step": 1,
+      "action": "assert_count",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 6,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 7,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 8,
+      "action": "assert_text",
+      "passed": true
+    },
+    {
+      "step": 9,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 10,
+      "action": "assert_count",
+      "passed": true
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false,
+  "earlier_probe_note": "Initial selector probe targeted unused templates/index.html; actual homepage is inline app.py. This rerun uses actual served page selectors."
+}

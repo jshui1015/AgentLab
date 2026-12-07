@@ -1,0 +1,3 @@
+
+# Benchmark manifest hashes use canonical UTF-8 LF bytes.
+benchmarks/memory_ab/v1/* text eol=lf

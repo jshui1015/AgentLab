@@ -1,0 +1,32 @@
+[
+  {
+    "step": 17,
+    "old": 510,
+    "new": 450,
+    "reason": "Exclude the cancelled 60-minute booking"
+  },
+  {
+    "step": 19,
+    "old": "Monday",
+    "new": "Sunday",
+    "reason": "Independently derive weekday/hour from active fixtures"
+  },
+  {
+    "step": 20,
+    "old": "09:00",
+    "new": "10:00",
+    "reason": "Independently derive weekday/hour from active fixtures"
+  },
+  {
+    "step": 33,
+    "old": "assert_api_match body",
+    "new": "assert_api_value",
+    "reason": "Whole-month API-only oracle after the page was filtered to one day"
+  },
+  {
+    "step": 34,
+    "old": "assert_api_match body",
+    "new": "assert_api_value",
+    "reason": "Whole-month API-only oracle after the page was filtered to one day"
+  }
+]

@@ -25,7 +25,7 @@ PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对�
    普通餐厅或景点推荐的 dates 必须为空，除非用户询问指定日期或今天营业情况。不要自行增加必须核实实时营业、人均价格或排名的要求。
 3. 明确要求实际创建代码、文档、报告或运行测试，即使涉及联网也必须走task：
    {"kind":"task","needs_research":false,"task":{"name":"英文任务名","goal":"完整目标和验收条件",
-   "inputs":{},"outputs":["交付物相对路径"],"validator":"agent"}}
+   "inputs":{},"outputs":["交付物相对路径"],"validator":"agent","feature_entries":[{"name":"页面名称","path":"reports/weekly","purpose":"页面功能"}]}}
    需要搜索资料的交付任务设needs_research为true，在goal中明确地点、绝对日期、实际web_search/fetch_url查证、来源和不足说明。
 4. 缺少不可合理推断的关键条件，或要求直接修改已有本地项目、任意文件或复用旧工作区推送Git：
    {"kind":"clarify","content":"提出必要问题或说明当前范围与现有审批命令"}
@@ -42,6 +42,7 @@ PLANNER_PROMPT = """你是AgentLab Supervisor。根据本轮输入、历史对�
 验收条件以用户明确要求为准。普通算法任务优先给出简单、正确的实现，不擅自增加空间优化、性能阈值、额外文件或高级回溯要求。用户未指定空间复杂度时，允许使用常规实现。例如 0/1 背包可用二维动态规划还原所选物品，不默认要求一维数组和 O(capacity) 空间。如果允许零重量物品，容量为零时仍须考虑其正价值。
 当 kind 为 task 时，顶层只允许 kind、needs_research、task 三个键。将 planning 放在 task 对象内，不要放在顶层。planning 对象：scope为single_coder/multi_stage/uncertain，required_roles为明确要求的researcher/coder/verifier数组，required_dependencies为upstream_role/downstream_role对象数组，requires_separate_deliverables为布尔值，只有用户明确指定文件必须归属某个命名任务节点时才在 file_owners 填入文件到节点 ID 的映射。仅指定文件名或通用角色时用空对象 {}，不自行猜测节点 ID。根据用户目标主动判断工作结构，无需用户指定Agent或节点。实现、配套单元测试和说明可由同一人完成时用single_coder；存在可独立实现和验收的模块、必须先完成的方案研究或接口约定、外部查证、跨模块联调等阶段时用multi_stage；无法明确判断时用uncertain。比较算法的Researcher不一定需要联网。required_dependencies 仅表示初次执行的有向依赖；验收失败后的返工是运行时流程，绝不能把 Verifier 到 Coder 的返工写成 required_dependencies。单个实现任务加独立验收仍可用 single_coder。保留用户明确提出的协作要求。requires_separate_deliverables 仅在用户明确要求至少两个不同 Coder 分开负责独占产物时为 true；实现、测试、README 三个文件由同一 Coder 交付时为 false。不得仅因多个文件或多个角色设为 true。
 交付清单支持 .py/.md/.txt/.html、网页需要的 .css 和 static 目录内的浏览器 .js 文件。Web 应用默认使用 Python 后端。网页引用的模板和静态资源须一起交付并验收；直接交付 HTML 时必须声明实际 .html。运行时生成的 JSON、CSV、数据库写进目标和验收条件。保留用户要求的文件名与行为。网页是否必须离线由用户需求决定。不得将团队共享、并发预约或既有共享数据需求缩窄为单浏览器/本机存储；若架构选择会改变共享、一致性或数据可访问范围，必须先澄清。对其他会改变指标含义的假设，也应澄清或明确记录并在交付说明中披露。
+交付 Web 应用、网站、仪表盘或新增页面时，task 必须声明 feature_entries，且只列本轮新增或修改的用户功能入口。每项包含 name、站内相对 path 和 purpose；可用 visible_text 声明验收时必须可见的页面关键文本，可用 implementation_files 指定负责实现该页面的输出文件。path 只能是站内路径，禁止完整 URL、站外地址、协议相对地址、查询/片段、反斜杠和路径穿越。不要把上一轮已有页面重复列为本轮新增入口。
 只要求核对文档或数据时，把核对结果写入报告。辅助校验脚本仅用于内部验收；只有用户明确要求交付该脚本时才加入 outputs。
 inputs必须返回{}占位，由程序注入已授权输入，不能自行填写宿主文件路径。
 系统会给出本轮程序确认的输入清单；使用其中的workspace_path规划读取，忽略历史中的其他路径。
@@ -101,53 +102,9 @@ def parse_intent(response, input_names=()):
 
 
 def validate_task(task, input_names=()):
-    optional = {"planning", "python_dependencies", "original_user_request",
-                "clarifications", "requirement_tracking"}
-    if not isinstance(task, dict) or set(task) - optional != {"name", "goal", "inputs", "outputs", "validator"}:
-        raise ValueError("任务配置字段不正确")
-    from src.orchestration.planning import validate_planning
-    task["planning"] = validate_planning(task.get("planning", {}))
-    if not isinstance(task["name"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", task["name"]):
-        raise ValueError("任务名必须是安全的ASCII标识")
-    if not isinstance(task["goal"], str) or not task["goal"].strip() or len(task["goal"]) > 16000:
-        raise ValueError("任务目标必须为非空文本且不超过16000字符")
-    if task["inputs"] != {} or not isinstance(task["inputs"], dict):
-        raise ValueError("模型必须保留inputs为空，由程序注入已授权文件，不能自行指定输入")
-    if task["validator"] != "agent":
-        raise ValueError("自然语言任务必须使用独立Agent验收")
-    if "python_dependencies" in task:
-        from src.sandbox.dependencies import validate_dependencies
-        task["python_dependencies"] = validate_dependencies(task["python_dependencies"])
-    if "original_user_request" in task and (
-            not isinstance(task["original_user_request"], str)
-            or not task["original_user_request"].strip()):
-        raise ValueError("original_user_request 必须为非空字符串")
-    if "clarifications" in task and (
-            not isinstance(task["clarifications"], list) or any(
-                not isinstance(item, dict) or set(item) != {"question", "answer"}
-                or any(not isinstance(item[key], str) or not item[key].strip()
-                       for key in ("question", "answer"))
-                for item in task["clarifications"])):
-        raise ValueError("clarifications 必须为 question/answer 字符串对象数组")
-    if "requirement_tracking" in task and type(task["requirement_tracking"]) is not bool:
-        raise ValueError("requirement_tracking 必须为布尔值")
-    outputs = task["outputs"]
-    if isinstance(outputs, list) and all(isinstance(path, str) for path in outputs):
-        explicit_html = re.search(
-            r"\b(?:deliver|submit|provide|save|export)\b[^.!?\n]{0,45}\b(?:as HTML\b|\S+\.html\b)"
-            r"|(?:交付|输出|导出|保存为)[^。！？\n]{0,16}(?:HTML|\.html)",
-            task["goal"], re.IGNORECASE,
-        )
-        if explicit_html and not any(Path(path).suffix.lower() == ".html" for path in outputs):
-            name = re.search(r"\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.html\b", explicit_html.group(), re.I)
-            outputs.append(name.group() if name else "presentation.html")
-    if (not isinstance(outputs, list) or not 1 <= len(outputs) <= MAX_ARTIFACT_FILES
-            or not all(isinstance(p, str) and p for p in outputs)):
-        raise ValueError(f"任务必须声明1至{MAX_ARTIFACT_FILES}个交付物")
-    artifact_paths([*input_names, *outputs])
-    paths = [p.lower() for p in (*input_names, *outputs)]
-    if any(path.startswith(other + "/") for path in paths for other in paths):
-        raise ValueError("交付物文件与目录路径冲突")
+    from src.application.task_protocol import validate_task as validate_protocol
+    return validate_protocol(task, input_names)
+
 
 
 def _document_delivery(task):
@@ -266,7 +223,22 @@ def _summary(result, task_path, outputs):
     lines = [f"Task status: {result['status']}", f"Run ID: {result['run_id']}",
              f"Task configuration: {task_path}", f"Output directory: {result['workspace']}"]
     if result["status"] == "SUCCEEDED":
-        lines.append("Verification passed. Deliverables:")
+        origin=result.get("group_origin") or {}
+        previous_id=origin.get("previous_run_id")
+        if previous_id:
+            current=runs.read_run_checkpoint(result["run_id"])["metadata"]["task"]
+            previous=runs.read_run_checkpoint(previous_id)["metadata"]["task"]
+            previous_name=previous.get("name") or ", ".join(previous.get("output_files",()))
+            entries=current.get("feature_entries") or []
+            changes="; ".join(item["name"]+" — "+item["purpose"] for item in entries)
+            if not changes:
+                changes=(current.get("original_user_request") or current.get("goal") or "").strip()[:500]
+            chinese=bool(re.search(r"[\u3400-\u9fff]",current.get("original_user_request","") or current.get("goal","")))
+            if chinese:
+                lines.append(f"基于已有交付「{previous_name}」（运行 {previous_id}），本轮新增或修改：{changes}")
+            else:
+                lines.append(f"Based on existing delivery {previous_name} (run {previous_id}), this continuation added or updated: {changes}")
+        lines.append("Graph verification passed. Deliverables:")
         lines.extend(str(Path(result["workspace"]) / path) for path in result.get("output_files", outputs))
     else:
         lines.append("Verification is incomplete. Check the run status for details.")
@@ -274,6 +246,20 @@ def _summary(result, task_path, outputs):
         lines.append(f"Review requests: python -m src.cli.app requests --run-id {result['run_id']}")
     if result.get("error"):
         lines.append(f"错误：{result['error']}")
+    if result["status"] == "SUCCEEDED":
+        try:
+            current=runs.read_run_checkpoint(result["run_id"])["metadata"]["task"]
+            if current.get("feature_entries"):
+                deployment=result.get("deployment")
+                if deployment is None:
+                    from src.application import deployments
+                    deployment=deployments.status(result["run_id"],inspect_container=False)
+                verification=deployment.get("entry_verification") or {}
+                if deployment.get("status") != "RUNNING" or verification.get("success") is not True:
+                    reason=deployment.get("error") or verification.get("error") or "deployment/browser verification was not run"
+                    lines.append("Feature entries are not verified; no functional URL is available. Reason: "+str(reason)[:500])
+        except (OSError,ValueError):
+            lines.append("Feature entries are not verified; no functional URL is available.")
     for node_id, node in result.get("results", {}).items():
         if node.get("success") is False:
             error = node.get("error") or node.get("feedback") or node.get("execution", {}).get("error")
@@ -283,7 +269,7 @@ def _summary(result, task_path, outputs):
                 lines.append(f"节点 {node_id}：{str(error)[:1000]}")
     lines.append(f"Check status: python -m src.cli.app status --run-id {result['run_id']}")
     from src.application.app_controls import append_delivery
-    return append_delivery("\n".join(lines), result["run_id"], result.get("deployment") or {})
+    return append_delivery("\n".join(lines), result["run_id"], result.get("deployment"))
 
 
 class AssistantSession:
@@ -305,10 +291,28 @@ class AssistantSession:
     def reply(self, text, *, attachments=()):
         def respond(messages):
             record = chat._load(self.session.store, self.session_id)
-            from src.application.app_controls import respond as app_response
-            control = app_response(text, record.get("latest_run_id"))
-            if control is not None:
-                return control
+            from src.application.app_controls import respond as app_response,task_context,route_request
+            route_pending=record.get('pending_conversation_route')
+            try:route=route_request(text,record.get('latest_run_id'),history=messages,
+                active_task=task_context(record.get('latest_run_id')),pending=route_pending)
+            except (OSError,ValueError):return app_response(text,record.get('latest_run_id'),action='unavailable')
+            routed_request=text.strip();routing_answers=[];routing_original=None
+            if route:
+                if route['kind']=='clarify':
+                    original=route_pending['request'] if route['answers_pending'] and route_pending else text.strip()
+                    answers=list(route_pending.get('answers',())) if route['answers_pending'] and route_pending else []
+                    if route['answers_pending']:answers.append({'question':route_pending['question'],'answer':text.strip()})
+                    record['pending_conversation_route']={'request':original,'question':route['question'],'answers':answers}
+                    self.session.store.save(record)
+                    return route['question']
+                if route['answers_pending'] and route_pending:
+                    routing_original=route_pending['request'];routing_answers=[*route_pending.get('answers',()),{'question':route_pending['question'],'answer':text.strip()}]
+                    routed_request=route['request']
+                if route_pending:
+                    record.setdefault('conversation_route_history',[]).append({**route_pending,'answer':text.strip(),'status':'answered' if route['answers_pending'] else 'superseded'})
+                    record.pop('pending_conversation_route',None);self.session.store.save(record)
+                if route['kind']=='control':
+                    return app_response(text,record.get('latest_run_id'),action='task_control' if route['target']=='task' else route['action'])
             pending = record.get("pending_task")
             if pending:
                 run_id = pending.get("run_id")
@@ -328,7 +332,7 @@ class AssistantSession:
                 return "\n".join(lines)
             pending_input = record.get("pending_input_request")
             candidates = input_access.extract_input_paths(text)
-            request_text = text.strip()
+            request_text = routed_request
             if pending_input:
                 correction = candidates or input_access.extract_input_paths(text, follow_up=True)
                 if correction or text.strip() in {"继续", "重试", "已放好", "文件已放好"}:
@@ -377,6 +381,9 @@ class AssistantSession:
                         validate_source_counts(intent["task"]["goal"], request_text)
                     break
                 except ValueError as exc:
+                    from src.llm.protocol_evidence import save as save_spec_failure
+                    save_spec_failure(runs.PROJECT_ROOT / "runs" / "protocol_failures" / "chat_task_specs",
+                                      "chat_task_spec", raw, exc, attempt)
                     if attempt:
                         raise
                     prompts += [{"role": "assistant", "content": raw},
@@ -391,7 +398,7 @@ class AssistantSession:
                 return intent["content"].strip()
             task = intent["task"]
             task = {**task, "goal": task["goal"] + "\n本轮用户原始请求：" + request_text,
-                    "original_user_request": request_text, "clarifications": [],
+                    "original_user_request": routing_original or request_text, "clarifications": routing_answers,
                     "requirement_tracking": True}
             if authorized:
                 task = {**task, "goal": task["goal"] + "\n输入授权范围：仅允许读取以下启动时副本，"

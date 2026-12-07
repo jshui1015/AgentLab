@@ -132,6 +132,28 @@ class GraphRevisionTests(unittest.TestCase):
         self.assertEqual(calls, {"code": 2, "other": 1, "docs": 2, "qa": 1})
         self.assertEqual(result["revision_count"], 1)
 
+    def test_test_node_failure_repairs_code_before_docs_and_final_qa(self):
+        calls = Counter()
+        def handler(node, inputs):
+            calls[node.id] += 1
+            if node.id == "tests" and calls[node.id] == 1:
+                return {"success": False, "local_verification": {
+                    "success": False, "revision_required": True,
+                    "feedback": "Cancellation count: expected 1, actual 0; hour 14: expected 1, actual 2"}}
+            if node.id == "code" and calls[node.id] == 2:
+                self.assertIn("Cancellation count", inputs["__revision__"]["feedback"])
+            return {"success": True}
+        plan = json.dumps({"subtasks": [
+            {**row("code", "coder"), "inputs": [], "outputs": ["app.py"]},
+            {**row("tests", "coder", ("code",)), "inputs": ["app.py"], "outputs": ["test_app.py"]},
+            {**row("docs", "coder", ("tests",)), "inputs": ["app.py", "test_app.py"], "outputs": ["README.md"]},
+            {**row("qa", "verifier", ("docs",)), "inputs": ["app.py", "test_app.py", "README.md"], "outputs": []},
+        ]})
+        result = GraphScheduler(self.setup_graph(), {"coder": handler, "verifier": handler},
+                                max_revisions=1).run(plan, "task")
+        self.assertEqual(result["status"], "SUCCEEDED")
+        self.assertEqual(calls, {"code": 2, "tests": 2, "docs": 1, "qa": 1})
+
     def test_default_report_correction_reuses_research_and_private_draft(self):
         plan = json.dumps({"subtasks": [
             {**row("collect", "coder"), "inputs": [], "outputs": ["sources.md"]},

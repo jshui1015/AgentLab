@@ -1,6 +1,7 @@
 """Conservative short plans for explicit, self-contained algorithm tasks."""
 import json
 import re
+import os
 from pathlib import Path
 
 
@@ -15,17 +16,18 @@ def short_plan(task):
             return None
     if task.permission_policy:
         return None
-    if (not any(Path(path).suffix.lower() == '.py' for path in task.output_files)
+    document = bool(constraints and constraints['scope']=='single_coder' and task.output_files and all(Path(path).suffix.lower() in {'.md','.txt'} for path in task.output_files) and os.environ.get('AGENTLAB_DOC_SHORT_PLAN','1')=='1')
+    if ((not any(Path(path).suffix.lower() == '.py' for path in task.output_files) and not document)
             or len(task.output_files) > 6 or len(task.input_files) > 4):
         return None
     if constraints is None and not re.search(r'\b(?:dijkstra|fibonacci|minheap|maxheap|heap)\b|最小堆|最大堆|斐波那契|迪杰斯特拉|迪克斯特拉', task.goal, re.I):
         return None
     if re.search(r'\bresearcher\b|研究员|研究代理|调研节点|显式依赖|比较|对比|负权|负环', task.goal, re.I):
         return None
-    if re.search(r'https?://|联网|搜索|实时|爬取|抓取|下载|部署|推送|多模块|多服务|数据库|前端|界面|\b(?:github|gradio|flask|django)\b', task.goal, re.I):
+    if re.search(r'https?://|联网|搜索|实时|爬取|抓取|下载|部署|推送|多模块|多服务|数据库|前端|界面|\b(?:github|gradio|flask|django|httpserver|threadinghttpserver|website|deployment|deploy|frontend|html|web app|web application)\b', task.goal, re.I):
         return None
     criteria = [
-        '满足任务规定的接口、算法行为和边界条件；按声明交付实现、配套测试与说明，不增加未要求的性能门槛',
+        '满足原始输入、行为和交付要求，按声明生成全部产物，不增加未要求的性能门槛',
         '针对当前输入和原始要求独立核对；代码任务真实执行测试；不通过未执行或失败的测试',
     ]
     request = getattr(task, "original_user_request", "") or task.goal
@@ -37,7 +39,7 @@ def short_plan(task):
         {'id': 'implement', 'goal': task.goal, 'capability': 'coder', 'dependencies': [],
          'inputs': list(task.input_files), 'outputs': list(task.output_files),
          'acceptance_criteria': [criteria[0]]},
-        {'id': 'verify', 'goal': '独立验收本任务的全部交付物，核对原要求、边界情况、随机对拍和交付测试套件；在同一脚本一次运行。',
+        {'id': 'verify', 'goal': ('独立读取输入与文档，核对原始要求、计算及交付完整性。无需生成未要求的代码。' if document else '独立验收本任务的全部交付物，核对原要求、边界情况、随机对拍和交付测试套件；在同一脚本一次运行。'),
          'capability': 'verifier', 'dependencies': ['implement'],
          'inputs': list(dict.fromkeys((*task.input_files, *task.output_files))), 'outputs': [],
          'acceptance_criteria': [criteria[1]]}

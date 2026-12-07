@@ -1,0 +1,17 @@
+{
+  "source": "import unittest\nREADY=False\ndef setUpModule():\n    global READY\n    READY=True\nclass FixtureTest(unittest.TestCase):\n    def test_module_fixture_ran(self):\n        self.assertTrue(READY, 'setUpModule was not invoked')\nif __name__=='__main__': unittest.main()\n",
+  "results": {
+    "standard_unittest": {
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ".\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n"
+    },
+    "trusted_isolated_suite": {
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "F\n======================================================================\nFAIL: test_module_fixture_ran (__agentlab_delivered_suite__.FixtureTest.test_module_fixture_ran)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"C:\\Users\\water\\AppData\\Local\\Temp\\tmpcoar2uxn\\test_fixture.py\", line 8, in test_module_fixture_ran\n    self.assertTrue(READY, 'setUpModule was not invoked')\n    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: False is not true : setUpModule was not invoked\n\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nFAILED (failures=1)\n"
+    }
+  },
+  "expected_standard_exit": 0,
+  "expected_reproduced_runner_failure": 1
+}

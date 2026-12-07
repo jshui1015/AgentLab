@@ -1,0 +1,46 @@
+{
+  "source_failed_run": "95098860eceb4ecea00e01951daa5644",
+  "historical_status": "FAILED, unchanged",
+  "repair": "Runtime-owned retests and unresolved defect context forwarded to final QA",
+  "real_api_validation": {
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "success": true,
+    "status": null,
+    "seconds": 24.33445660000143,
+    "source_unchanged": true,
+    "application_source_modified": false,
+    "manual_oracle_edits": false,
+    "defect_statuses": {
+      "8b77d9bfe20d9644": "RESOLVED",
+      "2d85464d325ee83e": "RESOLVED"
+    },
+    "retest_execution_ids": [
+      "446b58fade3341a09324b9578b6952a9",
+      "6208cb5050674a958324950096083656"
+    ],
+    "retest_scripts": [
+      "test_app.py",
+      "test_app.py"
+    ]
+  },
+  "resolved_in_separate_validation": [
+    "8b77d9bfe20d9644",
+    "2d85464d325ee83e"
+  ],
+  "full_regression_at_repair_version": {
+    "run": 728,
+    "passed": 684,
+    "skipped": 44,
+    "failures": 0,
+    "seconds": 211.641
+  },
+  "extended_regression": {
+    "run": 69,
+    "passed": 68,
+    "skipped": 1,
+    "failures": 0
+  },
+  "later_natural_language_routing_changes": "Validated separately in semantic-app-controls-20261206",
+  "new_full_task1_task2": "NOT_RUN"
+}

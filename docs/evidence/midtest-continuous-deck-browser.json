@@ -1,0 +1,164 @@
+{
+  "run_id": "31cc0b39d1684ea196ea8b74b7386e66",
+  "slide_count": 16,
+  "plan": {
+    "path": "/semiconductor_outlook_2026.html",
+    "steps": [
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "1 / 16"
+      },
+      {
+        "action": "click",
+        "selector": "#prev"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "1 / 16"
+      },
+      {
+        "action": "capture",
+        "selector": ".slide.active",
+        "name": "first",
+        "mode": "screenshot"
+      },
+      {
+        "action": "click",
+        "selector": "#next"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "2 / 16"
+      },
+      {
+        "action": "assert_changed",
+        "selector": ".slide.active",
+        "name": "first",
+        "mode": "screenshot"
+      },
+      {
+        "action": "click",
+        "selector": "#prev"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "1 / 16"
+      },
+      {
+        "action": "click",
+        "selector": "#dots i:last-child"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "16 / 16"
+      },
+      {
+        "action": "click",
+        "selector": "#next"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "16 / 16"
+      },
+      {
+        "action": "click",
+        "selector": "#prev"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#counter",
+        "value": "15 / 16"
+      }
+    ]
+  },
+  "result": {
+    "success": true,
+    "steps": [
+      {
+        "step": 1,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "assert_changed",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 11,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 12,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 13,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 14,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 15,
+        "action": "assert_text",
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  }
+}

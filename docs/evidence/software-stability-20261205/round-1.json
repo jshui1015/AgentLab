@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-04",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "60236c97d0454dc4830a52bb0f3fb700",
+      "conversation_id": "0ecd03d1c01c480c814c97565e97224e",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "24d840c7e9a24e999517cb1a3d64caa1",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "How should the team access the booking system — as a shared web app on a server that everyone uses (so all bookings are visible and updated centrally), or as something each person runs locally? Also, should bookings require any user identity (e.g., a name/email field) so we can show who booked a room and prevent accidental cancellation by others?"
+              },
+              "seconds": 1.2187334999998711
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "ea14095176504da1bf69660282afd475",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "f9c9ed2543a348618d4940def77b8949"
+              },
+              "seconds": 64.1663940999988
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "f9c9ed2543a348618d4940def77b8949",
+          "metrics": {
+            "run_id": "f9c9ed2543a348618d4940def77b8949",
+            "status": "FAILED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 3,
+              "FAILED": 1
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 3,
+            "completion_rate": 0.75,
+            "execution_count": 8,
+            "node_execution_counts": {
+              "dev_impl": 2,
+              "dev_tests": 2,
+              "release_docs": 2,
+              "qa_verify": 2
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 5.169953200000236,
+            "cumulative_elapsed_seconds": 196.89925129999938,
+            "total_elapsed_seconds": 2161.93117,
+            "active_elapsed_seconds": 196.89925129999938,
+            "human_wait_elapsed_seconds": 1961.981604
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 10.628022999999303
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 35.479181900000185
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 34.54000069999893
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 35.089368699998886
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 16.16048740000042
+            },
+            {
+              "status": "FAILED",
+              "seconds": 5.9993381000003865
+            }
+          ]
+        }
+      }
+    }
+  }
+}

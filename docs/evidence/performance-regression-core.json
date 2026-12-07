@@ -1,0 +1,15 @@
+{
+  "status": "PASSED",
+  "preflight": {
+    "docker": {
+      "ready": true,
+      "detail": "29.9.2"
+    }
+  },
+  "tests_run": 64,
+  "passed": 64,
+  "skipped": [],
+  "failures": [],
+  "errors": [],
+  "elapsed_seconds": 2.865
+}

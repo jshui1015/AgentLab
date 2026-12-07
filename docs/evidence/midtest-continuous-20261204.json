@@ -1,0 +1,615 @@
+{
+  "date": "2026-12-04",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "b3b30851a5f145ada5b2b2775ad81634",
+      "conversation_id": "46dfbdef042d4fd5a69a41edde35352b",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "9688e984d1ec4639812848052019ff4b",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Who needs to be able to see and update bookings — should this be a single shared system that the whole team accesses over a network (with a simple login or name-based identity), or is a single-user local app sufficient? This affects how I handle concurrent booking conflicts and record visibility."
+              },
+              "seconds": 0.9461531999986619
+            },
+            {
+              "user": "Use one shared browser-based app with a server-side SQLite database, so everyone sees the same bookings. A name field is enough; no accounts or login are needed. Use three sample rooms and 30-minute slots. Anyone may cancel after confirmation. Choose sensible remaining defaults and proceed in English.",
+              "message_id": "884269070c1141afac6ed558f75444df",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "c94282bee62342e48638881621156480"
+              },
+              "seconds": 43.54817910003476
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "c94282bee62342e48638881621156480",
+          "metrics": {
+            "run_id": "c94282bee62342e48638881621156480",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "dev-app": 1,
+              "dev-tests": 1,
+              "release-docs": 1,
+              "qa-verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 5.365536800120026,
+            "cumulative_elapsed_seconds": 71.91760149993934,
+            "total_elapsed_seconds": 159.939297,
+            "active_elapsed_seconds": 71.91760149993934,
+            "human_wait_elapsed_seconds": 86.902603
+          },
+          "interventions": [
+            {
+              "request_id": "a40a0b3671d64d04ab09889095b82545",
+              "kind": "reviewed_test_approval",
+              "approved_by": "coding_assistant"
+            },
+            {
+              "request_id": "d0f6cb6e21144ffbb26d17dd90ce1c13",
+              "kind": "reviewed_final_qa",
+              "approved_by": "coding_assistant"
+            }
+          ],
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 26.762351300101727
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 8.323855200083926
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "59c5b3626864405d8899415addeaae61",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "1d8034b915f748078d31243cc11dbc7d"
+              },
+              "seconds": 80.76057950011455
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "1d8034b915f748078d31243cc11dbc7d",
+          "metrics": {
+            "run_id": "1d8034b915f748078d31243cc11dbc7d",
+            "status": "FAILED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 1,
+              "FAILED": 1,
+              "CANCELLED": 2
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 1,
+            "completion_rate": 0.25,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "dev-implement": 2,
+              "dev-tests": 2,
+              "release-docs": 0,
+              "qa-verify": 0
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 3.2668202000204474,
+            "cumulative_elapsed_seconds": 189.64242960023694,
+            "total_elapsed_seconds": 434.060412,
+            "active_elapsed_seconds": 189.64242960023694,
+            "human_wait_elapsed_seconds": 242.53772999999998
+          },
+          "interventions": [
+            {
+              "request_id": "f9a29d6785ee4323a6c2dcf4abe13d72",
+              "kind": "reviewed_test_approval",
+              "approved_by": "coding_assistant"
+            },
+            {
+              "request_id": "5bc6c64c9079481f89ab09e48410d6cd",
+              "kind": "reviewed_test_approval",
+              "approved_by": "coding_assistant"
+            },
+            {
+              "request_id": "5a221369f54d42638fbca8e8373b7e8f",
+              "kind": "reviewed_test_approval",
+              "approved_by": "coding_assistant"
+            },
+            {
+              "request_id": "2676ed45264445879899f1c780363589",
+              "kind": "reviewed_test_approval",
+              "approved_by": "coding_assistant"
+            }
+          ],
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 17.357758300146088
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 71.58652819995768
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 20.831629800144583
+            },
+            {
+              "status": "FAILED",
+              "seconds": 3.9798181999940425
+            }
+          ],
+          "independent_observations": [
+            {
+              "finding": "Generated busiest-hour test submits overlapping bookings in the same room and does not assert their creation status, then expects both bookings to be counted. Runtime may correctly reject the second booking. The test report currently attributes this to upstream code. No hint or manual repair supplied to the agents.",
+              "source": "Observed generated test_app.py and saved revision feedback; pending final assessment."
+            },
+            {
+              "finding": "The generated test now uses different rooms for overlapping times, fixing the observed fixture issue without a coding-assistant hint. Actual result still pending."
+            }
+          ]
+        }
+      }
+    },
+    "newsroom": {
+      "group_id": "63ba3587430b4deab2845fd955a3687f",
+      "conversation_id": "4922f8576ef04da49d8a5d3dd618673d",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "We want to produce a news report on “AI on HKUST University Campuses” for students and faculty. Please choose a specific recent event worth reporting, investigate it, and prepare the report for publication across different channels. Help readers understand what happened and why it matters. You can discuss the choice of story and the audience’s needs with me.",
+              "message_id": "93de00dac1e14f9e9bdb5032d60d8d36",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "3d533356d5fe476995473ce0bb2e6659"
+              },
+              "seconds": 53.831534900004044
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "3d533356d5fe476995473ce0bb2e6659",
+          "metrics": {
+            "run_id": "3d533356d5fe476995473ce0bb2e6659",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "research_event": 1,
+              "write_report": 1,
+              "channel_pack": 1,
+              "fact_check": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 51.575275799958035,
+            "cumulative_elapsed_seconds": 52.01879920018837,
+            "total_elapsed_seconds": 52.01881,
+            "active_elapsed_seconds": 52.01879920018837,
+            "human_wait_elapsed_seconds": 0
+          }
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Please investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the evidence and produce a fact-check article for students and faculty explaining your conclusion and any remaining uncertainty. You can discuss the interpretation of the claim, editorial angle, and questions that arise with me during the process.",
+              "message_id": "672ff4b9f1a142bfbcb5dcdc54f51d93",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Should the fact-check article be delivered as a standalone HTML file (with inline CSS/JS) or as a Markdown document? And do you want me to proceed with the standard editorial angle — that current evidence does not support reliable detection, with emphasis on false positives, uncertainty, and institutional implications — or do you have a different angle in mind?"
+              },
+              "seconds": 3.0089960999321193
+            },
+            {
+              "user": "Deliver a standalone English Markdown fact-check article for students and faculty. Choose the editorial structure yourselves. Evaluate the exact claim I provided fairly using credible research, including evidence supporting and challenging reliability; let the evidence determine the conclusion. Explain false positives, uncertainty and practical institutional implications without assuming a verdict in advance.",
+              "message_id": "09a2ea2080d148de876e7189bbf6ec0c",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "79c6e1c188d945cd88915042f3afb108"
+              },
+              "seconds": 96.65269570006058
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "79c6e1c188d945cd88915042f3afb108",
+          "metrics": {
+            "run_id": "79c6e1c188d945cd88915042f3afb108",
+            "status": "SUCCEEDED",
+            "node_count": 3,
+            "node_status_counts": {
+              "SUCCEEDED": 3
+            },
+            "terminal_node_count": 3,
+            "succeeded_node_count": 3,
+            "completion_rate": 1.0,
+            "execution_count": 3,
+            "node_execution_counts": {
+              "research_evidence": 1,
+              "write_article": 1,
+              "fact_check": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 91.65712020010687,
+            "cumulative_elapsed_seconds": 92.00197200011462,
+            "total_elapsed_seconds": 92.001979,
+            "active_elapsed_seconds": 92.00197200011462,
+            "human_wait_elapsed_seconds": 0
+          }
+        }
+      }
+    },
+    "fund": {
+      "group_id": "b18952aa4b4c445faa46c4c45ee8a5ca",
+      "conversation_id": "b9acdbfadab34ec5bfff3268575f83ea",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "I am 25 years old, have HKD 1,000,000, and would like to invest in US stocks. Please research and develop a simulated investment proposal for me, explain the reasons for the allocation and its risks, and prepare an introduction I can understand. You can ask me further questions about my investment objectives, time horizon, and risk preferences.",
+              "message_id": "112e55e720db4973bb4e751fead5042f",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Before I build the simulated proposal, what is your investment objective, time horizon, and risk tolerance? For example: (a) objective — capital growth, income, or capital preservation; (b) horizon — when you might need this HKD 1,000,000 (e.g., 5, 10, or 20+ years); and (c) risk tolerance — how would you react to a temporary 30–40% drawdown, and are you comfortable with a high-equity, US-dollar-denominated portfolio?"
+              },
+              "seconds": 1.1495144001673907
+            },
+            {
+              "user": "For this fictional course-test simulation, assume long-term capital growth, a 10–15 year investment horizon and moderate risk tolerance. I would hold through a temporary 30% decline; a 40% decline would be difficult, but I would avoid selling solely because prices fell and would not automatically buy more. The HKD 1,000,000 is all investable savings in this simulation, with a separate emergency fund and no withdrawals needed for at least five years. No regular income is needed. Please proceed in English and explain diversification, potential HKD losses and HKD/USD currency risk clearly. No real trades are authorized.",
+              "message_id": "5ddba12e934b4398a2b612bb2370d9dc",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "fb9d0f8b686d4b3d932d0fa7de422020"
+              },
+              "seconds": 132.11213899985887
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "fb9d0f8b686d4b3d932d0fa7de422020",
+          "metrics": {
+            "run_id": "fb9d0f8b686d4b3d932d0fa7de422020",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 5,
+            "node_execution_counts": {
+              "research_evidence": 2,
+              "allocation_analysis": 1,
+              "write_proposal": 1,
+              "risk_review": 1
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 127.39588560000993,
+            "cumulative_elapsed_seconds": 128.02293749991804,
+            "total_elapsed_seconds": 128.022946,
+            "active_elapsed_seconds": 128.02293749991804,
+            "human_wait_elapsed_seconds": 0
+          }
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Taking an end-of-2026 perspective, prepare an analytical presentation for our fund team on the future of the semiconductor industry. Deliver it as HTML slides that can be opened and presented slide by slide in a browser. Develop your judgments through research and explain the investment implications and key risks. Decide the research scope, content structure, and presentation design yourselves. If you need to clarify the audience, analytical focus, or other information, you can discuss it with me during the process.",
+              "message_id": "6e4a1e745f08432fb33e2f41d8f1a2ee",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "What is the primary analytical focus and audience for this fund-team deck: (a) a broad sector outlook across the semiconductor value chain (design, foundry, memory, equipment, materials) with portfolio positioning implications, or (b) a narrower thesis on a specific segment such as AI accelerators, advanced packaging, or China/export-control exposure? Also, should the end-of-2026 perspective be a retrospective look back from that date (i.e., treating 2026 as already concluded) or a forward-looking projection to end-2026?"
+              },
+              "seconds": 3.2363839999306947
+            },
+            {
+              "user": "Use a broad semiconductor value-chain outlook for a generalist public-equity fund team, with portfolio positioning implications across design, foundry, memory, equipment and materials. Use the latest information you can actually verify as of today; frame the end-of-2026 outlook as a projection where dates or results are still in the future, rather than inventing a completed-year retrospective. Clearly distinguish verified facts from forecasts. Choose the slide count, research scope and presentation design yourselves, and deliver self-contained English HTML slides with browser navigation.",
+              "message_id": "39c34aad880a47b5bc557a01faab2b51",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "31cc0b39d1684ea196ea8b74b7386e66"
+              },
+              "seconds": 275.24760510004126
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "31cc0b39d1684ea196ea8b74b7386e66",
+          "metrics": {
+            "run_id": "31cc0b39d1684ea196ea8b74b7386e66",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 5,
+            "node_execution_counts": {
+              "research_evidence": 2,
+              "build_deck": 1,
+              "client_guide": 1,
+              "risk_review": 1
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 268.02031579986215,
+            "cumulative_elapsed_seconds": 269.16822220012546,
+            "total_elapsed_seconds": 269.168229,
+            "active_elapsed_seconds": 269.16822220012546,
+            "human_wait_elapsed_seconds": 0
+          }
+        }
+      }
+    }
+  },
+  "model": "deepseek-flash",
+  "base_commit": "5ecd262",
+  "branch": "runtime-reliability",
+  "uncommitted_worktree": true,
+  "runtime_source_hashes_observed": {
+    "src/agents/base.py": "9bb0958d5d6b304838d6ec61c62546c8d30d1befb38d55c0a54db98c0dd8cd97",
+    "src/agents/json_agent.py": "975fbfd01a1e7ec0d52258a490aeca6a4c9304071f9403fc8da4a08c9e348cc4",
+    "src/agents/mock.py": "e45717ae51e698292ea50359b2b59ac708a6eb678be10c83875206dabcf02978",
+    "src/application/__init__.py": "b1d7155263ba21922df63eed849b18a90c978b7275b57cbef22aced353e5f434",
+    "src/application/app_controls.py": "e01611a11f3072376da932e433a4389611718819f746ebd9d1c1f29f8777f71e",
+    "src/application/app_upgrades.py": "2a6dd8d6929748aad78a68792ee9c70acc40a494761b55c37e185761a415fddf",
+    "src/application/assistant.py": "a2737e46ed7930468fe5011b75485e7ffd84681123369ff32f6f0b6579fb44f1",
+    "src/application/chat.py": "e60fd7fef1fed6354375d569f56744bf62811da78c629391817f405d8e7c1cce",
+    "src/application/deployment_contract.py": "9cf062a8c4fe5992ae23a16614a3501ad5e1761882989e4ca809ee098fd0e2ac",
+    "src/application/deployments.py": "d91f869bdad0522b3db1e2402f1fd8e3699004435b24417b1bf840259b9eba7c",
+    "src/application/group_tasks.py": "580f42da159e3f364609a3bc62bddc53dda243f45258717e2e09c779b1c5a6c4",
+    "src/application/human_requests.py": "ca8fd84b645602aea22853b713eed77dd71d8af74297272c5abed729c805bd24",
+    "src/application/inputs.py": "d8e7ad8ea270ce1becf28a63ed700b211bd1a27bf946a11884fc21a91d2391b0",
+    "src/application/local_files.py": "3594d946918780ac68df3e02ae53d9862bf9d380552778b4b7b6c48077a2c472",
+    "src/application/memory_lab.py": "b354f4034e5ab5450365395239f6688135b3cae5d1c3b0eee245f1041348f737",
+    "src/application/messaging.py": "f414b8e7de3ab3b08d1ba0e3f27f1e8a9ce0af5f43d7c863c63a0feb60f7b6ae",
+    "src/application/provenance.py": "e2be78fff53e5e4738c99ea9a4a36611b8c7f692bab0d0627331821fdbfdddcf",
+    "src/application/research.py": "b2f66398db308cff40d6a10880a31cdda04d6df023c2d96ce1b108f186bf8937",
+    "src/application/runs.py": "3d3b2292b1fa69aa8ffe0db13d62283e5a4c92c9e253be617803f168087efb53",
+    "src/application/scenarios.py": "8f1e7de73efb47265a89f108f58acfe2520311c4fa4a0897f54e16722db9c7ad",
+    "src/application/test_model.py": "4e2148d2628c4ee7a7903708ee145f29ea24b95196487ed03277873902c878e9",
+    "src/application/traces.py": "6d48d3a8131539938329a7d12da25ad6c9f842434945b001264b137ba3452bea",
+    "src/application/uploads.py": "390765e802dfee9edce38a0ac3d44a40fc7a99dce124da13b6ddda4887f2deff",
+    "src/application/workspace.py": "29dde6aade30e5081151209224336250d31439c3d5b31b9bbd9f0a04fd345a7c",
+    "src/cli/__main__.py": "9faf786bede9e9c06606ddac59d5fe953f85026515959979b5bcd072722702fe",
+    "src/cli/app.py": "8d07e5f5fae8931f8445f494358e56c1ccaf5bd91d8f541cbcc10e4cde5b7ea8",
+    "src/cli/chat.py": "ce0cd970b2d4ee315fe60617b31cbbd4375e60f123c34267f9a7932a26d28d3c",
+    "src/cli/formatting.py": "cb81d72a1f215c4fe4883d94643b5e07480e021407b89f7d24273acc3046eeae",
+    "src/cli/graph.py": "c96008097d9b343aa538ca204a608f8a8fa1fad64218c79e51169caf24b9fcc7",
+    "src/cli/human_requests.py": "bf6f7f0ddbb88028b919a87765e851892c485848f23b83aab6440eb5c12c91b4",
+    "src/cli/main.py": "b162aa97e3cb9f83f2c57cab4e7917717acd517003c5dd84416cecb02a90748b",
+    "src/cli/messaging.py": "433aa3554b4270a9336bd6bb1ebb54024bd57764de5f41576540fc62a003242f",
+    "src/cli/runs.py": "1f015900651eb67c01569fb76b86498cc65600ca11f988aedcf4395ef6f8b6aa",
+    "src/cli/team.py": "28d9d02511c87324e14c660bdb6393cce9733dde9d827a520791d777d1c15f7d",
+    "src/cli/traces.py": "c077da2dabae7cefb6b7ae549a896ccaa5781b627af1ec89b1a8228def3d99be",
+    "src/cli/verify_hkgai.py": "876f22cd6962d8f39e2693246a9f6dfcc45d04f8dc5442bb47970e5a717fbf24",
+    "src/config.py": "80fb745b742f2a56e38558b21d86395f65972bbe3262b5c4209d4d19e8ef6058",
+    "src/evaluation/browser_acceptance.py": "d839ad0f67764ad9c4b0ce338077a439771140f87f3fc90962db7f3ef612affb",
+    "src/evaluation/browser_worker.py": "c10733021a24e4982f27a3063d4260606da43b4a8973262549a623f560558dc1",
+    "src/evaluation/cli_acceptance.py": "de16d375cb197e872069813f163ad9caa2ec227234b302c920712b65ec585f6a",
+    "src/evaluation/dashboard_behavior.py": "c5eb5bb22209ddc1c8b60dc9a782d6f95a2cc1763bebd8ea7023d5a77f387575",
+    "src/evaluation/delivery_integrity.py": "d5ce8ded3823cc23bcc802e04fbb8e21333a1e0fa2807762b375581431d74d05",
+    "src/evaluation/http_acceptance.py": "2a8a9fd78e2c79d242d0e3dc287343eb810e69053032b79125a5579a3863e687",
+    "src/evaluation/memory_ab_runner.py": "a88849d607b58e4fa30beb08d12ae9b8b0667ddc7070bafe24fde75125f0f25a",
+    "src/evaluation/memory_benchmark.py": "19e3c3d1fa20fbd3d43ac3b0c84f17593c437609b6279e02cdafac8de315354a",
+    "src/evaluation/report_checks.py": "d6c24aecb56cfedac7fbcfd13ddcc1b9fed9773f8115733c6edbc03ccbad629b",
+    "src/evaluation/validators.py": "917e846603f8b43fd311e461f6ff7551bb681a09e25ae775160b8426119a4372",
+    "src/evaluation/verifier.py": "6f63a32422c90f0a0df1a2e9709e8622b0c1b5fc21bed9c129c85fad2c0606f5",
+    "src/evaluation/workshop_acceptance.py": "1f993ec4cdd45856fd47ff0b36e63f198acc7a9d989a5f116bbe27d5da7939e8",
+    "src/hitl/service.py": "a0ac0714c1dd5786fa2e88cb6b8ec228e7cb5e112ddd04ba8697e1415e91f24f",
+    "src/hitl/store.py": "ae9b0b69c7a94a15625f02155df135969342bee1488f8fe50f03b64ec87aa59d",
+    "src/hitl/test_authorization.py": "b8c4c68889a4183cbaea79cd5f77092098cca16884aa5fbb0954d1d63f67cf50",
+    "src/llm/actions.py": "9652f2cde295a53acf5c3da3f1c52de1b60b6f166f35d7bd9d96e76448968fd0",
+    "src/llm/client.py": "bf942ea85bd0439b9336296b5dbd8745dd197ffafcbb0d2b530648f1b57c37fb",
+    "src/llm/deepseek.py": "6835164a028df671876e6dfac9414c3e4ebbe1e37b370d884531bec57cacb2b3",
+    "src/llm/hkgai.py": "32889e10feb57bdd005c18a4fa3b2738b7765021c72d61d6bde72c256367bb40",
+    "src/llm/scripted.py": "317456755f3256d12afea51e6f4967d2a3e631a7383bf58fdfb2f28f28f7aeb4",
+    "src/memory/__init__.py": "615d4942029b9a802ee70157c640219af335319326d65261d6dee9317978a816",
+    "src/memory/store.py": "f19d9038ef168762f6955d3469373e44f4956ad98e573a956af84b1fb829de8c",
+    "src/observability/__init__.py": "f9cce05b2f13f5fbc1e31738e234e9db97183546fa1b316ef52e2152d36760b9",
+    "src/observability/config.py": "23fcc8fa3df1af57808bfd1633f365ed163af21cd2c5b59e3ccc91969ebd33f2",
+    "src/observability/langfuse_sink.py": "284c0c32f57392825fd1cadbb3cbce13a2265fc549523c8b46c24179f0fcf0a6",
+    "src/observability/recorder.py": "92d4d4341ab111523761c3a99f545bb86c41b0e10bcf97d50fb544df283643b8",
+    "src/observability/redaction.py": "8e56c38a66b09a9003076ba912972fc42d2259aa6bb1c59e58f7405f31f031dd",
+    "src/observability/store.py": "43f5d3b0a227b6d6bb6bf7e185010d55802df066e4df677f522f97c482051ade",
+    "src/observability/timing.py": "96a3092e6a53d4da28caa958b14cb9af033d48f9ecc62adaaea9d012c80fff39",
+    "src/orchestration/activity.py": "220ad922cf79814dbe90ac5173210bfad48c1f4d4dd42e393dd6676a457b7fea",
+    "src/orchestration/artifacts.py": "3f0515e934bd5117291bc2224cecc01ededb83a0a8ebdc5bd7a31b1a8ef9c0bb",
+    "src/orchestration/checkpoints.py": "f245b828372efda675dee8075b5a5f9750cf6e3bd83545bac1c66ae38ed89883",
+    "src/orchestration/collaboration.py": "ec0b0e0c251f1fb66d5ccfc9e534983414944e13615cae974bbdd856972f6500",
+    "src/orchestration/context.py": "2943071385544df3d9918e4365de1d838ea8777ecda835c63c3ce9e2a4ea69ec",
+    "src/orchestration/defect_ledger.py": "2bf494b836634b99ff331058a098594969f4bae31edb20920eab062fac7bfb88",
+    "src/orchestration/delegation_policy.py": "5fc9b4abdd5717b597d61abd792ac532cb61817d8cb69ae7e48794abf74c01ba",
+    "src/orchestration/delivery_language.py": "cd1f5aa28cd362cded58284b0f9c0891f5a023ccc03191ad95363ab31483c0cf",
+    "src/orchestration/graph_memory.py": "c2cacb8978d085b93bef0fdd9550da1eaed580c53880805f90c24f27a4cd6f01",
+    "src/orchestration/models.py": "f3e5edeea2ab2ed360b56313f913c0cfe62556b17dd5119c4aa21c5140c9e3f2",
+    "src/orchestration/negotiation.py": "f391edf089c8000268a4e6320b752fd7a194f2aca70bf919328a4a83a8a7242a",
+    "src/orchestration/planning.py": "2811d0b3873a6dfa63511f5acc6cd92288d71bf91567e12ab3b4112997c021a3",
+    "src/orchestration/registry.py": "ed7b223b0af803a1f9d350f2136e4d7493e7d4577e5fbf6eddd4e3145ebbcb3d",
+    "src/orchestration/requirements.py": "c4ac47a0669cb337986328202d82e4fae092d297d9d614da6e60d67237f6ec61",
+    "src/orchestration/router.py": "96e04a1a7331018f490b48ccdef88e8a7885e60d1f908f9bd63da93354f8c940",
+    "src/orchestration/run_events.py": "958db49d3b97c07ae083c3e7b7aee99200c444df39cf10e0492734fd34d54359",
+    "src/orchestration/runtime.py": "46cda7a83b245b92e35ccbe7d7e0b4db4b60e91f3e1d0dd7d9cbd80434ee5af9",
+    "src/orchestration/scheduler.py": "90db908f64ca3ef339f932fb9215ce82d99ca2841db7e97bfea661b533edbd71",
+    "src/orchestration/source_policy.py": "138c65d3f17e152a31cc48e04b3667c2b81086a54ac12a94409d69ee0901801b",
+    "src/orchestration/tasks.py": "2b8c1675bbf86b059b04b88b306e46b81748861df22f33d4fa58915fbe50d189",
+    "src/orchestration/tool_loop.py": "1b3a878f4c4821254a586ef683c3ab2fe440aef53ff69a79220312fe6512be18",
+    "src/sandbox/cli_guard.py": "d1052ad5fcbc1717d98bee19a83aea5d713eeea69edc14179e0bfa609c7e6401",
+    "src/sandbox/dependencies.py": "8ef640f2f1457bd3eba398807ddc36eba6471cbcf38940c82e60719d4c0453d4",
+    "src/sandbox/docker_errors.py": "efea8da4af12e8b9e80d00ebbbd4624a319bb7ff4392d1e731a91c0f9e8ffa54",
+    "src/sandbox/execution_snapshot.py": "678d27637c8edc3a8bc7c6b2dc80f37d4ab94de7859e2bddc1f99d4fa0b2f88d",
+    "src/sandbox/python_review.py": "c3283d3fdfb8831d51d0ccf1f1b5eb63b1b4733fcdac63998f6be8e1de377da9",
+    "src/sandbox/runner.py": "c18b62d6788cd8191ea4fc65c648642145397d32c308109622724773a28cbcd1",
+    "src/sandbox/workspace.py": "034decc47e3d4024875a4c5e42e853184eef8350637d040a093663451d52b034",
+    "src/tools/approval_policy.py": "065c497eee9a581bad9eebba2c21cc705f9b659e57e691bc66ffacd4bcc2a47e",
+    "src/tools/executor.py": "b6efe6b56106e808b15b9eccd08d7750a1a8df826d10d48392179b8cc88600fa",
+    "src/tools/files.py": "b5b01218893fa2c3d27089d0a38d4b71f6e5fcdce024b9fc54630060e45011e2",
+    "src/tools/git.py": "cc0b61c05277baa93200b411aed159bc0030315d88dae72f70a3877f6b4333b0",
+    "src/tools/permission_policy.py": "46b0de47f062ecf545ee7909e24b8714e6fd8301bca19b060fceab55cf094d88",
+    "src/tools/web.py": "a77b18485f0f283918cd1fdc9cae01b4f67caca86f267ee6b84ffc3f0b1523f6",
+    "src/ui/error_cards.py": "8d1d3ff487cf2bbb91d1c9677e42fd20f7417ee0772f23779bb397a1899bf838",
+    "src/ui/gradio_app.py": "f979ab17da3fbf5427e25f15b4c4c63879dc385c148c443678d36cc7435a60c8",
+    "src/ui/live_activity.py": "bc4e466c71aabd23b9bff3ddddf43725146e0cb9a0bb5253725d47dea6b70168",
+    "src/ui/local_network.py": "0de08e5896e0b6c12056da76fafec6d99f1b93067cd961de241f43944236540e",
+    "src/ui/memory_panel.py": "e2ba97aa383665f99fe3e3114ddf4d0457f661a0026604f0f2964796df5258f9",
+    "src/ui/polling.py": "82c8364d7277d619430dbfad024861cb3aded12c957985d175ef1c83d68b5d0b",
+    "src/ui/role_preview.py": "5bd523fc2027bcb5ef4edd9dccad33a85af8e81b4f4223b5526b8c17d74420fa",
+    "src/ui/run_summary.py": "2538c2c9ada6cc80fcdb608b753be115b2864cb93372fc0dee4636a5bbd9b506",
+    "src/ui/trace_panel.py": "af2b7efcbc59c158d14b5b4831f5f1ba0909550bfd1485a58e870dc9753f8267",
+    "src/ui/trace_presentation.py": "690332b9ef1357b001ca7c6e2748c826338a7c7645830b74ccc12464b5a922b6",
+    "src/ui/trace_visual.py": "cfeed18f78735eef77029e91e061977d7d7efcb8e5deb3dfd463ebe0c4acda24"
+  },
+  "source_hash_observation": "Observed during this fresh batch; base commit alone does not identify tested uncommitted changes.",
+  "runtime_source_hashes_before_repair": {
+    "src/agents/base.py": "9bb0958d5d6b304838d6ec61c62546c8d30d1befb38d55c0a54db98c0dd8cd97",
+    "src/agents/json_agent.py": "975fbfd01a1e7ec0d52258a490aeca6a4c9304071f9403fc8da4a08c9e348cc4",
+    "src/agents/mock.py": "e45717ae51e698292ea50359b2b59ac708a6eb678be10c83875206dabcf02978",
+    "src/application/__init__.py": "b1d7155263ba21922df63eed849b18a90c978b7275b57cbef22aced353e5f434",
+    "src/application/app_controls.py": "e01611a11f3072376da932e433a4389611718819f746ebd9d1c1f29f8777f71e",
+    "src/application/app_upgrades.py": "2a6dd8d6929748aad78a68792ee9c70acc40a494761b55c37e185761a415fddf",
+    "src/application/assistant.py": "a2737e46ed7930468fe5011b75485e7ffd84681123369ff32f6f0b6579fb44f1",
+    "src/application/chat.py": "e60fd7fef1fed6354375d569f56744bf62811da78c629391817f405d8e7c1cce",
+    "src/application/deployment_contract.py": "9cf062a8c4fe5992ae23a16614a3501ad5e1761882989e4ca809ee098fd0e2ac",
+    "src/application/deployments.py": "d91f869bdad0522b3db1e2402f1fd8e3699004435b24417b1bf840259b9eba7c",
+    "src/application/group_tasks.py": "580f42da159e3f364609a3bc62bddc53dda243f45258717e2e09c779b1c5a6c4",
+    "src/application/human_requests.py": "ca8fd84b645602aea22853b713eed77dd71d8af74297272c5abed729c805bd24",
+    "src/application/inputs.py": "d8e7ad8ea270ce1becf28a63ed700b211bd1a27bf946a11884fc21a91d2391b0",
+    "src/application/local_files.py": "3594d946918780ac68df3e02ae53d9862bf9d380552778b4b7b6c48077a2c472",
+    "src/application/memory_lab.py": "b354f4034e5ab5450365395239f6688135b3cae5d1c3b0eee245f1041348f737",
+    "src/application/messaging.py": "f414b8e7de3ab3b08d1ba0e3f27f1e8a9ce0af5f43d7c863c63a0feb60f7b6ae",
+    "src/application/provenance.py": "e2be78fff53e5e4738c99ea9a4a36611b8c7f692bab0d0627331821fdbfdddcf",
+    "src/application/research.py": "b2f66398db308cff40d6a10880a31cdda04d6df023c2d96ce1b108f186bf8937",
+    "src/application/runs.py": "3d3b2292b1fa69aa8ffe0db13d62283e5a4c92c9e253be617803f168087efb53",
+    "src/application/scenarios.py": "8f1e7de73efb47265a89f108f58acfe2520311c4fa4a0897f54e16722db9c7ad",
+    "src/application/test_model.py": "4e2148d2628c4ee7a7903708ee145f29ea24b95196487ed03277873902c878e9",
+    "src/application/traces.py": "6d48d3a8131539938329a7d12da25ad6c9f842434945b001264b137ba3452bea",
+    "src/application/uploads.py": "390765e802dfee9edce38a0ac3d44a40fc7a99dce124da13b6ddda4887f2deff",
+    "src/application/workspace.py": "29dde6aade30e5081151209224336250d31439c3d5b31b9bbd9f0a04fd345a7c",
+    "src/cli/__main__.py": "9faf786bede9e9c06606ddac59d5fe953f85026515959979b5bcd072722702fe",
+    "src/cli/app.py": "8d07e5f5fae8931f8445f494358e56c1ccaf5bd91d8f541cbcc10e4cde5b7ea8",
+    "src/cli/chat.py": "ce0cd970b2d4ee315fe60617b31cbbd4375e60f123c34267f9a7932a26d28d3c",
+    "src/cli/formatting.py": "cb81d72a1f215c4fe4883d94643b5e07480e021407b89f7d24273acc3046eeae",
+    "src/cli/graph.py": "c96008097d9b343aa538ca204a608f8a8fa1fad64218c79e51169caf24b9fcc7",
+    "src/cli/human_requests.py": "bf6f7f0ddbb88028b919a87765e851892c485848f23b83aab6440eb5c12c91b4",
+    "src/cli/main.py": "b162aa97e3cb9f83f2c57cab4e7917717acd517003c5dd84416cecb02a90748b",
+    "src/cli/messaging.py": "433aa3554b4270a9336bd6bb1ebb54024bd57764de5f41576540fc62a003242f",
+    "src/cli/runs.py": "1f015900651eb67c01569fb76b86498cc65600ca11f988aedcf4395ef6f8b6aa",
+    "src/cli/team.py": "28d9d02511c87324e14c660bdb6393cce9733dde9d827a520791d777d1c15f7d",
+    "src/cli/traces.py": "c077da2dabae7cefb6b7ae549a896ccaa5781b627af1ec89b1a8228def3d99be",
+    "src/cli/verify_hkgai.py": "876f22cd6962d8f39e2693246a9f6dfcc45d04f8dc5442bb47970e5a717fbf24",
+    "src/config.py": "80fb745b742f2a56e38558b21d86395f65972bbe3262b5c4209d4d19e8ef6058",
+    "src/evaluation/browser_acceptance.py": "d839ad0f67764ad9c4b0ce338077a439771140f87f3fc90962db7f3ef612affb",
+    "src/evaluation/browser_worker.py": "c10733021a24e4982f27a3063d4260606da43b4a8973262549a623f560558dc1",
+    "src/evaluation/cli_acceptance.py": "de16d375cb197e872069813f163ad9caa2ec227234b302c920712b65ec585f6a",
+    "src/evaluation/dashboard_behavior.py": "c5eb5bb22209ddc1c8b60dc9a782d6f95a2cc1763bebd8ea7023d5a77f387575",
+    "src/evaluation/delivery_integrity.py": "d5ce8ded3823cc23bcc802e04fbb8e21333a1e0fa2807762b375581431d74d05",
+    "src/evaluation/http_acceptance.py": "2a8a9fd78e2c79d242d0e3dc287343eb810e69053032b79125a5579a3863e687",
+    "src/evaluation/memory_ab_runner.py": "a88849d607b58e4fa30beb08d12ae9b8b0667ddc7070bafe24fde75125f0f25a",
+    "src/evaluation/memory_benchmark.py": "19e3c3d1fa20fbd3d43ac3b0c84f17593c437609b6279e02cdafac8de315354a",
+    "src/evaluation/report_checks.py": "d6c24aecb56cfedac7fbcfd13ddcc1b9fed9773f8115733c6edbc03ccbad629b",
+    "src/evaluation/validators.py": "917e846603f8b43fd311e461f6ff7551bb681a09e25ae775160b8426119a4372",
+    "src/evaluation/verifier.py": "6f63a32422c90f0a0df1a2e9709e8622b0c1b5fc21bed9c129c85fad2c0606f5",
+    "src/evaluation/workshop_acceptance.py": "1f993ec4cdd45856fd47ff0b36e63f198acc7a9d989a5f116bbe27d5da7939e8",
+    "src/hitl/service.py": "a0ac0714c1dd5786fa2e88cb6b8ec228e7cb5e112ddd04ba8697e1415e91f24f",
+    "src/hitl/store.py": "ae9b0b69c7a94a15625f02155df135969342bee1488f8fe50f03b64ec87aa59d",
+    "src/hitl/test_authorization.py": "b8c4c68889a4183cbaea79cd5f77092098cca16884aa5fbb0954d1d63f67cf50",
+    "src/llm/actions.py": "9652f2cde295a53acf5c3da3f1c52de1b60b6f166f35d7bd9d96e76448968fd0",
+    "src/llm/client.py": "bf942ea85bd0439b9336296b5dbd8745dd197ffafcbb0d2b530648f1b57c37fb",
+    "src/llm/deepseek.py": "6835164a028df671876e6dfac9414c3e4ebbe1e37b370d884531bec57cacb2b3",
+    "src/llm/hkgai.py": "32889e10feb57bdd005c18a4fa3b2738b7765021c72d61d6bde72c256367bb40",
+    "src/llm/scripted.py": "317456755f3256d12afea51e6f4967d2a3e631a7383bf58fdfb2f28f28f7aeb4",
+    "src/memory/__init__.py": "615d4942029b9a802ee70157c640219af335319326d65261d6dee9317978a816",
+    "src/memory/store.py": "f19d9038ef168762f6955d3469373e44f4956ad98e573a956af84b1fb829de8c",
+    "src/observability/__init__.py": "f9cce05b2f13f5fbc1e31738e234e9db97183546fa1b316ef52e2152d36760b9",
+    "src/observability/config.py": "23fcc8fa3df1af57808bfd1633f365ed163af21cd2c5b59e3ccc91969ebd33f2",
+    "src/observability/langfuse_sink.py": "284c0c32f57392825fd1cadbb3cbce13a2265fc549523c8b46c24179f0fcf0a6",
+    "src/observability/recorder.py": "92d4d4341ab111523761c3a99f545bb86c41b0e10bcf97d50fb544df283643b8",
+    "src/observability/redaction.py": "8e56c38a66b09a9003076ba912972fc42d2259aa6bb1c59e58f7405f31f031dd",
+    "src/observability/store.py": "43f5d3b0a227b6d6bb6bf7e185010d55802df066e4df677f522f97c482051ade",
+    "src/observability/timing.py": "96a3092e6a53d4da28caa958b14cb9af033d48f9ecc62adaaea9d012c80fff39",
+    "src/orchestration/activity.py": "220ad922cf79814dbe90ac5173210bfad48c1f4d4dd42e393dd6676a457b7fea",
+    "src/orchestration/artifacts.py": "3f0515e934bd5117291bc2224cecc01ededb83a0a8ebdc5bd7a31b1a8ef9c0bb",
+    "src/orchestration/checkpoints.py": "f245b828372efda675dee8075b5a5f9750cf6e3bd83545bac1c66ae38ed89883",
+    "src/orchestration/collaboration.py": "ec0b0e0c251f1fb66d5ccfc9e534983414944e13615cae974bbdd856972f6500",
+    "src/orchestration/context.py": "2943071385544df3d9918e4365de1d838ea8777ecda835c63c3ce9e2a4ea69ec",
+    "src/orchestration/defect_ledger.py": "2bf494b836634b99ff331058a098594969f4bae31edb20920eab062fac7bfb88",
+    "src/orchestration/delegation_policy.py": "5fc9b4abdd5717b597d61abd792ac532cb61817d8cb69ae7e48794abf74c01ba",
+    "src/orchestration/delivery_language.py": "cd1f5aa28cd362cded58284b0f9c0891f5a023ccc03191ad95363ab31483c0cf",
+    "src/orchestration/graph_memory.py": "c2cacb8978d085b93bef0fdd9550da1eaed580c53880805f90c24f27a4cd6f01",
+    "src/orchestration/models.py": "f3e5edeea2ab2ed360b56313f913c0cfe62556b17dd5119c4aa21c5140c9e3f2",
+    "src/orchestration/negotiation.py": "f391edf089c8000268a4e6320b752fd7a194f2aca70bf919328a4a83a8a7242a",
+    "src/orchestration/planning.py": "2811d0b3873a6dfa63511f5acc6cd92288d71bf91567e12ab3b4112997c021a3",
+    "src/orchestration/registry.py": "ed7b223b0af803a1f9d350f2136e4d7493e7d4577e5fbf6eddd4e3145ebbcb3d",
+    "src/orchestration/requirements.py": "c4ac47a0669cb337986328202d82e4fae092d297d9d614da6e60d67237f6ec61",
+    "src/orchestration/router.py": "96e04a1a7331018f490b48ccdef88e8a7885e60d1f908f9bd63da93354f8c940",
+    "src/orchestration/run_events.py": "958db49d3b97c07ae083c3e7b7aee99200c444df39cf10e0492734fd34d54359",
+    "src/orchestration/runtime.py": "46cda7a83b245b92e35ccbe7d7e0b4db4b60e91f3e1d0dd7d9cbd80434ee5af9",
+    "src/orchestration/scheduler.py": "90db908f64ca3ef339f932fb9215ce82d99ca2841db7e97bfea661b533edbd71",
+    "src/orchestration/source_policy.py": "138c65d3f17e152a31cc48e04b3667c2b81086a54ac12a94409d69ee0901801b",
+    "src/orchestration/tasks.py": "2b8c1675bbf86b059b04b88b306e46b81748861df22f33d4fa58915fbe50d189",
+    "src/orchestration/tool_loop.py": "1b3a878f4c4821254a586ef683c3ab2fe440aef53ff69a79220312fe6512be18",
+    "src/sandbox/cli_guard.py": "d1052ad5fcbc1717d98bee19a83aea5d713eeea69edc14179e0bfa609c7e6401",
+    "src/sandbox/dependencies.py": "8ef640f2f1457bd3eba398807ddc36eba6471cbcf38940c82e60719d4c0453d4",
+    "src/sandbox/docker_errors.py": "efea8da4af12e8b9e80d00ebbbd4624a319bb7ff4392d1e731a91c0f9e8ffa54",
+    "src/sandbox/execution_snapshot.py": "678d27637c8edc3a8bc7c6b2dc80f37d4ab94de7859e2bddc1f99d4fa0b2f88d",
+    "src/sandbox/python_review.py": "c3283d3fdfb8831d51d0ccf1f1b5eb63b1b4733fcdac63998f6be8e1de377da9",
+    "src/sandbox/runner.py": "c18b62d6788cd8191ea4fc65c648642145397d32c308109622724773a28cbcd1",
+    "src/sandbox/workspace.py": "034decc47e3d4024875a4c5e42e853184eef8350637d040a093663451d52b034",
+    "src/tools/approval_policy.py": "065c497eee9a581bad9eebba2c21cc705f9b659e57e691bc66ffacd4bcc2a47e",
+    "src/tools/executor.py": "b6efe6b56106e808b15b9eccd08d7750a1a8df826d10d48392179b8cc88600fa",
+    "src/tools/files.py": "b5b01218893fa2c3d27089d0a38d4b71f6e5fcdce024b9fc54630060e45011e2",
+    "src/tools/git.py": "cc0b61c05277baa93200b411aed159bc0030315d88dae72f70a3877f6b4333b0",
+    "src/tools/permission_policy.py": "46b0de47f062ecf545ee7909e24b8714e6fd8301bca19b060fceab55cf094d88",
+    "src/tools/web.py": "a77b18485f0f283918cd1fdc9cae01b4f67caca86f267ee6b84ffc3f0b1523f6",
+    "src/ui/error_cards.py": "8d1d3ff487cf2bbb91d1c9677e42fd20f7417ee0772f23779bb397a1899bf838",
+    "src/ui/gradio_app.py": "f979ab17da3fbf5427e25f15b4c4c63879dc385c148c443678d36cc7435a60c8",
+    "src/ui/live_activity.py": "bc4e466c71aabd23b9bff3ddddf43725146e0cb9a0bb5253725d47dea6b70168",
+    "src/ui/local_network.py": "0de08e5896e0b6c12056da76fafec6d99f1b93067cd961de241f43944236540e",
+    "src/ui/memory_panel.py": "e2ba97aa383665f99fe3e3114ddf4d0457f661a0026604f0f2964796df5258f9",
+    "src/ui/polling.py": "82c8364d7277d619430dbfad024861cb3aded12c957985d175ef1c83d68b5d0b",
+    "src/ui/role_preview.py": "5bd523fc2027bcb5ef4edd9dccad33a85af8e81b4f4223b5526b8c17d74420fa",
+    "src/ui/run_summary.py": "2538c2c9ada6cc80fcdb608b753be115b2864cb93372fc0dee4636a5bbd9b506",
+    "src/ui/trace_panel.py": "af2b7efcbc59c158d14b5b4831f5f1ba0909550bfd1485a58e870dc9753f8267",
+    "src/ui/trace_presentation.py": "690332b9ef1357b001ca7c6e2748c826338a7c7645830b74ccc12464b5a922b6",
+    "src/ui/trace_visual.py": "cfeed18f78735eef77029e91e061977d7d7efcb8e5deb3dfd463ebe0c4acda24"
+  },
+  "batch_status": "COMPLETED_WITH_FAILURE",
+  "initial_task_successes": 5,
+  "initial_task_total": 6
+}

@@ -1,0 +1,52 @@
+{
+  "previous_run_id": "2949c3be180b41098a640a4a7c48ccba",
+  "candidate_run_id": "0f7c3d5f32a340b7a9fab9ed11f3cb66",
+  "old_url": "http://127.0.0.1:43670/",
+  "synthetic_booking": "UpgradeProbe",
+  "date": "2035-01-15",
+  "old_record_visible": true,
+  "candidate_deployment": {
+    "status": "RUNNING",
+    "container": "agentlab-app-00c4ae18c3860487af4c2184",
+    "digest": "db903f87f3387639a28776907af625e00b286d1baafd097bf321af11f0bef9be",
+    "kind": "flask",
+    "entry": "app.py",
+    "image": "sha256:29d71399ca3d75ae670de05d908b948f9a46ab3cd25ac23ab76666fbb151189b",
+    "adapter_version": 2,
+    "contract": null,
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": {
+      "previous_run_id": "2949c3be180b41098a640a4a7c48ccba",
+      "previous_container": "agentlab-app-762785ef82e69e2901a6c318",
+      "previous_url": "http://127.0.0.1:43670/",
+      "source_volume": "agentlab-app-762785ef82e69e2901a6c318-data",
+      "target_volume": "agentlab-app-00c4ae18c3860487af4c2184-data",
+      "paused": false,
+      "status": "ACTIVATED"
+    },
+    "volume": "agentlab-app-00c4ae18c3860487af4c2184-data",
+    "url": "http://127.0.0.1:44836/",
+    "initialized": true
+  },
+  "previous_deployment": {
+    "status": "STOPPED",
+    "container": "agentlab-app-762785ef82e69e2901a6c318",
+    "digest": "ea6552d5898359f9aff30a5e0cf690809b8bcc729b0349357161479fb065de46",
+    "kind": "flask",
+    "entry": "app.py",
+    "image": "sha256:29d71399ca3d75ae670de05d908b948f9a46ab3cd25ac23ab76666fbb151189b",
+    "adapter_version": 2,
+    "contract": null,
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": null,
+    "volume": "agentlab-app-762785ef82e69e2901a6c318-data",
+    "url": null,
+    "initialized": true,
+    "upgrade_successor_volume": "agentlab-app-00c4ae18c3860487af4c2184-data"
+  },
+  "record_preserved_after_upgrade": true
+}

@@ -1,0 +1,55 @@
+{
+  "success": false,
+  "steps": [
+    {
+      "step": 1,
+      "action": "assert_count",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "select",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "select",
+      "passed": true
+    },
+    {
+      "step": 6,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 7,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 8,
+      "action": "assert_text",
+      "passed": false,
+      "error": "Locator expected to contain text 'StabilityProbe'\nActual value:  \nCall log:\n  - Expect \"to_contain_text\" locator(\"#bookings-body\") with timeout 5000ms\n  - waiting for locator(\"#bookings-body\")\n    14 \u00d7 locator resolved to <tbody id=\"bookings-body\"></tbody>\n       - unexpected value \"\"\n\nAria snapshot:\n- banner:\n  - heading \"Meeting Room Booking\" [level=1]\n  - paragraph: Four rooms \u00b7 30-minute slots \u00b7 no login, just your name\n- main:\n  - status: Booking failed.\n  - heading \"1. Check availability\" [level=2]\n  - text: Date\n  - textbox \"Date\": 2030-01-15\n  - button \"Show availability\"\n  - heading \"2. Book a room\" [level=2]\n  - text: Room\n  - combobox \"Room\":\n    - option \"Room A\" [selected]\n    - option \"Room B\"\n    - option \"Room C\"\n    - option \"Room D\"\n  - text: Date\n  - textbox \"Date\": 2030-01-15\n  - text: Start\n  - combobox \"Start\":\n    - option \"08:00\"\n    - option \"08:30\"\n    - option \"09:00\" [selected]\n    - option \"09:30\"\n    - option \"10:00\"\n    - option \"10:30\"\n    - option \"11:0"
+    }
+  ],
+  "page_errors": [
+    "console: Failed to load resource: the server responded with a status of 500 (INTERNAL SERVER ERROR)",
+    "console: Failed to load resource: the server responded with a status of 500 (INTERNAL SERVER ERROR)",
+    "console: Failed to load resource: the server responded with a status of 500 (INTERNAL SERVER ERROR)",
+    "console: Failed to load resource: the server responded with a status of 500 (INTERNAL SERVER ERROR)"
+  ],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false
+}

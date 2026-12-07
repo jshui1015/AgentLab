@@ -5,6 +5,7 @@ from src.orchestration.models import Action
 
 ACTION_ARGUMENTS = {
     "read_file": {"path"},
+    "read_files": {"paths"},
     "write_file": {"path", "content"},
     "run_python": {"path"},
     "finish": set(),
@@ -37,8 +38,15 @@ def validate_action(action: Action) -> Action:
     keys = set(action.arguments)
     if not ACTION_ARGUMENTS[action.name] <= keys or keys - ACTION_ARGUMENTS[action.name] - OPTIONAL_ARGUMENTS.get(action.name, set()):
         raise ActionParseError(f"{action.name} 的参数缺失或包含额外字段")
+    if action.name == "read_files":
+        paths = action.arguments.get("paths")
+        if isinstance(paths, list):
+            if not 1 <= len(paths) <= 8 or any(not isinstance(p, str) or not p.strip() for p in paths):
+                raise ActionParseError("read_files.paths must contain 1..8 nonempty relative path strings")
+            # Canonicalize this explicitly typed argument only; never coerce other tool arguments.
+            action = Action(action.name, {"paths": json.dumps(paths, ensure_ascii=False)})
     if not all(isinstance(value, str) for value in action.arguments.values()):
-        raise ActionParseError("所有动作参数必须是字符串")
+        raise ActionParseError("所有动作参数必须是字符串：" + ", ".join("arguments."+str(k)+" ("+type(v).__name__+")" for k,v in action.arguments.items() if not isinstance(v,str)))
     if "path" in action.arguments and not action.arguments["path"].strip():
         raise ActionParseError("path 不能为空")
     if action.name == "request_clarification" and not action.arguments["question"].strip():

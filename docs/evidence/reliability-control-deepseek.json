@@ -1,0 +1,24 @@
+{
+  "operations_executed": false,
+  "real_api": true,
+  "cases": [
+    {
+      "text": "Could you bring the website back online for me?",
+      "expected": "start",
+      "actual": "start",
+      "passed": true
+    },
+    {
+      "text": "Please take the website offline for a bit",
+      "expected": "stop",
+      "actual": "stop",
+      "passed": true
+    },
+    {
+      "text": "Could you take the other website offline?",
+      "expected": "clarify",
+      "actual": "clarify",
+      "passed": true
+    }
+  ]
+}

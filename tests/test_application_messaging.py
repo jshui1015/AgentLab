@@ -479,7 +479,10 @@ class ApplicationMessagingTests(unittest.TestCase):
         client.complete_json.return_value = json.dumps({"kind": "task", "task": {
             "name": "extend_web", "goal": "Extend the existing application.", "inputs": {},
             "outputs": ["app.py", "templates/dashboard.html", "static/dashboard.css"],
-            "validator": "agent",
+            "validator": "agent", "feature_entries": [{
+                "name": "Analytics", "path": "analytics", "purpose": "Explore application metrics",
+                "implementation_files": ["app.py", "templates/dashboard.html"],
+            }],
         }})
         with patch.object(runs, "get_run_status", return_value={"status": "SUCCEEDED"}), patch.object(
                 group_tasks.chat, "_client", return_value=client):
@@ -492,6 +495,7 @@ class ApplicationMessagingTests(unittest.TestCase):
         self.assertEqual(len(definition.inputs), 10)
         self.assertIn("templates/page_8.html", definition.outputs)
         self.assertEqual(definition.inputs["previous/app.py"].read_text(encoding="utf-8"), "pass\n")
+        self.assertEqual(definition.feature_entries[0]["path"], "/analytics")
 
     def test_followup_uses_current_message_and_can_select_an_older_delivery(self):
         from src.application import group_tasks
@@ -518,7 +522,7 @@ class ApplicationMessagingTests(unittest.TestCase):
         answer = "Use a shared JSON file."
         followup = "Extend the meeting room booking system with a dashboard."
         question = "Which storage format should it use?"
-        expected_snapshot = object()
+        expected_snapshot = ()
 
         def start(path, *, group_origin):
             if "previous_run_id" in group_origin:
@@ -543,6 +547,12 @@ class ApplicationMessagingTests(unittest.TestCase):
             result = group_tasks.launch_auto(self.run_id, actor, self.group.id, followup, "3" * 32)
             self.assertEqual(result["status"], "SUCCEEDED")
             self.assertIs(plan.call_args.kwargs["previous"], expected_snapshot)
+            stored = self.store.load()["metadata"]["group_launches"]["3" * 32]["request_context"]
+            self.assertEqual(stored["request_id"], "3" * 32)
+            self.assertEqual(stored["original_goal"], followup)
+            self.assertEqual(stored["intent"], "continuation")
+            self.assertTrue(stored["parent_run_id"])
+            self.assertEqual(stored["inherited_artifact_snapshot"], {})
 
             group_tasks.launch(self.run_id, actor, self.group.id, followup, "4" * 32,
                                routing_question=group_tasks._DELIVERY_QUESTION)

@@ -196,13 +196,13 @@ class ExecutorTests(unittest.TestCase):
             def execution_config(self):
                 return {"image": "fixture"}
 
-        (self.workspace / "check.py").write_text("assert True", encoding="utf8")
+        (self.workspace / "generate.py").write_text("assert True", encoding="utf8")
         (self.workspace / "app.py").write_text("app = True", encoding="utf8")
         outputs = ("app.py",)
         executor = ToolExecutor(self.workspace, self.service, runner=Runner(), writable_outputs=outputs)
         with self.assertRaisesRegex(ValueError, "不能将代码或目录设为可写"):
-            ExecutionSnapshot(self.workspace, "check.py", executor.runner,
-                              executor.python_writable_outputs("check.py"),
+            ExecutionSnapshot(self.workspace, "generate.py", executor.runner,
+                              executor.python_writable_outputs("generate.py"),
                               context=ExecutionContext("task", "coder", "subtask", 1))
 
     def test_implementation_without_test_entry_is_not_prompted_to_create_smoke_runner(self):

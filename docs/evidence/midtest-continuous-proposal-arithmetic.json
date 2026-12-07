@@ -1,0 +1,17 @@
+{
+  "run_id": "fb9d0f8b686d4b3d932d0fa7de422020",
+  "scope": "Arithmetic only, not a suitability or factual-source assessment",
+  "amounts": [
+    700000,
+    300000
+  ],
+  "weights": [
+    70,
+    30
+  ],
+  "sum_amounts": 1000000,
+  "sum_weights": 100,
+  "amount_total_matches": true,
+  "weight_total_matches": true,
+  "rows_match_document": true
+}

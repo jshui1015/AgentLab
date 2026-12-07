@@ -1,0 +1,11 @@
+{
+  "app.py": "2b0756d36133dd746a62dab85a0f290594232ecaf168e67f47d03144570f4a96",
+  "db.py": "f1fe5d60eabc6ef9852e772a7b67492b7e1ca43cf406970d976ad6d2cbbcdce0",
+  "dashboard.py": "fc34aff79366d7bdfd14f26f9a7aea5a3c54e17f3a0c2073922a963fca91c80a",
+  "templates/index.html": "dcfae1f812ca65528299c0c9ffc33f4f55cd214cdc650c29697041da3ba07d77",
+  "templates/dashboard.html": "7f757ea1f3e18d9ef70901d93e4374797f53fdc1ac2bfbfa1b949838dbd06801",
+  "static/dashboard.js": "cd70687db5152a75270d8d5c7b818e262525cc874954a3992ca673a0fc2ea6c2",
+  "static/dashboard.css": "176d8e4a22adb4ad939c45401e9c190efa8b9205b73b697646af1918a6070fc0",
+  "test_dashboard.py": "b6603a8a0dd313d791b98f8d3270e183bffa5ca5aa6e13e5364fafc27456baef",
+  "README.md": "304fab282401343d4e04b4268149776334860f2ef64a255ee7ae7334ffb1a7c0"
+}

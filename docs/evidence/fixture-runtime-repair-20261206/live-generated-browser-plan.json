@@ -1,0 +1,378 @@
+{
+  "entry": "app.py",
+  "framework": "flask",
+  "path": "/dashboard",
+  "steps": [
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-01"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-31"
+    },
+    {
+      "action": "select",
+      "selector": "#bucket",
+      "value": "60"
+    },
+    {
+      "action": "click",
+      "selector": "#dashboard-form button[type=submit]"
+    },
+    {
+      "action": "assert_text",
+      "selector": "#empty-state",
+      "value": "No bookings were found in the selected date range (2030-01-01 to 2030-01-31). Try a wider range."
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=date]",
+      "value": "2030-01-07"
+    },
+    {
+      "action": "select",
+      "selector": "select[name=room]",
+      "value": "Room A"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=start_time]",
+      "value": "09:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=end_time]",
+      "value": "10:30"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=booker]",
+      "value": "Alice"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=title]",
+      "value": "Sprint planning"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "form.card button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=date]",
+      "value": "2030-01-08"
+    },
+    {
+      "action": "select",
+      "selector": "select[name=room]",
+      "value": "Room A"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=start_time]",
+      "value": "14:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=end_time]",
+      "value": "15:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=booker]",
+      "value": "Bob"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=title]",
+      "value": "Design review"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "form.card button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=date]",
+      "value": "2030-01-09"
+    },
+    {
+      "action": "select",
+      "selector": "select[name=room]",
+      "value": "Room B"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=start_time]",
+      "value": "10:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=end_time]",
+      "value": "12:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=booker]",
+      "value": "Carol"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=title]",
+      "value": "Workshop"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "form.card button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=date]",
+      "value": "2030-01-10"
+    },
+    {
+      "action": "select",
+      "selector": "select[name=room]",
+      "value": "Room C"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=start_time]",
+      "value": "09:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=end_time]",
+      "value": "09:30"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=booker]",
+      "value": "Dave"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=title]",
+      "value": "Standup"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "form.card button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/book']"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=date]",
+      "value": "2030-01-11"
+    },
+    {
+      "action": "select",
+      "selector": "select[name=room]",
+      "value": "Room D"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=start_time]",
+      "value": "16:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=end_time]",
+      "value": "17:00"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=booker]",
+      "value": "Eve"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=title]",
+      "value": "Retro"
+    },
+    {
+      "action": "submit_fixture",
+      "selector": "form.card button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/bookings']"
+    },
+    {
+      "action": "fill",
+      "selector": "input[name=date]",
+      "value": "2030-01-11"
+    },
+    {
+      "action": "click",
+      "selector": "form.filters button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "table.list tbody tr form.inline button[type=submit]"
+    },
+    {
+      "action": "click",
+      "selector": "nav a[href='/dashboard']"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-01"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-31"
+    },
+    {
+      "action": "select",
+      "selector": "#bucket",
+      "value": "60"
+    },
+    {
+      "action": "click",
+      "selector": "#dashboard-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-total",
+      "value": 5
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-active",
+      "value": 4
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-cancelled",
+      "value": 1
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-minutes",
+      "value": 300,
+      "calculation": {
+        "sum": [
+          90,
+          60,
+          120,
+          30
+        ]
+      }
+    },
+    {
+      "action": "assert_text",
+      "selector": "#stat-rate",
+      "value": "20.0%"
+    },
+    {
+      "action": "assert_text",
+      "selector": "#most-used",
+      "value": "Room A"
+    },
+    {
+      "action": "assert_text",
+      "selector": "#least-used",
+      "value": "Room D"
+    },
+    {
+      "action": "capture",
+      "selector": "#chart-rooms",
+      "name": "rooms_chart",
+      "mode": "screenshot"
+    },
+    {
+      "action": "capture",
+      "selector": "#chart-days",
+      "name": "days_chart",
+      "mode": "screenshot"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-07"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-08"
+    },
+    {
+      "action": "select",
+      "selector": "#bucket",
+      "value": "60"
+    },
+    {
+      "action": "click",
+      "selector": "#dashboard-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-total",
+      "value": 2
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-active",
+      "value": 2
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-cancelled",
+      "value": 0
+    },
+    {
+      "action": "assert_number",
+      "selector": "#stat-minutes",
+      "value": 150,
+      "calculation": {
+        "sum": [
+          90,
+          60
+        ]
+      }
+    },
+    {
+      "action": "assert_text",
+      "selector": "#stat-rate",
+      "value": "0.0%"
+    },
+    {
+      "action": "assert_changed",
+      "selector": "#chart-rooms",
+      "name": "rooms_chart",
+      "mode": "screenshot"
+    },
+    {
+      "action": "assert_changed",
+      "selector": "#chart-days",
+      "name": "days_chart",
+      "mode": "screenshot"
+    }
+  ]
+}

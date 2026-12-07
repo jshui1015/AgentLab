@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-06",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "18838a01b9bb4822aa70c51ed5f07b40",
+      "conversation_id": "25ff00d096904ef9a5e0c37e8a5e14c4",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "d848c83a69154fda97f1460f746f5d16",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Who needs to be able to see and update bookings — is this a single shared team system where everyone uses the same booking list (no per-user login), or do you need individual user accounts with login so each person's bookings are tracked separately? This affects how the app is built and who can safely update records."
+              },
+              "seconds": 1.230649099990842
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "e698ea24f16d415d89e662576bbf53ec",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "3f84354396fe4fb4808f29db5faeff50"
+              },
+              "seconds": 185.76428190000297
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "3f84354396fe4fb4808f29db5faeff50",
+          "metrics": {
+            "run_id": "3f84354396fe4fb4808f29db5faeff50",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 8,
+            "node_execution_counts": {
+              "dev-implement": 2,
+              "dev-tests": 2,
+              "release-docs": 2,
+              "qa-verify": 2
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 178.3460941999947,
+            "cumulative_elapsed_seconds": 178.92909650001093,
+            "total_elapsed_seconds": 178.929096,
+            "active_elapsed_seconds": 178.92909650001093,
+            "human_wait_elapsed_seconds": 0
+          }
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "eb247b44d8d84337ba9b262909a2e9eb",
+              "status": "RETURNED",
+              "result": {
+                "status": "FAILED",
+                "run_id": "463c0b19354948d9ae7ab4a04d1c1bdf"
+              },
+              "seconds": 197.01193249999778
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "463c0b19354948d9ae7ab4a04d1c1bdf",
+          "metrics": {
+            "run_id": "463c0b19354948d9ae7ab4a04d1c1bdf",
+            "status": "FAILED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 2,
+              "FAILED": 1,
+              "CANCELLED": 2
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 2,
+            "completion_rate": 0.4,
+            "execution_count": 9,
+            "node_execution_counts": {
+              "backend": 3,
+              "frontend": 3,
+              "tests": 3,
+              "docs": 0,
+              "verify": 0
+            },
+            "revision_count": 2,
+            "process_elapsed_seconds": 191.4431534000032,
+            "cumulative_elapsed_seconds": 192.75054730000556,
+            "total_elapsed_seconds": 192.750547,
+            "active_elapsed_seconds": 192.75054730000556,
+            "human_wait_elapsed_seconds": 0
+          }
+        }
+      }
+    }
+  }
+}

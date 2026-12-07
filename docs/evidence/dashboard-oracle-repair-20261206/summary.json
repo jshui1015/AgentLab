@@ -1,0 +1,39 @@
+{
+  "historical_run": "07ebcfa074db469598268a25641335ab",
+  "root_cause": "Incorrect model-generated browser test oracles; retained final application sources did not require edits for these two scenarios",
+  "corrected_timing": {
+    "450_vs_510": "invalidated QA result index 7, intermediate rework round",
+    "final_failure": "busiest hour expected 09:00 instead of independently derived 10:00"
+  },
+  "browser_replay": {
+    "duration_case": {
+      "passed": 34,
+      "total": 34
+    },
+    "final_case": {
+      "passed": 35,
+      "total": 35
+    },
+    "page_errors": [],
+    "network": "none",
+    "same_final_source_hashes": true
+  },
+  "regression": {
+    "related": {
+      "run": 55,
+      "passed": 46,
+      "skipped": 9
+    },
+    "extended_offline_chromium_and_related": {
+      "run": 24,
+      "passed": 24
+    }
+  },
+  "new_live_api_runs": 0,
+  "historical_status": "FAILED remains unchanged",
+  "limitations": [
+    "Calculation witnesses validate arithmetic consistency, not completeness/correctness of fixture selection or user requirement interpretation",
+    "Independent fixture audit was performed for these retained plans; no claim of a new natural-language end-to-end pass",
+    "API-only assertions do not substitute for required numeric UI and chart interaction checks"
+  ]
+}

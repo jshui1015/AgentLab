@@ -1,0 +1,223 @@
+{
+  "plan": {
+    "entry": "app.py",
+    "framework": "flask",
+    "path": "/dashboard",
+    "steps": [
+      {
+        "action": "assert_visible",
+        "selector": "#summary-cards"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#room-table"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#chart-rooms"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#chart-minutes"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#chart-days"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#chart-buckets"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-start",
+        "value": "2024-03-04"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-end",
+        "value": "2024-03-10"
+      },
+      {
+        "action": "click",
+        "selector": "#dashboard-form button[type=submit]"
+      },
+      {
+        "action": "assert_number",
+        "selector": "#stat-total",
+        "value": 8
+      },
+      {
+        "action": "assert_number",
+        "selector": "#stat-active",
+        "value": 6
+      },
+      {
+        "action": "assert_number",
+        "selector": "#stat-cancelled",
+        "value": 2
+      },
+      {
+        "action": "assert_text",
+        "selector": "#stat-most",
+        "value": "Room A"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#stat-least",
+        "value": "Room D"
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-rooms",
+        "name": "rooms_before",
+        "mode": "screenshot"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-start",
+        "value": "2024-03-04"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-end",
+        "value": "2024-03-04"
+      },
+      {
+        "action": "click",
+        "selector": "#dashboard-form button[type=submit]"
+      },
+      {
+        "action": "assert_number",
+        "selector": "#stat-total",
+        "value": 2
+      },
+      {
+        "action": "assert_number",
+        "selector": "#stat-active",
+        "value": 2
+      },
+      {
+        "action": "assert_number",
+        "selector": "#stat-cancelled",
+        "value": 0
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-rooms",
+        "name": "rooms_before",
+        "mode": "screenshot"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-start",
+        "value": "2020-01-01"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-end",
+        "value": "2020-01-02"
+      },
+      {
+        "action": "click",
+        "selector": "#dashboard-form button[type=submit]"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#dashboard-empty"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#dashboard-empty",
+        "value": "No bookings were found in the selected date range (2020-01-01 to 2020-01-02). Try widening the range."
+      },
+      {
+        "action": "fill",
+        "selector": "#range-start",
+        "value": "2024-03-10"
+      },
+      {
+        "action": "fill",
+        "selector": "#range-end",
+        "value": "2024-03-04"
+      },
+      {
+        "action": "click",
+        "selector": "#dashboard-form button[type=submit]"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#dashboard-error"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#dashboard-error",
+        "value": "Start date must be on or before the end date."
+      }
+    ]
+  },
+  "result": {
+    "success": false,
+    "steps": [
+      {
+        "step": 1,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "assert_number",
+        "passed": false,
+        "error": "UI KPI 0.0 differs from expected 8",
+        "failure_kind": "application",
+        "page_url": "http://127.0.0.1:8080/dashboard?start=2024-03-04&end=2024-03-10&bucket=1",
+        "selector": "#stat-total"
+      }
+    ],
+    "page_errors": [],
+    "failure_kind": "application",
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  }
+}

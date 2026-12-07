@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-05",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "software": {
+      "group_id": "faca056a152a4615a4437846b47c56de",
+      "conversation_id": "f117e42c746c4248a448ff74e874b441",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "272691934d7648feaab6a9f2e9d5c82f",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "Who needs to use this system, and how should they access it? Specifically: (1) Is this a shared web app that multiple team members access simultaneously (e.g., hosted on a server), or a single-user local tool? (2) Do users need to log in / identify themselves (e.g., name or account) so bookings show who booked them, or is anonymous booking fine? (3) Should double-booking be prevented strictly (reject overlapping bookings) or just warned? This affects whether I use a shared SQLite database with concurrency handling and how I design the booking flow."
+              },
+              "seconds": 1.3196640999994997
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "0456cf90efbd4ebb8088acd42ff9c8b0",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "6cfee868688c4fefb59b1cab59f21965"
+              },
+              "seconds": 51.4042100000006
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "6cfee868688c4fefb59b1cab59f21965",
+          "metrics": {
+            "run_id": "6cfee868688c4fefb59b1cab59f21965",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "impl": 1,
+              "tests": 1,
+              "docs": 1,
+              "verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 7.507169100001192,
+            "cumulative_elapsed_seconds": 78.08595770000102,
+            "total_elapsed_seconds": 143.896999,
+            "active_elapsed_seconds": 78.08595770000102,
+            "human_wait_elapsed_seconds": 63.947741
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 23.504192699998384
+            },
+            {
+              "status": "SUCCEEDED",
+              "seconds": 10.299800699998741
+            }
+          ]
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Extend the meeting room booking system with an interactive dashboard for the person managing the rooms. For a selected date range, it should show how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. Use clear charts and summaries so the manager can identify heavily used and underused rooms and decide whether to change room allocation. Use the system's booking records; You can ask me about unclear requirements during development.",
+              "message_id": "9ad15525b1d043fca11167c54bb5b8b7",
+              "status": "RETURNED",
+              "result": {
+                "status": "WAITING_APPROVAL",
+                "run_id": "585adffffbbd4087adf53b6ea232a74e"
+              },
+              "seconds": 70.63681319999887
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "585adffffbbd4087adf53b6ea232a74e",
+          "metrics": {
+            "run_id": "585adffffbbd4087adf53b6ea232a74e",
+            "status": "FAILED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 3,
+              "FAILED": 1
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 3,
+            "completion_rate": 0.75,
+            "execution_count": 4,
+            "node_execution_counts": {
+              "dev-implement": 1,
+              "dev-tests": 1,
+              "release-docs": 1,
+              "qa-verify": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 17.300119399998948,
+            "cumulative_elapsed_seconds": 141.1795161000009,
+            "total_elapsed_seconds": 259.397667,
+            "active_elapsed_seconds": 141.1795161000009,
+            "human_wait_elapsed_seconds": 115.52058600000001
+          },
+          "resumes": [
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 21.28998270000011
+            },
+            {
+              "status": "WAITING_APPROVAL",
+              "seconds": 36.83863189999829
+            },
+            {
+              "status": "FAILED",
+              "seconds": 18.17577330000131
+            }
+          ]
+        }
+      }
+    }
+  }
+}

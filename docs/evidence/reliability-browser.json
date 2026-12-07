@@ -1,0 +1,22 @@
+{
+  "isolated_fixture": true,
+  "url": "http://127.0.0.1:43824/",
+  "browser": "in-app browser",
+  "checks": [
+    {
+      "action": "member form",
+      "passed": true
+    },
+    {
+      "action": "register Data Visualisation Lab",
+      "expected": "3/4 Confirmed",
+      "passed": true
+    },
+    {
+      "action": "cancel registration",
+      "expected": "2/4 Not registered",
+      "passed": true
+    }
+  ],
+  "scope": "Real browser verification of the fixed workshop fixture; not a universal browser test adapter."
+}

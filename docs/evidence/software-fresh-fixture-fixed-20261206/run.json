@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-06",
+  "provider": "configured DeepSeek",
+  "scope": "One fresh software Task1 -> Task2 attempt. Original task, one required clarification, normal memory defaults; no code/oracle edits. Stopped at Task1 terminal failure; Task2 not submitted.",
+  "scenarios": {
+    "software": {
+      "group_id": "9b198a10cef64ef883a341a05c811b0c",
+      "conversation_id": "d95bfecf05784151a8d68fe2fabd5b9c",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "Our team currently manages meeting rooms using a shared spreadsheet. We often run into double bookings and records that are not updated after cancellations. Please build a usable meeting room booking system that makes it easy to check availability, book rooms, and cancel bookings. Show me what you have built and explain how to use it. If you need to understand how we work or need other information, you can ask me in the group.",
+              "message_id": "7e4cab2a31eb45c9b5b4659cead58675",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "How should the team access the system? Should it be a shared web app hosted on a server (so everyone sees the same bookings in real time), or is a single-user local app acceptable? Also, do you need user accounts/login to identify who booked a room, or is entering a name per booking sufficient?"
+              },
+              "seconds": 1.1602868000045419
+            },
+            {
+              "user": "Use a shared server-side web application with central SQLite and server-enforced conflict prevention. Four meeting rooms, approximately 20 users, 30-minute slots, booker name only, no login. Please proceed with implementation and independent verification. These are simulated test requirements.",
+              "message_id": "e2519658584b43e68e4f73387ac8b9d2",
+              "status": "RETURNED",
+              "result": {
+                "status": "FAILED",
+                "run_id": "95098860eceb4ecea00e01951daa5644"
+              },
+              "seconds": 159.8147578000062
+            }
+          ],
+          "status": "FAILED",
+          "run_id": "95098860eceb4ecea00e01951daa5644",
+          "metrics": {
+            "run_id": "95098860eceb4ecea00e01951daa5644",
+            "status": "FAILED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 4,
+              "FAILED": 1
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 4,
+            "completion_rate": 0.8,
+            "execution_count": 8,
+            "node_execution_counts": {
+              "dev-implement": 1,
+              "dev-ui": 1,
+              "dev-tests": 2,
+              "release-docs": 2,
+              "qa-verify": 2
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 154.56692919999477,
+            "cumulative_elapsed_seconds": 155.7593438999902,
+            "total_elapsed_seconds": 155.759358,
+            "active_elapsed_seconds": 155.7593438999902,
+            "human_wait_elapsed_seconds": 0
+          }
+        },
+        "2": {
+          "status": "NOT_RUN",
+          "reason": "Stopped at Task1 terminal failure; no reuse or bypass of unverified Task1"
+        }
+      }
+    }
+  }
+}

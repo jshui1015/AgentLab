@@ -1,0 +1,221 @@
+{
+  "entry": "app.py",
+  "framework": "flask",
+  "path": "/dashboard",
+  "steps": [
+    {
+      "action": "assert_visible",
+      "selector": "#range-form"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-bookings",
+      "value": 0
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-minutes",
+      "value": 0
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-cancellations",
+      "value": 0
+    },
+    {
+      "action": "assert_visible",
+      "selector": "#dashboard-empty"
+    },
+    {
+      "action": "api_request",
+      "selector": "body",
+      "url": "/api/bookings",
+      "method": "POST",
+      "body": {
+        "room_id": 1,
+        "date": "2030-01-07",
+        "start_time": "09:00",
+        "end_time": "11:00",
+        "booker": "Alice"
+      },
+      "status": 201,
+      "store": "b1"
+    },
+    {
+      "action": "api_request",
+      "selector": "body",
+      "url": "/api/bookings",
+      "method": "POST",
+      "body": {
+        "room_id": 1,
+        "date": "2030-01-07",
+        "start_time": "13:00",
+        "end_time": "14:00",
+        "booker": "Bob"
+      },
+      "status": 201,
+      "store": "b2"
+    },
+    {
+      "action": "api_request",
+      "selector": "body",
+      "url": "/api/bookings",
+      "method": "POST",
+      "body": {
+        "room_id": 2,
+        "date": "2030-01-08",
+        "start_time": "10:00",
+        "end_time": "12:00",
+        "booker": "Carol"
+      },
+      "status": 201,
+      "store": "b3"
+    },
+    {
+      "action": "api_request",
+      "selector": "body",
+      "url": "/api/bookings",
+      "method": "POST",
+      "body": {
+        "room_id": 3,
+        "date": "2030-01-09",
+        "start_time": "15:00",
+        "end_time": "16:30",
+        "booker": "Dan"
+      },
+      "status": 201,
+      "store": "b4"
+    },
+    {
+      "action": "api_request",
+      "selector": "body",
+      "url": "/api/bookings/4",
+      "method": "DELETE",
+      "status": 200,
+      "store": "cancel1"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-01"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-31"
+    },
+    {
+      "action": "click",
+      "selector": "#range-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-bookings",
+      "value": 3
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-minutes",
+      "value": 300
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-cancellations",
+      "value": 1
+    },
+    {
+      "action": "assert_text",
+      "selector": "#metric-busiest-day",
+      "value": "Monday"
+    },
+    {
+      "action": "assert_text",
+      "selector": "#metric-busiest-hour",
+      "value": "10:00"
+    },
+    {
+      "action": "assert_count",
+      "selector": "#table-rooms tbody tr",
+      "value": 4
+    },
+    {
+      "action": "assert_text",
+      "selector": "#table-rooms tr[data-room-id='1'] td[data-field='bookings']",
+      "value": "2"
+    },
+    {
+      "action": "assert_text",
+      "selector": "#table-rooms tr[data-room-id='1'] td[data-field='reserved_minutes']",
+      "value": "180"
+    },
+    {
+      "action": "assert_text",
+      "selector": "#table-rooms tr[data-room-id='3'] td[data-field='cancellations']",
+      "value": "1"
+    },
+    {
+      "action": "capture",
+      "selector": "#chart-room-counts",
+      "name": "roomcounts",
+      "mode": "screenshot"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-01-08"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-01-31"
+    },
+    {
+      "action": "click",
+      "selector": "#range-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-bookings",
+      "value": 1
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-minutes",
+      "value": 120
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-cancellations",
+      "value": 1
+    },
+    {
+      "action": "assert_changed",
+      "selector": "#chart-room-counts",
+      "name": "roomcounts",
+      "mode": "screenshot"
+    },
+    {
+      "action": "fill",
+      "selector": "#start",
+      "value": "2030-02-01"
+    },
+    {
+      "action": "fill",
+      "selector": "#end",
+      "value": "2030-02-28"
+    },
+    {
+      "action": "click",
+      "selector": "#range-form button[type=submit]"
+    },
+    {
+      "action": "assert_number",
+      "selector": "#metric-total-bookings",
+      "value": 0
+    },
+    {
+      "action": "assert_visible",
+      "selector": "#dashboard-empty"
+    }
+  ]
+}

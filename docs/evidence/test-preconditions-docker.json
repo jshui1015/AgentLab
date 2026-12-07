@@ -1,0 +1,14 @@
+{
+  "correct": {
+    "status": "SUCCEEDED",
+    "success": true,
+    "output": "",
+    "error": ".\n----------------------------------------------------------------------\nRan 1 test in 0.330s\n\nOK\n"
+  },
+  "genuine_bug": {
+    "status": "FAILED",
+    "success": false,
+    "output": "",
+    "error": "F\n======================================================================\nFAIL: test_count (__main__.Suite.test_count)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/test_case.py\", line 13, in test_count\n    self.assertEqual(self.client.get('/count').get_json()['count'],2)\nAssertionError: 0 != 2\n\n----------------------------------------------------------------------\nRan 1 test in 0.153s\n\nFAILED (failures=1)\n"
+  }
+}

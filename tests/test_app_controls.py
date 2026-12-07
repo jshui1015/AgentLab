@@ -24,12 +24,27 @@ class AppControlTests(unittest.TestCase):
         starting=c.append_delivery("Completed","run",{"status":"STARTING"})
         running=c.append_delivery(starting,"run",ready)
         self.assertNotIn("Starting",running)
-        self.assertEqual(running.count("Open app"),1)
+        self.assertEqual(running.count("Application home"),1)
+        self.assertIn("Feature entries",running)
+        self.assertNotIn("Open app",running)
         with patch.object(c.deployments,'status',return_value=ready):
             history=_display_history([{"role":"assistant","content":"Completed","_run_id":"run"},
                 {"role":"user","content":"Next task"}])
         self.assertIn(ready['url'],history[0]['content'])
         self.assertEqual(history[1]['content'],"Next task")
+
+    def test_feature_links_use_deployed_port_and_require_browser_verification(self):
+        state={"status":"RUNNING","url":"http://127.0.0.1:49123/","feature_entries":[
+            {"name":"Research insights","path":"/insights/weekly","purpose":"Review weekly findings"}],
+            "entry_verification":{"success":True,"features":[{"path":"/insights/weekly","passed":True}]}}
+        note=c.delivery_text(state)
+        self.assertIn("[Research insights](http://127.0.0.1:49123/insights/weekly)",note)
+        self.assertIn("[Application home](http://127.0.0.1:49123/)",note)
+        self.assertNotIn(":8080/",note)
+        state["entry_verification"]={"success":False,"features":[{"path":"/insights/weekly","passed":False}]}
+        note=c.delivery_text(state)
+        self.assertIn("no verified links",note)
+        self.assertNotIn("http://127.0.0.1:49123/insights/weekly",note)
 
     def test_plain_chat_persists_control_reply_without_model_or_task_execution(self):
         from tests.test_assistant import AssistantTests
@@ -70,4 +85,35 @@ class AppControlTests(unittest.TestCase):
             messages=messaging.list_visible_messages(fixture.run_id,'human:user',fixture.group.id)
             self.assertEqual(len([m for m in messages if m['kind']=='app_control']),2)
             self.assertEqual(fixture.store.load()['nodes'],[])
+        finally:fixture.doCleanups()
+
+    def test_short_commands_require_an_associated_delivery_and_no_model_call(self):
+        with patch('src.orchestration.runtime.create_agent') as create:
+            for text,expected in [('stop','stop'),('STOP!','stop'),('停止','stop'),('restart','restart'),('status','status')]:
+                self.assertEqual(c.resolve_intent(text,'verified-run'),expected)
+                self.assertIsNone(c.resolve_intent(text,None))
+            create.assert_not_called()
+        with patch('src.config.load_settings') as settings,patch('src.orchestration.runtime.create_agent') as create:
+            settings.return_value.provider='deepseek'
+            create.return_value.client.complete_json.return_value='{"action":"none","target":"current"}'
+            for text in ('stop and delete files','stop the task','stop other service'):
+                self.assertIsNone(c.resolve_intent(text,'verified-run'))
+            self.assertEqual(create.call_count,3)
+
+    def test_bare_stop_skips_later_unstarted_task_receipt_and_persists_reply(self):
+        from tests.test_application_messaging import ApplicationMessagingTests
+        from src.application import group_tasks,messaging
+        from src.orchestration.models import Message
+        fixture=ApplicationMessagingTests();fixture.setUp()
+        try:
+            target='c'*32;missing='e'*32
+            fixture.saved['metadata']['group_launches']={identity:{'origin':{'child_run_id':child,'conversation_id':fixture.group.id}} for identity,child in [('b'*32,target),('a'*32,missing)]}
+            for run,content in [(target,'SUCCEEDED · Run completed'),(missing,'QUEUED · Task request saved.'),(missing,'NEEDS_CLARIFICATION · Please describe your task')]:
+                fixture.router.send('supervisor',Message(conversation_id=fixture.group.id,sender_id='supervisor',recipient_ids=('human:user','researcher','coder','verifier'),content=content,kind='task_receipt',task_id=run))
+            fixture.saved['negotiation']['router']=fixture.router.snapshot();fixture.store.save(fixture.saved)
+            with patch.object(c.deployments,'stop',return_value={'status':'STOPPED'}) as stop,patch.object(group_tasks,'launch') as launch:
+                result=group_tasks.launch_auto(fixture.run_id,'human:user',fixture.group.id,'stop','d'*32)
+                self.assertEqual(result['status'],'APP_CONTROL');self.assertEqual(result['run_id'],target);self.assertIn('stopped',result['content']);stop.assert_called_once_with(target);launch.assert_not_called()
+            messages=messaging.list_visible_messages(fixture.run_id,'human:user',fixture.group.id)
+            self.assertTrue(any(m['kind']=='app_control' and 'stopped' in m['content'] for m in messages))
         finally:fixture.doCleanups()

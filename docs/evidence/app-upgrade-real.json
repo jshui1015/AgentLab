@@ -1,0 +1,150 @@
+{
+  "first": {
+    "status": "RUNNING",
+    "container": "agentlab-app-3a19c78f735caf12fa6f41cc",
+    "digest": "6bd5e6add3a1ef06c044f782a927139de33d10d010bd03aacffb937cb0e79d71",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8080,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": null,
+    "volume": "agentlab-app-3a19c78f735caf12fa6f41cc-data",
+    "url": "http://127.0.0.1:44220/",
+    "initialized": true
+  },
+  "second": {
+    "status": "RUNNING",
+    "container": "agentlab-app-b2f59babf315603fb4c2a8fd",
+    "digest": "a3bb6eec45ec6037a4e4dab457dece593120dc0a59c2781b3ce276735c4d9403",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8080,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": {
+      "previous_run_id": "upgrade-679150ddb0cc-v1",
+      "previous_container": "agentlab-app-3a19c78f735caf12fa6f41cc",
+      "previous_url": "http://127.0.0.1:44220/",
+      "source_volume": "agentlab-app-3a19c78f735caf12fa6f41cc-data",
+      "target_volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+      "paused": false,
+      "status": "ACTIVATED"
+    },
+    "volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+    "url": "http://127.0.0.1:43726/",
+    "initialized": true
+  },
+  "restarted": {
+    "status": "RUNNING",
+    "container": "agentlab-app-b2f59babf315603fb4c2a8fd",
+    "digest": "a3bb6eec45ec6037a4e4dab457dece593120dc0a59c2781b3ce276735c4d9403",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8080,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": {
+      "previous_run_id": "upgrade-679150ddb0cc-v1",
+      "previous_container": "agentlab-app-3a19c78f735caf12fa6f41cc",
+      "previous_url": "http://127.0.0.1:44220/",
+      "source_volume": "agentlab-app-3a19c78f735caf12fa6f41cc-data",
+      "target_volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+      "paused": false,
+      "status": "ACTIVATED"
+    },
+    "volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+    "url": "http://127.0.0.1:44856/",
+    "initialized": true
+  },
+  "failed_candidate": {
+    "status": "FAILED",
+    "container": "agentlab-app-2a5e5c00017671d1e41104e9",
+    "digest": "160ed3b1956e9c6d848fce13e1f0d89da16862ca4fde974003a677960f8dedb0",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8080,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": {
+      "previous_run_id": "upgrade-679150ddb0cc-v2",
+      "previous_container": "agentlab-app-b2f59babf315603fb4c2a8fd",
+      "previous_url": "http://127.0.0.1:44856/",
+      "source_volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+      "target_volume": "agentlab-app-2a5e5c00017671d1e41104e9-data",
+      "paused": false,
+      "status": "ROLLED_BACK"
+    },
+    "volume": "agentlab-app-2a5e5c00017671d1e41104e9-data",
+    "error": "Application health check failed. ",
+    "url": null
+  },
+  "restored": {
+    "status": "RUNNING",
+    "container": "agentlab-app-b2f59babf315603fb4c2a8fd",
+    "digest": "a3bb6eec45ec6037a4e4dab457dece593120dc0a59c2781b3ce276735c4d9403",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 2,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8080,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "upgrade": {
+      "previous_run_id": "upgrade-679150ddb0cc-v1",
+      "previous_container": "agentlab-app-3a19c78f735caf12fa6f41cc",
+      "previous_url": "http://127.0.0.1:44220/",
+      "source_volume": "agentlab-app-3a19c78f735caf12fa6f41cc-data",
+      "target_volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+      "paused": false,
+      "status": "ACTIVATED"
+    },
+    "volume": "agentlab-app-b2f59babf315603fb4c2a8fd-data",
+    "url": "http://127.0.0.1:44856/",
+    "initialized": true
+  },
+  "data_preserved": true
+}

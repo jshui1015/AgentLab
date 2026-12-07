@@ -1,0 +1,217 @@
+{
+  "success": true,
+  "steps": [
+    {
+      "step": 1,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 2,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 3,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 4,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 5,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 6,
+      "action": "submit_fixture",
+      "passed": true
+    },
+    {
+      "step": 7,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 8,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 9,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 10,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 11,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 12,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 13,
+      "action": "submit_fixture",
+      "passed": true
+    },
+    {
+      "step": 14,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 15,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 16,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 17,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 18,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 19,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 20,
+      "action": "submit_fixture",
+      "passed": true
+    },
+    {
+      "step": 21,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 22,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 23,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 24,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 25,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 26,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 27,
+      "action": "submit_fixture",
+      "passed": true
+    },
+    {
+      "step": 28,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 29,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 30,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 31,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 32,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 33,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 34,
+      "action": "capture",
+      "passed": true
+    },
+    {
+      "step": 35,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 36,
+      "action": "fill",
+      "passed": true
+    },
+    {
+      "step": 37,
+      "action": "click",
+      "passed": true
+    },
+    {
+      "step": 38,
+      "action": "assert_number",
+      "passed": true
+    },
+    {
+      "step": 39,
+      "action": "assert_changed",
+      "passed": true
+    }
+  ],
+  "features": [
+    {
+      "name": "Manager dashboard",
+      "path": "/dashboard",
+      "purpose": "Manager selects a date range and views charts and summaries of per-room booking counts, total reserved time, busiest days and hours, and cancellation counts/rate to assess room usage and allocation.",
+      "navigation_label": "Manager dashboard",
+      "visible_heading": "Manager dashboard",
+      "visible_text": [
+        "Manager dashboard"
+      ],
+      "passed": true
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false
+}

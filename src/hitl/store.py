@@ -248,6 +248,12 @@ class ApprovalStore:
             ).fetchone()
         return self._execution_record(row) if row else None
 
+    def record_authorization_reuse(self, execution_id, source_request_id):
+        with self._connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS authorization_reuse(execution_id TEXT PRIMARY KEY, source_request_id TEXT NOT NULL)")
+            db.execute("INSERT OR IGNORE INTO authorization_reuse VALUES(?,?)",(execution_id,source_request_id))
+            db.commit()
+
     def find_execution_for_request(self, request_id):
         with self._connect() as db:
             row = db.execute(f"SELECT {EXECUTION_COLUMNS} FROM executions WHERE request_id=?", (request_id,)).fetchone()

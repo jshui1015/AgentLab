@@ -1,0 +1,55 @@
+{
+  "task1": "edd797ce66914338aaaad57a7c59dfaa",
+  "task2": "c9be2c72409640b4be855fcee3903ad7",
+  "workflow_status": "SUCCEEDED",
+  "browser_steps": 50,
+  "browser_passed": 50,
+  "browser_features": [
+    {
+      "name": "Manager Dashboard",
+      "path": "/dashboard",
+      "purpose": "Select a date range and view per-room booking counts, total reserved time, busiest days/times, and cancellation rates via charts and summaries to guide room allocation decisions.",
+      "navigation_label": "Dashboard",
+      "visible_heading": "Manager Dashboard",
+      "visible_text": [
+        "Manager Dashboard"
+      ],
+      "passed": true
+    }
+  ],
+  "qa_executions": [
+    {
+      "success": true,
+      "counts": [
+        "11",
+        "1",
+        "11"
+      ]
+    }
+  ],
+  "revisions": 2,
+  "metrics": {
+    "run_id": "c9be2c72409640b4be855fcee3903ad7",
+    "status": "SUCCEEDED",
+    "node_count": 4,
+    "node_status_counts": {
+      "SUCCEEDED": 4
+    },
+    "terminal_node_count": 4,
+    "succeeded_node_count": 4,
+    "completion_rate": 1.0,
+    "execution_count": 12,
+    "node_execution_counts": {
+      "dev-implement": 3,
+      "dev-tests": 3,
+      "release-docs": 3,
+      "qa-verify": 3
+    },
+    "revision_count": 2,
+    "process_elapsed_seconds": 18.156281600007787,
+    "cumulative_elapsed_seconds": 418.48050919995876,
+    "total_elapsed_seconds": 654.453603,
+    "active_elapsed_seconds": 418.48050919995876,
+    "human_wait_elapsed_seconds": 233.657224
+  }
+}

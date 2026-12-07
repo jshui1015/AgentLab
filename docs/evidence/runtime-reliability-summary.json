@@ -1,0 +1,26 @@
+{
+  "branch": "runtime-reliability",
+  "base_commit": "5ecd262",
+  "full_regression": {
+    "run": 612,
+    "passed": 600,
+    "skipped": 12,
+    "failed": 0,
+    "errors": 0
+  },
+  "core_regression": 58,
+  "fixed_external_http_checks": 13,
+  "real_browser_verified": true,
+  "real_deepseek_control_cases": 3,
+  "real_web_runs": [
+    "f3c931759f194c079e33cb1a22e8ed50",
+    "21864d2cebf24924b24b39576992c312"
+  ],
+  "restricted_qa_approvals_reviewed_by_coding_assistant": true,
+  "limitations": [
+    "Fixed HTTP profile requires matching application routes and mock dataset",
+    "Browser evidence is a performed fixture acceptance, not a universal browser execution adapter",
+    "Platform-specific skipped checks need a supporting environment",
+    "Dynamic imports and resources still require execution verification"
+  ]
+}

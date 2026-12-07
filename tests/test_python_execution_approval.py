@@ -124,7 +124,12 @@ class SnapshotBoundaryTests(unittest.TestCase):
                 entry='main.py'
                 if mode=='symlink':
                     (root/'secret.txt').write_text('outside')
-                    (work/'alias.txt').symlink_to(root/'secret.txt')
+                    try:
+                        (work/'alias.txt').symlink_to(root/'secret.txt')
+                    except OSError as exc:
+                        if getattr(exc, 'winerror', None) == 1314:
+                            self.skipTest('Windows symlink privilege is unavailable')
+                        raise
                 elif mode=='unsupported': (work/'binary.bin').write_bytes(b'\x00')
                 elif mode=='oversize': (work/'large.txt').write_bytes(b'x'*(8*1024*1024+1))
                 elif mode=='code_output': outputs=('main.py',)

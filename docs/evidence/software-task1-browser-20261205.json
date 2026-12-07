@@ -1,0 +1,15 @@
+{
+  "success": false,
+  "steps": [
+    {
+      "step": 1,
+      "action": "assert_count",
+      "passed": false,
+      "error": "Locator expected to have count '4'\nActual value: 0 \nCall log:\n  - Expect \"to_have_count\" locator(\"#book-room option\") with timeout 5000ms\n  - waiting for locator(\"#book-room option\")\n    14 \u00d7 locator resolved to 0 elements\n       - unexpected value \"0\"\n"
+    }
+  ],
+  "page_errors": [],
+  "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+  "network": "none",
+  "infrastructure_error": false
+}

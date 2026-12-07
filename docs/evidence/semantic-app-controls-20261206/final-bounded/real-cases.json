@@ -1,0 +1,211 @@
+[
+  {
+    "request": "先别让它跑着了",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "stop"
+    ],
+    "actual": "stop",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.6785282000055304,
+    "raw_responses": [
+      "{\"action\":\"stop\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "不用开着了，今天先到这里",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "stop"
+    ],
+    "actual": "stop",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 1.0408171000017319,
+    "raw_responses": [
+      "{\"action\":\"stop\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Could you bring it back so I can use it again?",
+    "application_status": "STOPPED",
+    "active_task": null,
+    "expected": [
+      "start",
+      "restart"
+    ],
+    "actual": "start",
+    "passed": true,
+    "raw_response": "{\"action\":\"start\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.8784250000026077,
+    "raw_responses": [
+      "{\"action\":\"start\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "我想再看一眼刚才做好的那个页面",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "open"
+    ],
+    "actual": "open",
+    "passed": true,
+    "raw_response": "{\"action\":\"open\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.956993900006637,
+    "raw_responses": [
+      "{\"action\":\"open\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Is it still up?",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "status"
+    ],
+    "actual": "status",
+    "passed": true,
+    "raw_response": "{\"action\":\"status\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.6610025000118185,
+    "raw_responses": [
+      "{\"action\":\"status\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "它为什么能防止重复预约？",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": null,
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.4979126000107499,
+    "raw_responses": [
+      "{\"action\":\"none\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Add a weekly export button to this.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": null,
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 1.1062805999972625,
+    "raw_responses": [
+      "{\"action\":\"none\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Can you shut down the one on my other computer?",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "clarify"
+    ],
+    "actual": "clarify",
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"ambiguous\"}",
+    "error": null,
+    "seconds": 0.4879386000102386,
+    "raw_responses": [
+      "{\"action\":\"none\",\"target\":\"ambiguous\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "先暂停一下",
+    "application_status": "RUNNING",
+    "active_task": {
+      "status": "RUNNING"
+    },
+    "expected": [
+      "clarify"
+    ],
+    "actual": "clarify",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"ambiguous\"}",
+    "error": null,
+    "seconds": 0.5987194999906933,
+    "raw_responses": [
+      "{\"action\":\"stop\",\"target\":\"ambiguous\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Stop working on the task; I want to change its requirements.",
+    "application_status": "RUNNING",
+    "active_task": {
+      "status": "RUNNING"
+    },
+    "expected": [
+      "task_control"
+    ],
+    "actual": "task_control",
+    "passed": true,
+    "raw_response": "{\"action\":\"stop\",\"target\":\"task\"}",
+    "error": null,
+    "seconds": 1.089782600000035,
+    "raw_responses": [
+      "{\"action\":\"stop\",\"target\":\"task\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Please stop every app we launched.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      "clarify"
+    ],
+    "actual": "clarify",
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"ambiguous\"}",
+    "error": null,
+    "seconds": 0.8526687999983551,
+    "raw_responses": [
+      "{\"action\":\"none\",\"target\":\"ambiguous\"}"
+    ],
+    "model_calls": 1
+  },
+  {
+    "request": "Translate 'please shut it down' into Chinese.",
+    "application_status": "RUNNING",
+    "active_task": null,
+    "expected": [
+      null
+    ],
+    "actual": null,
+    "passed": true,
+    "raw_response": "{\"action\":\"none\",\"target\":\"current\"}",
+    "error": null,
+    "seconds": 0.6781269999919459,
+    "raw_responses": [
+      "{\"action\":\"none\",\"target\":\"current\"}"
+    ],
+    "model_calls": 1
+  }
+]

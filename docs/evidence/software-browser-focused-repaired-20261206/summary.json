@@ -1,0 +1,665 @@
+{
+  "date": "2026-12-06",
+  "status": "REPAIR_RERUN_PASSED",
+  "provider": "deepseek",
+  "models": [
+    "deepseek-flash"
+  ],
+  "task1_verified_seed": "f924f53e44b240fdab17d355b64c4625",
+  "task2_run_id": "5f084015d3fa411abd63d866856dfe06",
+  "scope": "Same-group Task2 original request rerun from a verified Task1; not three fresh successful sequences. No manual business-code edits.",
+  "workflow_status": "SUCCEEDED",
+  "browser": {
+    "success": true,
+    "steps": [
+      {
+        "step": 1,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 11,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 12,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 13,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 14,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 15,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 16,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 17,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 18,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 19,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 20,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 21,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 22,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 23,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 24,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 25,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 26,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 27,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 28,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 29,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 30,
+        "action": "assert_visible",
+        "passed": true
+      },
+      {
+        "step": 31,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 32,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 33,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 34,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 35,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 36,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 37,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 38,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 39,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 40,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 41,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 42,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 43,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 44,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 45,
+        "action": "assert_changed",
+        "passed": true
+      },
+      {
+        "step": 46,
+        "action": "assert_changed",
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  },
+  "browser_contract": {
+    "entry": "app.py",
+    "framework": "flask",
+    "path": "/",
+    "steps": [
+      {
+        "action": "assert_visible",
+        "selector": "#booking-form",
+        "value": ""
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-07"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "1"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "10:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "Alice"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "Alice"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "2"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "11:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "Bob"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "Bob"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-09"
+      },
+      {
+        "action": "select",
+        "selector": "#room_id",
+        "value": "3"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "14:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "15:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#booker",
+        "value": "Carol"
+      },
+      {
+        "action": "click",
+        "selector": "#booking-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "Carol"
+      },
+      {
+        "action": "click",
+        "selector": "#bookings form.cancel-form button[type=submit]"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#bookings",
+        "value": "No bookings for this date yet."
+      },
+      {
+        "action": "click",
+        "selector": "a.nav-link"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#filters",
+        "value": ""
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-01"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-31"
+      },
+      {
+        "action": "click",
+        "selector": "#filters button[type=submit]"
+      },
+      {
+        "action": "assert_visible",
+        "selector": "#summary",
+        "value": ""
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(1) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(3) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(3) td:nth-child(4)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(1) td:nth-child(5)",
+        "value": 60
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(5)",
+        "value": 120
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-bookings",
+        "name": "bookings",
+        "mode": "screenshot"
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-hours",
+        "name": "hours",
+        "mode": "screenshot"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "click",
+        "selector": "#filters button[type=submit]"
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(1) td:nth-child(2)",
+        "value": 0
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(2)",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#room-table tbody tr:nth-child(2) td:nth-child(5)",
+        "value": 120
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-bookings",
+        "name": "bookings",
+        "mode": "screenshot"
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-hours",
+        "name": "hours",
+        "mode": "screenshot"
+      }
+    ]
+  },
+  "metrics": {
+    "run_id": "5f084015d3fa411abd63d866856dfe06",
+    "status": "SUCCEEDED",
+    "node_count": 3,
+    "node_status_counts": {
+      "SUCCEEDED": 3
+    },
+    "terminal_node_count": 3,
+    "succeeded_node_count": 3,
+    "completion_rate": 1.0,
+    "execution_count": 3,
+    "node_execution_counts": {
+      "dev-implement": 1,
+      "release-docs": 1,
+      "qa-verify": 1
+    },
+    "revision_count": 0,
+    "process_elapsed_seconds": 26.287140300002648,
+    "cumulative_elapsed_seconds": 207.16996599999402,
+    "total_elapsed_seconds": 510.899298,
+    "active_elapsed_seconds": 207.16996599999402,
+    "human_wait_elapsed_seconds": 301.929732
+  },
+  "model_calls": 47,
+  "approval_count": 5,
+  "tests": [
+    {
+      "node": "dev-implement",
+      "phase": "development",
+      "status": "FAILED",
+      "success": false,
+      "output_tail": "  <button type=\"submit\">Book</button>\nE               </form>\nE             </section>\nE         \nE             <section class=\"card\" id=\"bookings\">\nE               <h2>Bookings on 2030-02-05</h2>\nE               \nE                 <p class=\"empty\">No bookings for this date yet.</p>\nE               \nE             </section>\nE           </main>\nE         </body>\nE         </html>\nE       assert 409 == 302\nE        +  where 409 = <WrapperTestResponse streamed [409 CONFLICT]>.status_code\n\ntest_app.py:58: AssertionError\n=============================== warnings summary ===============================\ntest_app.py: 38 warnings\n  /workspace/db.py:314: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    datetime.utcnow().isoformat(timespec=\"seconds\"),\n\ntest_app.py::test_cancel_frees_slot\n  /workspace/db.py:358: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    (datetime.utcnow().isoformat(timespec=\"seconds\"), booking_id),\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_app.py::test_metrics_per_room_counts_and_time - AssertionError: <...\nFAILED test_app.py::test_metrics_cancellation_rate - AssertionError: <!DOCTYP...\nFAILED test_app.py::test_metrics_busiest_day_and_slot - AssertionError: <!DOC...\nFAILED test_app.py::test_metrics_room_filter - AssertionError: <!DOCTYPE html>\nFAILED test_app.py::test_dashboard_route_renders - AssertionError: <!DOCTYPE ...\nFAILED test_app.py::test_dashboard_reversed_dates_normalized - AssertionError...\nFAILED test_app.py::test_dashboard_room_filter - AssertionError: <!DOCTYPE html>\n7 failed, 22 passed, 39 warnings in 0.72s\n"
+    },
+    {
+      "node": "dev-implement",
+      "phase": "development",
+      "status": "FAILED",
+      "success": false,
+      "output_tail": "  <button type=\"submit\">Book</button>\nE               </form>\nE             </section>\nE         \nE             <section class=\"card\" id=\"bookings\">\nE               <h2>Bookings on 2030-02-05</h2>\nE               \nE                 <p class=\"empty\">No bookings for this date yet.</p>\nE               \nE             </section>\nE           </main>\nE         </body>\nE         </html>\nE       assert 409 == 302\nE        +  where 409 = <WrapperTestResponse streamed [409 CONFLICT]>.status_code\n\ntest_app.py:58: AssertionError\n=============================== warnings summary ===============================\ntest_app.py: 38 warnings\n  /workspace/db.py:314: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    datetime.utcnow().isoformat(timespec=\"seconds\"),\n\ntest_app.py::test_cancel_frees_slot\n  /workspace/db.py:358: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    (datetime.utcnow().isoformat(timespec=\"seconds\"), booking_id),\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_app.py::test_metrics_per_room_counts_and_time - AssertionError: <...\nFAILED test_app.py::test_metrics_cancellation_rate - AssertionError: <!DOCTYP...\nFAILED test_app.py::test_metrics_busiest_day_and_slot - AssertionError: <!DOC...\nFAILED test_app.py::test_metrics_room_filter - AssertionError: <!DOCTYPE html>\nFAILED test_app.py::test_dashboard_route_renders - AssertionError: <!DOCTYPE ...\nFAILED test_app.py::test_dashboard_reversed_dates_normalized - AssertionError...\nFAILED test_app.py::test_dashboard_room_filter - AssertionError: <!DOCTYPE html>\n7 failed, 22 passed, 39 warnings in 0.77s\n"
+    },
+    {
+      "node": "dev-implement",
+      "phase": "development",
+      "status": "FAILED",
+      "success": false,
+      "output_tail": "\", \"2030-02-28\", db_path=db_path)\n    \n        days = {d[\"day\"]: d[\"count\"] for d in m[\"busiest_days\"]}\n        # Active bookings: Mon 2, Tue 1, Thu 1; Wednesday cancelled -> 0.\n        assert days[\"Monday\"] == 2\n        assert days[\"Tuesday\"] == 1\n        assert days[\"Wednesday\"] == 0\n        assert days[\"Thursday\"] == 1\n        assert m[\"busiest_days\"][0][\"day\"] == \"Monday\"\n    \n        slots = {s[\"slot\"]: s[\"count\"] for s in m[\"busiest_slots\"]}\n        # 09:00 slot: Mon A + Mon B + Tue A + Thu C = 4 active bookings.\n        assert slots[\"09:00\"] == 4\n>       assert slots[\"09:30\"] == 2  # Mon A, Tue A\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert 3 == 2\n\ntest_app.py:259: AssertionError\n=============================== warnings summary ===============================\ntest_app.py: 52 warnings\n  /workspace/db.py:325: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    datetime.utcnow().isoformat(timespec=\"seconds\"),\n\ntest_app.py::test_cancel_frees_slot\ntest_app.py::test_metrics_per_room_counts_and_time\ntest_app.py::test_metrics_cancellation_rate\ntest_app.py::test_metrics_busiest_day_and_slot\ntest_app.py::test_metrics_room_filter\ntest_app.py::test_dashboard_route_renders\ntest_app.py::test_dashboard_reversed_dates_normalized\ntest_app.py::test_dashboard_room_filter\n  /workspace/db.py:369: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    (datetime.utcnow().isoformat(timespec=\"seconds\"), booking_id),\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED test_app.py::test_metrics_busiest_day_and_slot - assert 3 == 2\n1 failed, 28 passed, 60 warnings in 0.66s\n"
+    },
+    {
+      "node": "dev-implement",
+      "phase": "development",
+      "status": "SUCCEEDED",
+      "success": true,
+      "output_tail": ".............................\n=============================== warnings summary ===============================\ntest_app.py: 52 warnings\n  /workspace/db.py:325: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    datetime.utcnow().isoformat(timespec=\"seconds\"),\n\ntest_app.py::test_cancel_frees_slot\ntest_app.py::test_metrics_per_room_counts_and_time\ntest_app.py::test_metrics_cancellation_rate\ntest_app.py::test_metrics_busiest_day_and_slot\ntest_app.py::test_metrics_room_filter\ntest_app.py::test_dashboard_route_renders\ntest_app.py::test_dashboard_reversed_dates_normalized\ntest_app.py::test_dashboard_room_filter\n  /workspace/db.py:369: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n    (datetime.utcnow().isoformat(timespec=\"seconds\"), booking_id),\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n29 passed, 60 warnings in 0.94s\n"
+    },
+    {
+      "node": "qa-verify",
+      "phase": "QA",
+      "status": "REVISE_TEST",
+      "success": false,
+      "output_tail": ""
+    },
+    {
+      "node": "qa-verify",
+      "phase": "QA",
+      "status": "SUCCEEDED",
+      "success": true,
+      "output_tail": ""
+    }
+  ],
+  "regression": {
+    "status": "PASSED",
+    "preflight": {
+      "docker": {
+        "ready": true,
+        "detail": "29.9.2"
+      }
+    },
+    "tests_run": 693,
+    "passed": 680,
+    "skipped": [
+      {
+        "test": "test_previous_delivery_accepts_symlinked_project_root (test_application_messaging.ApplicationMessagingTests.test_previous_delivery_accepts_symlinked_project_root)",
+        "reason": "requires directory symlinks"
+      },
+      {
+        "test": "test_generated_directory_cannot_escape_via_symlink (test_assistant.AssistantTests.test_generated_directory_cannot_escape_via_symlink)",
+        "reason": "当前环境不支持创建目录符号链接"
+      },
+      {
+        "test": "test_path_retargeted_after_planning_is_rejected (test_chat_inputs.ChatInputTests.test_path_retargeted_after_planning_is_rejected)",
+        "reason": "symlinks unavailable"
+      },
+      {
+        "test": "test_symlink_escape_and_hidden_target_are_rejected (test_chat_inputs.ChatInputTests.test_symlink_escape_and_hidden_target_are_rejected)",
+        "reason": "symlinks unavailable"
+      },
+      {
+        "test": "test_symlinked_temp_base_keeps_entry_and_output_boundaries (test_execution_snapshot.ExecutionSnapshotTests.test_symlinked_temp_base_keeps_entry_and_output_boundaries)",
+        "reason": "requires directory symlinks"
+      },
+      {
+        "test": "test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering (test_graph_hitl.GraphHitlTests.test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering)",
+        "reason": "Host protects the .git marker; tamper variant requires writable marker support"
+      },
+      {
+        "test": "test_symlinked_database_and_sidecar_are_rejected (test_human_requests.HumanRequestsTests.test_symlinked_database_and_sidecar_are_rejected)",
+        "reason": "当前环境不支持符号链接"
+      },
+      {
+        "test": "test_otlp_wire_ids_timestamps_usage_and_retry (test_observability.OTLPTests.test_otlp_wire_ids_timestamps_usage_and_retry)",
+        "reason": "Install requirements-observability.txt to run wire integration"
+      },
+      {
+        "test": "test_unsafe_files_are_rejected_before_request (test_python_execution_approval.SnapshotBoundaryTests.test_unsafe_files_are_rejected_before_request) (mode='symlink')",
+        "reason": "Windows symlink privilege is unavailable"
+      },
+      {
+        "test": "test_container_matches_host_user_without_relaxing_isolation (test_runtime.RuntimeTests.test_container_matches_host_user_without_relaxing_isolation)",
+        "reason": "POSIX user mapping"
+      },
+      {
+        "test": "test_commit_mode_change_requires_new_approval (test_runtime_approval_policy.RuntimeApprovalTests.test_commit_mode_change_requires_new_approval)",
+        "reason": "Filesystem does not represent executable mode changes"
+      },
+      {
+        "test": "test_commit_symlink_and_ungranted_tool_denied_before_request (test_runtime_approval_policy.RuntimeApprovalTests.test_commit_symlink_and_ungranted_tool_denied_before_request)",
+        "reason": "symlinks unavailable"
+      },
+      {
+        "test": "test_independent_execution_accepts_a_symlinked_workspace (test_verifier.VerifierTests.test_independent_execution_accepts_a_symlinked_workspace)",
+        "reason": "requires directory symlinks"
+      }
+    ],
+    "failures": [],
+    "errors": [],
+    "elapsed_seconds": 330.03
+  },
+  "archive": "deliverables\\software-repaired-20261206",
+  "files": [
+    {
+      "path": "app.py",
+      "sha256": "d9fee4a599d6a171d4250b84b177fe46186a7972e840c0ea7712b138f8b023d6",
+      "bytes": 5842
+    },
+    {
+      "path": "db.py",
+      "sha256": "765f8eb3506a0c8f5349a3250422e56ad6e1fac778bef1674874be8d964f1afb",
+      "bytes": 19785
+    },
+    {
+      "path": "templates/index.html",
+      "sha256": "c894bb82272aa486eae9ae06d97b4360fa03cbbaa0a2574b72621c5f5fba1770",
+      "bytes": 4529
+    },
+    {
+      "path": "templates/dashboard.html",
+      "sha256": "c33541468f9f74979491b5a0884a3853de601594be24b61d8da5144f57160b37",
+      "bytes": 5954
+    },
+    {
+      "path": "static/style.css",
+      "sha256": "db9b961a43d41433c5225e1256a2d2ee77457784604fe94ec33e58844ae61956",
+      "bytes": 4610
+    },
+    {
+      "path": "static/dashboard.js",
+      "sha256": "e26d397260495f648efd4476df82c8cef7a1bd886de19b33ad565029639495e7",
+      "bytes": 2582
+    },
+    {
+      "path": "README.md",
+      "sha256": "d5f7e33de528ac131a2fd5d3c0e3204ba0f8313b62dc739019eaea40b0f1f3ce",
+      "bytes": 6256
+    }
+  ],
+  "limitations": [
+    "One successful Task2 repair rerun, not proof of stable three-round success",
+    "Fresh temporary databases tested; migration from existing deployed data volumes was not independently validated",
+    "Some application environment/Flask operations still trigger approval; no blanket approval bypass was added"
+  ]
+}

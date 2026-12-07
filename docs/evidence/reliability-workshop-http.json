@@ -1,0 +1,70 @@
+{
+  "success": true,
+  "checks": [
+    {
+      "id": "sessions-visible",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "register-confirmed",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "duplicate-rejected",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "join-full-waiting-list",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "cancel-confirmed",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "earliest-waiter-promoted",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "restart-with-preserved-data",
+      "passed": true,
+      "operation": "restart"
+    },
+    {
+      "id": "confirmed-persists",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "promotion-persists",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "cancel-registration",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    },
+    {
+      "id": "cancelled-record-not-confirmed",
+      "passed": true,
+      "http_status": 200,
+      "errors": []
+    }
+  ]
+}

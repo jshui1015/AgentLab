@@ -1,0 +1,57 @@
+{
+  "status": "RUNNING",
+  "container": "agentlab-app-2784e7ea97a82a999c9200d2",
+  "digest": "49c17b5d32da350361fee30d9e2eff0831f277c703e053f6815e5c2b9eb65a4c",
+  "kind": "flask",
+  "entry": "app.py",
+  "image": "sha256:29d71399ca3d75ae670de05d908b948f9a46ab3cd25ac23ab76666fbb151189b",
+  "adapter_version": 4,
+  "contract": null,
+  "port": 8080,
+  "health_path": "/",
+  "data_directory": "/data",
+  "feature_entries": [
+    {
+      "name": "Manager Dashboard",
+      "path": "/dashboard",
+      "purpose": "Select a date range and view per-room booking counts, total reserved time, busiest days/times, and cancellation rates via charts and summaries to guide room allocation decisions.",
+      "visible_text": [
+        "Manager Dashboard"
+      ],
+      "implementation_files": []
+    }
+  ],
+  "upgrade": {
+    "previous_run_id": "edd797ce66914338aaaad57a7c59dfaa",
+    "previous_container": "agentlab-app-faa7c5b32d014dd7688a85a2",
+    "previous_url": null,
+    "source_volume": "agentlab-app-faa7c5b32d014dd7688a85a2-data",
+    "target_volume": "agentlab-app-2784e7ea97a82a999c9200d2-data",
+    "paused": false,
+    "status": "ACTIVATED"
+  },
+  "volume": "agentlab-app-2784e7ea97a82a999c9200d2-data",
+  "entry_verification": {
+    "success": true,
+    "steps": [],
+    "features": [
+      {
+        "name": "Manager Dashboard",
+        "path": "/dashboard",
+        "purpose": "Select a date range and view per-room booking counts, total reserved time, busiest days/times, and cancellation rates via charts and summaries to guide room allocation decisions.",
+        "navigation_label": "Dashboard",
+        "visible_heading": "Manager Dashboard",
+        "visible_text": [
+          "Manager Dashboard"
+        ],
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "bridge",
+    "infrastructure_error": false
+  },
+  "url": "http://127.0.0.1:45238/",
+  "initialized": true
+}

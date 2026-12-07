@@ -1,0 +1,1431 @@
+{
+  "run_id": "9e6206bd513941bba1dec33548ec0223",
+  "workflow_status": "SUCCEEDED",
+  "timing": {
+    "started_at": "2026-12-07T13:51:03.882684+00:00",
+    "finished_at": "2026-12-07T13:52:29.557644+00:00",
+    "active_elapsed_seconds": 85.67494339999394,
+    "human_wait_elapsed_seconds": 0,
+    "total_elapsed_seconds": 85.67496,
+    "status": "SUCCEEDED"
+  },
+  "revision_count": 0,
+  "subtasks": [
+    {
+      "id": "impl",
+      "status": "SUCCEEDED",
+      "attempt_count": 1
+    },
+    {
+      "id": "docs",
+      "status": "SUCCEEDED",
+      "attempt_count": 1
+    },
+    {
+      "id": "qa",
+      "status": "SUCCEEDED",
+      "attempt_count": 1
+    }
+  ],
+  "browser_acceptance": {
+    "success": true,
+    "steps": [
+      {
+        "step": 1,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 2,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 3,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 4,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 5,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 6,
+        "action": "submit_fixture",
+        "passed": true
+      },
+      {
+        "step": 7,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 8,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 9,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 10,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 11,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 12,
+        "action": "submit_fixture",
+        "passed": true
+      },
+      {
+        "step": 13,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 14,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 15,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 16,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 17,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 18,
+        "action": "submit_fixture",
+        "passed": true
+      },
+      {
+        "step": 19,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 20,
+        "action": "select",
+        "passed": true
+      },
+      {
+        "step": 21,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 22,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 23,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 24,
+        "action": "submit_fixture",
+        "passed": true
+      },
+      {
+        "step": 25,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 26,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 27,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 28,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 29,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 30,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 31,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 32,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 33,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 34,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 35,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 36,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 37,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 38,
+        "action": "assert_text",
+        "passed": true
+      },
+      {
+        "step": 39,
+        "action": "assert_count",
+        "passed": true
+      },
+      {
+        "step": 40,
+        "action": "capture",
+        "passed": true
+      },
+      {
+        "step": 41,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 42,
+        "action": "fill",
+        "passed": true
+      },
+      {
+        "step": 43,
+        "action": "click",
+        "passed": true
+      },
+      {
+        "step": 44,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 45,
+        "action": "assert_number",
+        "passed": true
+      },
+      {
+        "step": 46,
+        "action": "assert_changed",
+        "passed": true
+      }
+    ],
+    "features": [
+      {
+        "name": "Manager Dashboard",
+        "path": "/dashboard",
+        "purpose": "Select a date range and view per-room booking counts, total reserved time, busiest days and hours, and cancellation statistics with charts and summaries.",
+        "navigation_label": "Manager Dashboard",
+        "visible_heading": "Manager Dashboard",
+        "visible_text": [
+          "Manager Dashboard",
+          "Start date",
+          "End date",
+          "Apply"
+        ],
+        "passed": true
+      }
+    ],
+    "page_errors": [],
+    "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+    "network": "none",
+    "infrastructure_error": false
+  },
+  "browser_planning": {
+    "status": "SUCCEEDED",
+    "qa_verdict_preserved": true
+  },
+  "browser_test_repairs": [
+    {
+      "attempt": 1,
+      "before": {
+        "entry": "app.py",
+        "framework": "flask",
+        "path": "/",
+        "steps": [
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Aurora"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "09:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "10:30"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Alice"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-08"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Aurora"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "14:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "15:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Bob"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-09"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Borealis"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "09:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "11:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Carol"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-10"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Cascade"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "13:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "14:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Dave"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#date",
+            "value": "2030-01-10"
+          },
+          {
+            "action": "click",
+            "selector": "#availability button[type=submit]"
+          },
+          {
+            "action": "click",
+            "selector": "#availability .room:nth-of-type(3) .cancel-form button.cancel"
+          },
+          {
+            "action": "click",
+            "selector": "nav.nav a[href='/dashboard']"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "2030-01-13"
+          },
+          {
+            "action": "click",
+            "selector": "#range-form button[type=submit]"
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-active",
+            "value": 3
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-cancelled",
+            "value": 1
+          },
+          {
+            "action": "assert_text",
+            "selector": "#cancellation-rate",
+            "value": "25.0%"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#busiest-day",
+            "value": "Monday"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#busiest-hour",
+            "value": "9:00"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#most-used-room",
+            "value": "Aurora"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#least-used-room",
+            "value": "Cascade"
+          },
+          {
+            "action": "assert_count",
+            "selector": "#room-table tbody tr",
+            "value": 3
+          },
+          {
+            "action": "capture",
+            "selector": "#chart-room-bookings",
+            "name": "roomchart",
+            "mode": "screenshot"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "click",
+            "selector": "#range-form button[type=submit]"
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-active",
+            "value": 1
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-cancelled",
+            "value": 0
+          },
+          {
+            "action": "assert_changed",
+            "selector": "#chart-room-bookings",
+            "name": "roomchart",
+            "mode": "screenshot"
+          }
+        ]
+      },
+      "failure": {
+        "success": false,
+        "steps": [
+          {
+            "step": 1,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 2,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 4,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 5,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 6,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 8,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 10,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 11,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 12,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 13,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 14,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 15,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 16,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 17,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 18,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 19,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 20,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 21,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 22,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 23,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 24,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 25,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 26,
+            "action": "click",
+            "passed": false,
+            "error": "Locator.click: Error: strict mode violation: locator(\"#availability button[type=submit]\") resolved to 2 elements:\n    1) <button type=\"submit\">Show day</button> aka get_by_role(\"button\", name=\"Show day\")\n    2) <button type=\"submit\" class=\"cancel\">Cancel</button> aka get_by_role(\"button\", name=\"Cancel\")\n\nCall log:\n  - waiting for locator(\"#availability button[type=submit]\")\n",
+            "visible_links": [
+              {
+                "href": "/home",
+                "text": "Booking"
+              },
+              {
+                "href": "/dashboard",
+                "text": "Manager Dashboard"
+              }
+            ],
+            "failure_kind": "application",
+            "page_url": "http://127.0.0.1:8080/home?date=2030-01-10",
+            "selector": "#availability button[type=submit]"
+          }
+        ],
+        "features": [
+          {
+            "name": "Manager Dashboard",
+            "path": "/dashboard",
+            "purpose": "Select a date range and view per-room booking counts, total reserved time, busiest days and hours, and cancellation statistics with charts and summaries.",
+            "navigation_label": "Manager Dashboard",
+            "visible_heading": "Manager Dashboard",
+            "visible_text": [
+              "Manager Dashboard",
+              "Start date",
+              "End date",
+              "Apply"
+            ],
+            "passed": true
+          }
+        ],
+        "page_errors": [],
+        "failure_kind": "application",
+        "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+        "network": "none",
+        "infrastructure_error": false
+      },
+      "status": "RECOVERED",
+      "after": {
+        "entry": "app.py",
+        "framework": "flask",
+        "path": "/",
+        "steps": [
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Aurora"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "09:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "10:30"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Alice"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-08"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Aurora"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "14:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "15:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Bob"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-09"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Borealis"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "09:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "11:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Carol"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#book-date",
+            "value": "2030-01-10"
+          },
+          {
+            "action": "select",
+            "selector": "#room",
+            "value": "Cascade"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "13:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "14:00"
+          },
+          {
+            "action": "fill",
+            "selector": "#name",
+            "value": "Dave"
+          },
+          {
+            "action": "submit_fixture",
+            "selector": "button[type=submit].primary"
+          },
+          {
+            "action": "fill",
+            "selector": "#date",
+            "value": "2030-01-10"
+          },
+          {
+            "action": "click",
+            "selector": "#availability form.inline-form button[type=submit]"
+          },
+          {
+            "action": "click",
+            "selector": "#availability .room:nth-of-type(3) .cancel-form button.cancel"
+          },
+          {
+            "action": "click",
+            "selector": "nav.nav a[href='/dashboard']"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "2030-01-13"
+          },
+          {
+            "action": "click",
+            "selector": "#range-form button[type=submit]"
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-active",
+            "value": 3
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-cancelled",
+            "value": 1
+          },
+          {
+            "action": "assert_text",
+            "selector": "#cancellation-rate",
+            "value": "25.0%"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#busiest-day",
+            "value": "Monday"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#busiest-hour",
+            "value": "9:00"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#most-used-room",
+            "value": "Aurora"
+          },
+          {
+            "action": "assert_text",
+            "selector": "#least-used-room",
+            "value": "Cascade"
+          },
+          {
+            "action": "assert_count",
+            "selector": "#room-table tbody tr",
+            "value": 3
+          },
+          {
+            "action": "capture",
+            "selector": "#chart-room-bookings",
+            "name": "roomchart",
+            "mode": "screenshot"
+          },
+          {
+            "action": "fill",
+            "selector": "#start",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "fill",
+            "selector": "#end",
+            "value": "2030-01-07"
+          },
+          {
+            "action": "click",
+            "selector": "#range-form button[type=submit]"
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-active",
+            "value": 1
+          },
+          {
+            "action": "assert_number",
+            "selector": "#total-cancelled",
+            "value": 0
+          },
+          {
+            "action": "assert_changed",
+            "selector": "#chart-room-bookings",
+            "name": "roomchart",
+            "mode": "screenshot"
+          }
+        ]
+      },
+      "result": {
+        "success": true,
+        "steps": [
+          {
+            "step": 1,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 2,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 4,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 5,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 6,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 8,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 10,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 11,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 12,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 13,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 14,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 15,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 16,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 17,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 18,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 19,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 20,
+            "action": "select",
+            "passed": true
+          },
+          {
+            "step": 21,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 22,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 23,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 24,
+            "action": "submit_fixture",
+            "passed": true
+          },
+          {
+            "step": 25,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 26,
+            "action": "click",
+            "passed": true
+          },
+          {
+            "step": 27,
+            "action": "click",
+            "passed": true
+          },
+          {
+            "step": 28,
+            "action": "click",
+            "passed": true
+          },
+          {
+            "step": 29,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 30,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 31,
+            "action": "click",
+            "passed": true
+          },
+          {
+            "step": 32,
+            "action": "assert_number",
+            "passed": true
+          },
+          {
+            "step": 33,
+            "action": "assert_number",
+            "passed": true
+          },
+          {
+            "step": 34,
+            "action": "assert_text",
+            "passed": true
+          },
+          {
+            "step": 35,
+            "action": "assert_text",
+            "passed": true
+          },
+          {
+            "step": 36,
+            "action": "assert_text",
+            "passed": true
+          },
+          {
+            "step": 37,
+            "action": "assert_text",
+            "passed": true
+          },
+          {
+            "step": 38,
+            "action": "assert_text",
+            "passed": true
+          },
+          {
+            "step": 39,
+            "action": "assert_count",
+            "passed": true
+          },
+          {
+            "step": 40,
+            "action": "capture",
+            "passed": true
+          },
+          {
+            "step": 41,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 42,
+            "action": "fill",
+            "passed": true
+          },
+          {
+            "step": 43,
+            "action": "click",
+            "passed": true
+          },
+          {
+            "step": 44,
+            "action": "assert_number",
+            "passed": true
+          },
+          {
+            "step": 45,
+            "action": "assert_number",
+            "passed": true
+          },
+          {
+            "step": 46,
+            "action": "assert_changed",
+            "passed": true
+          }
+        ],
+        "features": [
+          {
+            "name": "Manager Dashboard",
+            "path": "/dashboard",
+            "purpose": "Select a date range and view per-room booking counts, total reserved time, busiest days and hours, and cancellation statistics with charts and summaries.",
+            "navigation_label": "Manager Dashboard",
+            "visible_heading": "Manager Dashboard",
+            "visible_text": [
+              "Manager Dashboard",
+              "Start date",
+              "End date",
+              "Apply"
+            ],
+            "passed": true
+          }
+        ],
+        "page_errors": [],
+        "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+        "network": "none",
+        "infrastructure_error": false
+      }
+    }
+  ],
+  "browser_checks": {
+    "entry": "app.py",
+    "framework": "flask",
+    "path": "/",
+    "steps": [
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-07"
+      },
+      {
+        "action": "select",
+        "selector": "#room",
+        "value": "Aurora"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "10:30"
+      },
+      {
+        "action": "fill",
+        "selector": "#name",
+        "value": "Alice"
+      },
+      {
+        "action": "submit_fixture",
+        "selector": "button[type=submit].primary"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-08"
+      },
+      {
+        "action": "select",
+        "selector": "#room",
+        "value": "Aurora"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "14:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "15:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#name",
+        "value": "Bob"
+      },
+      {
+        "action": "submit_fixture",
+        "selector": "button[type=submit].primary"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-09"
+      },
+      {
+        "action": "select",
+        "selector": "#room",
+        "value": "Borealis"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "09:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "11:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#name",
+        "value": "Carol"
+      },
+      {
+        "action": "submit_fixture",
+        "selector": "button[type=submit].primary"
+      },
+      {
+        "action": "fill",
+        "selector": "#book-date",
+        "value": "2030-01-10"
+      },
+      {
+        "action": "select",
+        "selector": "#room",
+        "value": "Cascade"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "13:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "14:00"
+      },
+      {
+        "action": "fill",
+        "selector": "#name",
+        "value": "Dave"
+      },
+      {
+        "action": "submit_fixture",
+        "selector": "button[type=submit].primary"
+      },
+      {
+        "action": "fill",
+        "selector": "#date",
+        "value": "2030-01-10"
+      },
+      {
+        "action": "click",
+        "selector": "#availability button[type=submit]"
+      },
+      {
+        "action": "click",
+        "selector": "#availability .room:nth-of-type(3) .cancel-form button.cancel"
+      },
+      {
+        "action": "click",
+        "selector": "nav.nav a[href='/dashboard']"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-07"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-13"
+      },
+      {
+        "action": "click",
+        "selector": "#range-form button[type=submit]"
+      },
+      {
+        "action": "assert_number",
+        "selector": "#total-active",
+        "value": 3
+      },
+      {
+        "action": "assert_number",
+        "selector": "#total-cancelled",
+        "value": 1
+      },
+      {
+        "action": "assert_text",
+        "selector": "#cancellation-rate",
+        "value": "25.0%"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#busiest-day",
+        "value": "Monday"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#busiest-hour",
+        "value": "9:00"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#most-used-room",
+        "value": "Aurora"
+      },
+      {
+        "action": "assert_text",
+        "selector": "#least-used-room",
+        "value": "Cascade"
+      },
+      {
+        "action": "assert_count",
+        "selector": "#room-table tbody tr",
+        "value": 3
+      },
+      {
+        "action": "capture",
+        "selector": "#chart-room-bookings",
+        "name": "roomchart",
+        "mode": "screenshot"
+      },
+      {
+        "action": "fill",
+        "selector": "#start",
+        "value": "2030-01-07"
+      },
+      {
+        "action": "fill",
+        "selector": "#end",
+        "value": "2030-01-07"
+      },
+      {
+        "action": "click",
+        "selector": "#range-form button[type=submit]"
+      },
+      {
+        "action": "assert_number",
+        "selector": "#total-active",
+        "value": 1
+      },
+      {
+        "action": "assert_number",
+        "selector": "#total-cancelled",
+        "value": 0
+      },
+      {
+        "action": "assert_changed",
+        "selector": "#chart-room-bookings",
+        "name": "roomchart",
+        "mode": "screenshot"
+      }
+    ]
+  },
+  "verification_executions": [
+    {
+      "step": 6,
+      "action": "run_python",
+      "arguments": {
+        "path": "verification_tests/test_final.py"
+      },
+      "result": {
+        "success": true,
+        "output": "",
+        "error": ".../workspace/app.py:123: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n  (room, day, start, end, name, datetime.utcnow().isoformat(timespec=\"seconds\")),\n/workspace/app.py:325: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).\n  datetime.utcnow().isoformat(timespec=\"seconds\"),\n../workspace/verification_tests/test_final.py:93: ResourceWarning: unclosed file <_io.BufferedReader name='/workspace/static/style.css'>\n  r = self.client.get(path)\nResourceWarning: Enable tracemalloc to get the object allocation traceback\n/usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed file <_io.BufferedReader name='/workspace/static/dashboard.js'>\n  if method() is not None:\nResourceWarning: Enable tracemalloc to get the object allocation traceback\n.\n----------------------------------------------------------------------\nRan 6 tests in 0.219s\n\nOK\n",
+        "elapsed": 2.1132797000173014,
+        "discovered_links": []
+      },
+      "status": "SUCCEEDED",
+      "execution_id": "fc8b71e72ac44a82bee574bfeded2343",
+      "request_id": null,
+      "authorization_reused_from": null,
+      "failure_kind": null
+    }
+  ]
+}
