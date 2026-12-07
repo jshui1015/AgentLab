@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from src.evaluation.verifier import verify_with_agent
+from src.llm.deepseek import ModelBudgetExceeded
 from src.orchestration.models import Task, ToolResult
 
 
@@ -35,6 +36,22 @@ class Runner:
 
 
 class VerifierTests(unittest.TestCase):
+    def test_local_model_budget_stop_does_not_request_artifact_revision(self):
+        class BudgetStoppedClient:
+            def complete(self, messages):
+                raise ModelBudgetExceeded("Local request budget exhausted; no API request sent")
+
+        with tempfile.TemporaryDirectory() as folder:
+            workspace = Path(folder)
+            (workspace / "report.md").write_text("# Report\n", encoding="utf-8")
+            task = Task("Verify the report", workspace, output_files=("report.md",))
+            result = verify_with_agent(task, BudgetStoppedClient(), runner=Runner(True))
+        self.assertFalse(result["success"])
+        self.assertFalse(result["revision_required"])
+        self.assertEqual(result["failure_kind"], "local_budget")
+        self.assertEqual(result["verification_events"][-1]["failure_kind"], "local_budget")
+        self.assertIn("no API request sent", result["feedback"])
+
     def run_case(self, actions, success=True, goal="implement heap", *, max_steps=None, output="test result", workspace_alias=False):
         with tempfile.TemporaryDirectory() as folder:
             workspace = Path(folder)

@@ -12,7 +12,7 @@ from src.orchestration.delivery_language import expected_language, prose_languag
 from src.orchestration.models import ToolResult
 
 from src.llm.actions import parse_action, _unique_object, _reject_constant
-from src.llm.deepseek import ModelAPIError
+from src.llm.deepseek import ModelAPIError, ModelBudgetExceeded
 from src.llm.hkgai import HKGAIEmptyResponse, HKGAIResponseTruncated
 from src.sandbox.runner import DockerRunner, dependency_feedback, missing_dependency, unresolved_dependency
 from src.tools.files import FileTools
@@ -688,6 +688,10 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                     return {"success": False, "revision_required": False,
                             "feedback": result.error, "verification_events": events}
                 history.append({"role": "user", "content": json.dumps(record, ensure_ascii=False)})
+            except ModelBudgetExceeded as exc:
+                events.append({"step": step + 1, "error": str(exc), "failure_kind": "local_budget"})
+                return {"success": False, "revision_required": False, "failure_kind": "local_budget",
+                        "feedback": str(exc), "verification_events": events}
             except (ModelAPIError, OSError) as exc:
                 events.append({"step": step + 1, "error": str(exc)})
                 return {"success": False, "revision_required": False,

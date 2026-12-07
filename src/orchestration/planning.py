@@ -4,6 +4,8 @@ import re
 import os
 from pathlib import Path
 
+from src.orchestration.plan_validation import raise_validation_errors
+
 
 def short_plan(task):
     constraints = getattr(task, "planning", None)
@@ -95,19 +97,21 @@ def preserve_analysis_dependency(constraints, request):
 def validate_collaboration(nodes, constraints):
     if constraints is None:
         return
+    errors = []
     constraints = validate_planning(constraints)
     by_id = {n.id: n for n in nodes}
     roles = {n.assigned_agent_id for n in nodes}
     if set(constraints['required_roles']) - roles:
-        raise ValueError('规划缺少要求的角色：' + str(set(constraints['required_roles']) - roles))
+        errors.append('规划缺少要求的角色：' + ', '.join(sorted(set(constraints['required_roles']) - roles)))
     for dep in constraints['required_dependencies']:
         downstream = [n for n in nodes if n.assigned_agent_id == dep['downstream_role']]
         if not downstream or any(not any(by_id[d].assigned_agent_id == dep['upstream_role'] for d in n.dependencies) for n in downstream):
-            raise ValueError('规划缺少直接阶段依赖：' + str(dep))
+            errors.append('规划缺少直接阶段依赖：' + str(dep))
     coders = [n for n in nodes if n.assigned_agent_id == 'coder']
     if constraints['requires_separate_deliverables']:
         if len(coders) < 2 or any(not set(n.output_files).difference(*(set(other.output_files) for other in coders if other.id != n.id)) for n in coders):
-            raise ValueError('分开交付需要至少两个 Coder，各有独占产物')
+            errors.append('分开交付需要至少两个 Coder，各有独占产物')
     for path, owner in constraints['file_owners'].items():
         if owner not in by_id or by_id[owner].assigned_agent_id != 'coder' or path not in by_id[owner].output_files or any(path in n.output_files for n in nodes if n.id != owner):
-            raise ValueError('文件归属不符合要求：' + path + ' -> ' + owner)
+            errors.append('文件归属不符合要求：' + path + ' -> ' + owner)
+    raise_validation_errors(errors)

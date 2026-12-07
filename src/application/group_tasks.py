@@ -9,6 +9,9 @@ from uuid import uuid4
 from src.application import assistant, chat, inputs, messaging, research, runs
 from src.orchestration.artifacts import ARTIFACT_SUFFIXES, EXECUTION_STACK_RULE, MAX_ARTIFACT_FILES
 from src.orchestration.models import Message, to_record
+from src.orchestration.input_limits import (MAX_SCAN_BYTES, collect_input_limits, input_limit_prompt,
+                                            input_limit_question, is_resource_decision,
+                                            validate_input_limit_plan)
 from src.orchestration.planning import preserve_analysis_dependency
 from src.sandbox.dependencies import validate_dependencies
 
@@ -133,6 +136,16 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
     if len(authorized) + len(attachments) > inputs.MAX_INPUT_FILES:
         raise ValueError(f"显式输入和上传合计最多 {inputs.MAX_INPUT_FILES} 个文件")
     authorized = (*authorized, *previous, *attachments)
+    user_goal = original_user_request or goal
+    limits = collect_input_limits(
+        (item.destination, item.read_snapshot().decode("utf-8-sig"))
+        for item in authorized if item.size <= MAX_SCAN_BYTES
+        and not item.destination.startswith("previous/")
+        and PurePosixPath(item.destination).suffix.lower() in {".txt", ".md"}
+    ) if is_resource_decision(user_goal) else []
+    question = input_limit_question(limits, user_goal, clarifications)
+    if question:
+        return None, question
     prompts = [
         {"role": "system", "content": assistant.PLANNER_PROMPT + (
             "\nThis group message explicitly starts a new task. Return task when actionable or clarify if essential "
@@ -181,6 +194,8 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
         'and require navigation to actual existing resources during browser validation. '
         'Do not add new product features, such as analytics, beyond the current user request. '
         'Necessary implementation details are allowed, but must not become invented user requirements.')
+    if limits:
+        prompts[0]["content"] += "\n" + input_limit_prompt(limits)
     if previous:
         prompts[0]["content"] += (
             "\nThis is a follow-up. Use files under previous/ as read-only inputs; "
@@ -193,7 +208,6 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
             )
         prompts[-1]["content"] = json.dumps(
             {"current_request": goal, "recent_group_context": context}, ensure_ascii=False)
-    user_goal = original_user_request or goal
     newsroom_outputs = _publication_outputs(user_goal, roles)
     delegated_selection = bool(newsroom_outputs and re.search(
         r"\b(?:choose|select|pick|find|identify)\b.{0,100}\b(?:event|story|topic)\b"
@@ -270,6 +284,7 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
             if intent["kind"] == "task":
                 intent["task"]["goal"] = drop_implicit_source_counts(intent["task"]["goal"], goal)
                 validate_source_counts(intent["task"]["goal"], goal)
+                validate_input_limit_plan(limits, (intent["task"]["goal"],), user_goal, clarifications)
             break
         except ValueError as exc:
             # Task-spec failures precede child-run creation; retain their raw

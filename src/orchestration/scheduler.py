@@ -10,20 +10,28 @@ from pathlib import PurePosixPath
 from src.orchestration.artifacts import ARTIFACT_SUFFIXES, artifact_paths
 from src.orchestration.models import SubTask, to_record
 from src.orchestration.delegation_policy import DelegationPolicy
+from src.orchestration.plan_validation import collect_validation_errors, raise_validation_errors
 
 
-def parse_plan(response, task_id, registry, max_tasks=8):
+def parse_plan(response, task_id, registry, max_tasks=8, *, errors=None):
+    """Parse the graph and optionally collect diagnostics for a planning retry."""
     raw = json.loads(response)
+    diagnostics = [] if errors is None else errors
     if not isinstance(raw, dict) or "subtasks" not in raw or set(raw) - {
             "subtasks", "python_dependencies", "user_deliverables", "requirement_ledger", "deployment"}:
-        raise ValueError("计划顶层需要 subtasks，可额外声明 python_dependencies、user_deliverables 和 requirement_ledger；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
-    if "deployment" in raw:
+        diagnostics.append("计划顶层需要 subtasks，可额外声明 python_dependencies、user_deliverables 和 requirement_ledger；实际顶层字段：" + str(list(raw) if isinstance(raw, dict) else type(raw).__name__))
+    rows = raw.get("subtasks") if isinstance(raw, dict) else None
+    if isinstance(raw, dict) and "deployment" in raw:
         from src.application.deployment_contract import validate_deployment
-        validate_deployment(raw["deployment"], [path for row in raw.get("subtasks", [])
-            if isinstance(row, dict) for path in row.get("outputs", [])])
-    rows = raw["subtasks"]
+        with collect_validation_errors(diagnostics):
+            validate_deployment(raw["deployment"], [path for row in rows or []
+                if isinstance(row, dict) for path in row.get("outputs", [])])
     if not isinstance(rows, list) or not 1 <= len(rows) <= max_tasks:
-        raise ValueError("子任务数量超出预算")
+        if isinstance(raw, dict) and "subtasks" in raw:
+            diagnostics.append("子任务数量超出预算")
+        if errors is None:
+            raise_validation_errors(diagnostics)
+        return None
     unsupported = sorted({
         path for row in rows if isinstance(row, dict)
         for field in ("inputs", "outputs") if isinstance(row.get(field), list)
@@ -31,58 +39,76 @@ def parse_plan(response, task_id, registry, max_tasks=8):
         and PurePosixPath(path).suffix.lower() not in ARTIFACT_SUFFIXES
     })
     if unsupported:
-        raise ValueError(
+        diagnostics.append(
             "Unsupported graph artifact paths: " + ", ".join(unsupported)
             + ". Remove these paths from every inputs/outputs array. "
               "Keep runtime file generation and checks in goals and acceptance criteria."
         )
-    nodes, capabilities = [], {}
-    for row in rows:
-        required = {"id", "goal", "capability", "dependencies", "acceptance_criteria"}
-        file_fields = {"inputs", "outputs"}
-        if not isinstance(row, dict) or set(row) not in (required, required | file_fields):
-            if isinstance(row, dict):
-                allowed = required | file_fields
-                missing = sorted(required - set(row))
-                extra = sorted(set(row) - allowed)
-                detail = (
-                    f"子任务 {row.get('id', '<unknown>')} 字段错误：缺少={missing}；多余={extra}"
-                )
-                if file_fields & set(row) and not file_fields <= set(row):
-                    detail += "；inputs 和 outputs 必须同时提供"
-                raise ValueError(detail)
-            raise ValueError("子任务字段错误")
+    nodes, ids = [], set()
+    required = {"id", "goal", "capability", "dependencies", "acceptance_criteria"}
+    file_fields = {"inputs", "outputs"}
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            diagnostics.append(f"子任务字段错误（第 {index} 项必须是对象）")
+            continue
+        label = row.get("id", f"#{index}")
+        missing = sorted(required - row.keys())
+        extra = sorted(row.keys() - required - file_fields)
+        unpaired_files = bool(file_fields & row.keys()) and not file_fields <= row.keys()
+        if missing or extra or unpaired_files:
+            detail = f"子任务 {label} 字段错误：缺少={missing}；多余={extra}"
+            if unpaired_files:
+                detail += "；inputs 和 outputs 必须同时提供"
+            diagnostics.append(detail)
+        before = len(diagnostics)
         for key in ("id", "goal", "capability"):
-            if not isinstance(row[key], str) or not row[key].strip():
-                raise ValueError("子任务标识、目标和能力必须非空")
+            if key in row and (not isinstance(row[key], str) or not row[key].strip()):
+                diagnostics.append(f"子任务 {label} 的 {key} 必须是非空字符串")
         for key in ("dependencies", "acceptance_criteria", *sorted(file_fields & row.keys())):
-            if not isinstance(row[key], list) or not all(isinstance(x, str) and x.strip() for x in row[key]):
-                raise ValueError("依赖和验收条件必须为字符串数组")
-        if not row["acceptance_criteria"]:
-            raise ValueError("验收条件不能为空")
-        if row["id"] in capabilities:
-            raise ValueError("子任务ID重复")
-        matches = registry.find(row["capability"])
-        if not matches:
-            raise ValueError("不存在具备所需能力的Agent")
-        capabilities[row["id"]] = row["capability"]
+            if key in row and (not isinstance(row[key], list)
+                               or not all(isinstance(x, str) and x.strip() for x in row[key])):
+                diagnostics.append(f"子任务 {label} 的 {key} 必须为字符串数组")
+        if row.get("acceptance_criteria") == []:
+            diagnostics.append(f"子任务 {label} 的验收条件不能为空")
+        identity = row.get("id")
+        if isinstance(identity, str) and identity:
+            if identity in ids:
+                diagnostics.append(f"子任务ID重复：{identity}")
+            ids.add(identity)
+        capability = row.get("capability")
+        matches = registry.find(capability) if isinstance(capability, str) and capability.strip() else ()
+        if isinstance(capability, str) and capability.strip() and not matches:
+            diagnostics.append(f"子任务 {label} 不存在具备所需能力的Agent：{capability}")
+        paths = {}
+        for field in ("inputs", "outputs"):
+            values = row.get(field, [])
+            if isinstance(values, list) and all(isinstance(value, str) and value.strip() for value in values):
+                with collect_validation_errors(diagnostics):
+                    paths[field] = artifact_paths(values)
+        if missing or unpaired_files or len(diagnostics) != before:
+            continue
         nodes.append(SubTask(task_id, row["goal"], tuple(row["acceptance_criteria"]),
-            id=row["id"], dependencies=tuple(row["dependencies"]),
-            assigned_agent_id=next((agent.id for agent in matches if agent.id == row["capability"]), matches[0].id),
+            id=identity, dependencies=tuple(row["dependencies"]),
+            assigned_agent_id=next((agent.id for agent in matches if agent.id == capability), matches[0].id),
             max_attempts=1,
-            input_files=artifact_paths(row.get("inputs", [])),
-            output_files=artifact_paths(row.get("outputs", []))))
-    ids = set(capabilities)
+            input_files=paths["inputs"], output_files=paths["outputs"]))
+    valid_graph = len(nodes) == len(rows)
     for node in nodes:
         if len(set(node.dependencies)) != len(node.dependencies) or any(d not in ids or d == node.id for d in node.dependencies):
-            raise ValueError("依赖缺失、重复或引用自身")
-    done = set()
-    while len(done) < len(nodes):
-        ready = [n.id for n in nodes if n.id not in done and set(n.dependencies) <= done]
-        if not ready:
-            raise ValueError("任务图存在循环依赖")
-        done.update(ready)
-    return nodes
+            diagnostics.append(f"子任务 {node.id} 的依赖缺失、重复或引用自身")
+            valid_graph = False
+    if valid_graph:
+        done = set()
+        while len(done) < len(nodes):
+            ready = [n.id for n in nodes if n.id not in done and set(n.dependencies) <= done]
+            if not ready:
+                diagnostics.append("任务图存在循环依赖")
+                valid_graph = False
+                break
+            done.update(ready)
+    if errors is None:
+        raise_validation_errors(diagnostics)
+    return nodes if valid_graph else None
 
 
 class GraphScheduler:

@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 from src.application import assistant, chat, runs
 from src.cli.app import main
+from src.llm.deepseek import ModelEmptyResponse
 from src.llm.scripted import ScriptedClient
 
 
@@ -84,6 +85,42 @@ class AssistantTests(unittest.TestCase):
             self.session.reply("帮我实现最小堆")
         self.assertEqual(self.client.complete.call_count, 2)
         self.assertEqual(execute.call_count, 1)
+
+    def test_empty_followup_gets_one_transport_retry_without_modifying_history(self):
+        def reply(content):
+            return json.dumps({"kind": "answer", "content": content})
+        self.client.complete.side_effect = [reply("ACK"), ModelEmptyResponse("empty"), reply("Cedar-27")]
+        first = "For this chat our mascot is Cedar-27."
+        followup = "What name did I give you? Reply only with the name."
+        with patch.object(runs, "start_run") as execute:
+            self.assertEqual(self.session.reply(first), "ACK")
+            self.assertEqual(self.session.reply(followup), "Cedar-27")
+            execute.assert_not_called()
+        original, retry = (entry.args[0] for entry in self.client.complete.call_args_list[1:])
+        self.assertEqual(original[-1]["content"], followup)
+        self.assertEqual(retry[1:-1], original[1:-1])
+        self.assertIn("not the envelope", retry[0]["content"])
+        self.assertIn("content field", retry[-1]["content"])
+        self.assertEqual([entry["content"] for entry in self.session.history()],
+                         [first, "ACK", followup, "Cedar-27"])
+
+    def test_two_empty_responses_stop_without_execution_or_partial_history(self):
+        self.client.complete.side_effect = [ModelEmptyResponse("empty"), ModelEmptyResponse("still empty")]
+        with patch.object(runs, "start_run") as execute, self.assertRaisesRegex(ModelEmptyResponse, "still empty"):
+            self.session.reply("What is a message queue?")
+        self.assertEqual(self.client.complete.call_count, 2)
+        self.assertEqual(self.session.history(), [])
+        execute.assert_not_called()
+
+    def test_task_produced_after_empty_response_executes_only_once(self):
+        self.client.complete.side_effect = [ModelEmptyResponse("empty"), json.dumps(task_intent())]
+        with patch.object(runs, "start_run", side_effect=self.run_result) as execute:
+            result = self.session.reply("帮我实现一个最小堆")
+        self.assertIn("Task status: SUCCEEDED", result)
+        self.assertEqual(self.client.complete.call_count, 2)
+        execute.assert_called_once()
+        definition = json.loads(execute.call_args.args[0].read_text())
+        self.assertEqual(definition["original_user_request"], "帮我实现一个最小堆")
 
     def test_unsafe_or_invalid_task_never_writes_config_or_executes(self):
         bad_values = [dict(inputs={"secret.txt": "../../.env"}), dict(validator="word_count"),
