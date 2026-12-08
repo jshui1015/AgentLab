@@ -205,12 +205,14 @@ from src.observability.recorder import graph_run, node_execution
 
 @graph_run
 def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=None, origin=None, scenario_roles=None,
-             allow_report_correction=False, memory_path=None, _agent_factory=None):
+             allow_report_correction=False, memory_path=None, _agent_factory=None, conversation_parent=None):
     make_agent = _agent_factory or create_agent
     origin = saved["metadata"].get("group_origin") if saved else origin
     if not task.original_user_request:
         task.original_user_request = original_request(task.goal)
     extra_metadata = {"group_origin": origin} if origin else {}
+    conversation_parent=saved["metadata"].get("conversation_parent") if saved else conversation_parent
+    if conversation_parent:extra_metadata["conversation_parent"]=conversation_parent
     if saved and "group_launches" in saved["metadata"]:
         extra_metadata["group_launches"] = saved["metadata"]["group_launches"]
     saved_environment = saved["metadata"].get("python_environment") if saved else None
@@ -1290,6 +1292,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     result.update(run_clock.snapshot())
     if origin:
         result["group_origin"] = origin
+    if conversation_parent:result["conversation_parent"]=conversation_parent
     result["negotiation_events"] = negotiator.events
     from src.evaluation.validation_summary import summarize
     result["validation_summary"] = summarize(result.get("results",{}),result["status"])
@@ -1402,7 +1405,7 @@ def _validate_checkpoint(saved, run_id, for_resume=False):
                 raise ValueError("检查点损坏：子任务恢复字段无效")
 
 
-def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_started=None, max_workers=None, group_origin=None, scenario_roles=None, memory_mode=None, memory_path=None, _agent_factory=None, _settings=None) -> dict:
+def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_started=None, max_workers=None, group_origin=None, scenario_roles=None, memory_mode=None, memory_path=None, _agent_factory=None, _settings=None, _conversation_parent=None) -> dict:
     """Run a task synchronously; return a JSON-compatible graph result.
 
     Configuration/setup errors raise ValueError/OSError. Execution failures return
@@ -1451,6 +1454,7 @@ def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_sta
         if on_started is not None:
             on_started(run_id)
         options = {"origin": group_origin} if group_origin else {}
+        if _conversation_parent:options["conversation_parent"]=_conversation_parent
         if scenario_roles:
             options["scenario_roles"] = scenario_roles
         if allow_report_correction:

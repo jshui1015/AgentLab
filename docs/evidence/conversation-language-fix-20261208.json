@@ -1,0 +1,14 @@
+{
+  "scope": "User-facing failure language and deployment-stage presentation",
+  "regression": {
+    "run": 56,
+    "passed": 55,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0
+  },
+  "english_failure_example": "This task has not passed verification.\n\nVerification did not finish successfully. The result cannot yet be treated as complete.\n\n<details><summary>Execution details</summary><pre>Run ID: example\nTask status: FAILED\nverifier_final: index.html 本身满足 R1–R5，但 R6 未满足，缺陷 AWAITING_RETEST</pre></details>",
+  "browser_retested": false,
+  "browser_limitation": "Previous browser auto-review was blocked by approval-service usage quota; no bypass attempted.",
+  "historical_runs_modified": false
+}

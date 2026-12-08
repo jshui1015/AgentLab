@@ -524,7 +524,16 @@ class GraphScheduler:
                 revise(node)
             save()
 
+        conversation_paused=False
         while any(n.status == "PENDING" for n in nodes) and not any(n.status in paused_states for n in nodes):
+            from src.application.conversation_service import boundary_pause
+            pause_ids=boundary_pause(task_id)
+            if pause_ids:
+                clock.paused(pause_ids)
+                events.append({'status':'WAITING_HUMAN','reason':'conversation_pause','message_ids':pause_ids})
+                conversation_paused=True
+                save()
+                break
             for node in nodes:
                 if node.status == "PENDING" and any(by_id[d].status in {"FAILED", "CANCELLED"} for d in node.dependencies):
                     node.status = "CANCELLED"
@@ -546,7 +555,7 @@ class GraphScheduler:
                 save()
         if self.negotiator is not None:
             self.negotiator.delegate_callback = None
-        waiting = next((n.status for n in nodes if n.status in paused_states), None)
+        waiting = "WAITING_HUMAN" if conversation_paused else next((n.status for n in nodes if n.status in paused_states), None)
         final_status = waiting or ("SUCCEEDED" if all(n.status == "SUCCEEDED" for n in nodes) else "FAILED")
         if not defer_finish and not waiting:
             clock.finish(final_status)

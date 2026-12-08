@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-08",
+  "branch": "conversation-interaction",
+  "complete": false,
+  "regression": {
+    "tests_run": 161,
+    "passed": 147,
+    "skipped": 14,
+    "failures": 0,
+    "errors": 0,
+    "modules": [
+      "test_conversation_contract",
+      "test_conversation_state",
+      "test_conversation_service",
+      "test_conversation_updates",
+      "test_conversation_recovery",
+      "test_assistant",
+      "test_conversation_routing",
+      "test_app_controls",
+      "test_semantic_app_controls",
+      "test_ui_submission",
+      "test_browser_defect_retest",
+      "test_runtime_reliability",
+      "test_verifier",
+      "test_feature_entries",
+      "test_browser_test_repair",
+      "test_browser_planning_protocol",
+      "test_browser_oracles",
+      "test_browser_kpi_contract",
+      "test_browser_form_assignment",
+      "test_browser_fixture_setup"
+    ]
+  },
+  "changes": [
+    "Optional bounded multi-act routing with exact source quotes and validated ledger references",
+    "Persistent requirement add/replace/withdraw history",
+    "Saved changes retained when execution becomes failed during classification",
+    "Unified runtime-grounded result presenter for default chat and Gradio team receipts",
+    "Deployment verification gate prevents successful code execution being described as ready web delivery"
+  ],
+  "live": [
+    {
+      "case": "document",
+      "run_id": "a627868084ec41e9a820543f8b9f8227",
+      "status": "SUCCEEDED",
+      "source": "conversation-document-contract-20261208.json"
+    },
+    {
+      "case": "analysis",
+      "run_id": "a9469341cae4468490c4aca64cd29c15",
+      "status": "SUCCEEDED",
+      "source": "conversation-analysis-contract-20261208.json"
+    },
+    {
+      "case": "software",
+      "run_id": "5f9bcd02dda241f193d4cfda0d83b000",
+      "status": "SUCCEEDED",
+      "source": "conversation-software-contract-retry-20261208.json"
+    }
+  ],
+  "limitations": [
+    "The previously blocked single fresh web -> continuation browser acceptance is now complete.",
+    "One paired live browser sequence establishes this acceptance case, not reliability across arbitrary tasks or completion of every seven-part redesign requirement.",
+    "Changes are not committed or pushed."
+  ],
+  "browser_followup": {
+    "first_delivery": {
+      "run_id": "0734d6b8409843c1aee08d962d1708cc",
+      "workflow": "SUCCEEDED",
+      "deployment_url": "http://127.0.0.1:43680/index.html",
+      "observed": "Chat contained verified feature link; workspace rendered agenda"
+    },
+    "continuation": {
+      "status": "FAILED",
+      "reason": "Feature display label was incorrectly required to equal a page heading; implementation fix added, not yet browser-retested"
+    },
+    "fixes": [
+      "Browser retests can close matching navigation defects, with passing feature paths and execution environment evidence",
+      "Static index and home may be aliases only when successful response bodies match",
+      "QA delegates actual deployment and browser evidence to runtime",
+      "UI refresh uses the result presenter and recognizes its run reference, eliminating the duplicate file-list card"
+    ],
+    "blocker": "Browser auto-review rejected opening localhost:7868 because the approval service usage limit was reached. No alternative browser or indirect execution used."
+  },
+  "latest_browser_acceptance": {
+    "passed": true,
+    "evidence": "conversation-browser-final-20261208.json",
+    "initial_run": "8741bf9f824e4674b03a0d61b6279783",
+    "continuation_run": "f93fbf96d466491986cf53f1a6a54abb",
+    "latest_targeted_regression": {
+      "run": 69,
+      "passed": 68,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0
+    }
+  }
+}

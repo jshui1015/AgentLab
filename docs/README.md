@@ -52,3 +52,5 @@
 - [`archive/`](archive/README.md)：旧分工书、交接文档、阶段报告和已被当前专题取代的早期说明。
 
 默认四个执行角色不是固定四名 Agent。JSON 团队支持 3–9 名 Agent，并可让多个成员映射到同一执行角色；人数、Graph 节点数和并行度互不等价。CLI 与 Gradio 共用 application 层；群聊 ID 与任务子运行 ID 也不能混用。
+
+- [自然语言交互改造与验证记录](conversation-interaction.md)

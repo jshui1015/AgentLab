@@ -1,0 +1,32 @@
+{
+  "provider": "configured DeepSeek",
+  "date": "2026-12-08",
+  "cases": [
+    {
+      "name": "document",
+      "session_id": "3ded12131254472fb26e843983fa334a",
+      "turns": [
+        {
+          "user": "I need an English Markdown handover note for a student workshop organizer. First discuss the structure with me, without creating files yet.",
+          "status": "RETURNED",
+          "answer": "Before drafting, here's the structure I'd propose for the handover note. Tell me what to adjust.\n\n**Proposed structure**\n\n1. **Purpose & audience** — one or two lines: who this note is for (the next organizer) and what it covers.\n2. **Workshop overview** — title, topic, target audience, format (length, sessions), and the goal of the workshop.\n3. **Status snapshot** — what's done, what's in progress, what's not started. A short table works well here.\n4. **Key contacts & roles** — people involved (co-organizers, venue, IT, speakers) and who owns what.\n5. **Logistics** — venue/room, date and time, equipment, materials, catering if any, registration process.\n6. **Content & materials** — slides, handouts, exercises, where files live.\n7. **Timeline / milestones** — key dates leading up to the workshop and on the day.\n8. **Open issues & risks** — unresolved items, dependencies, things to watch.\n9. **Next actions** — concrete to-dos for the incoming organizer, ideally with owners.\n10. **References** — links to files, folders, prior notes.\n\n**A few choices to confirm**\n\n- Should the note be **generic/template** (reusable for any workshop) or **specific** to one workshop? This changes how much I fill in vs. leave as placeholders.\n- Do you want the **status snapshot as a table** or as bullet lists?\n- Roughly how long — a **one-page quick handover** or a **fuller document**?\n\nOnce you confirm these, I can draft the Markdown.",
+          "seconds": 3.3169575999490917
+        },
+        {
+          "user": "Include preparation, registration, waiting-list handling, check-in and cancellation. Keep it under 500 words, with practical steps rather than code. Still just discuss the plan.",
+          "status": "RETURNED",
+          "answer": "Here's the revised plan with your five operational areas folded in, still under 500 words and step-based.\n\n**Revised structure**\n\n1. **Purpose & audience** — one or two lines: who takes over and what this note covers.\n2. **Workshop overview** — title, topic, audience, format, goal.\n3. **Status snapshot** — short table: done / in progress / not started.\n4. **Key contacts & roles** — co-organizers, venue, IT, speakers, and who owns what.\n5. **Preparation** — practical steps: confirm date and room, book equipment, finalize materials, brief helpers, send pre-workshop info to participants.\n6. **Registration** — how people sign up, where the form lives, capacity, what info you collect, confirmation message.\n7. **Waiting-list handling** — how the list is ordered, when to promote people, how to notify them, deadline to respond before moving to the next person.\n8. **Check-in** — on-the-day steps: sign-in sheet or list, name badges, marking attendance, handling walk-ins.\n9. **Cancellation** — participant cancellations (how to process, refill from waiting list) and organizer-side cancellation (who to inform, how, and when).\n10. **Open issues & risks** — unresolved items and dependencies.\n11. **Next actions** — concrete to-dos with owners.\n12. **References** — links to forms, folders, prior notes.\n\n**How the five areas fit**\n\n- They become sections 5–9, in the order you listed, so the note reads as a workflow: prepare → register → manage waiting list → check in → handle cancellations.\n- Each stays as **numbered practical steps**, no code, no tool-specific instructions.\n\n**Still to confirm**\n\n- **Generic template or specific workshop?** This decides whether I use placeholders or real details.\n- **Status snapshot as a table or bullets?** I'd suggest a table for brevity.\n\nWith the 500-word cap, sections 1–4 and 10–12 will be tight — a few lines each — so the five operational areas get most of the space. Say the word and I'll draft it.",
+          "seconds": 4.579561799997464
+        },
+        {
+          "user": "Please create handover.md using the agreed plan now. Do not produce code or search the web.",
+          "status": "RETURNED",
+          "answer": "Your delivery is ready.\n\nAvailable in the workspace: `handover.md`.\n\n<details><summary>Execution details</summary><pre>Run ID: a627868084ec41e9a820543f8b9f8227\nTask status: SUCCEEDED</pre></details>",
+          "seconds": 13.684333799988963
+        }
+      ],
+      "run_id": "a627868084ec41e9a820543f8b9f8227",
+      "status": "SUCCEEDED"
+    }
+  ]
+}

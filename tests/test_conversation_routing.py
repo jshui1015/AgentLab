@@ -79,3 +79,14 @@ class ConversationRoutingTests(unittest.TestCase):
             self.assertEqual(launch.call_args.args[3],'the current app')
 
 if __name__=='__main__':unittest.main()
+
+class InflightRoutingPolicyTests(unittest.TestCase):
+    def test_continuation_of_unfinished_work_is_queued(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock,patch
+        decision={'kind':'continue','action':'none','target':'current','answers_pending':False,'question':''}
+        client=SimpleNamespace(complete_json=Mock(return_value=json.dumps(decision)))
+        with patch('src.config.load_settings',return_value=SimpleNamespace(provider='deepseek')),patch('src.orchestration.runtime.create_agent',return_value=SimpleNamespace(client=client)):
+            result=controls.route_request('Also add a checklist','run',active_task={'status':'RUNNING','run_id':'run'})
+        self.assertEqual(result['kind'],'change')
+        self.assertEqual(result['target_run'],'run')

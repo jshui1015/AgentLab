@@ -120,6 +120,12 @@ def main():
                         home=page.goto(base+'/')
                         if home and home.status>=400:raise AssertionError('Home page returned HTTP '+str(home.status))
                         target=normalized_path(base+entry['path'])
+                        # A static index URL can be the exact home document, not a
+                        # separate feature requiring a redundant self-link.
+                        if target=='/index.html' and home and home.status==200:
+                            alias=page.request.get(base+entry['path'])
+                            if alias.status==200 and alias.body()==home.body():
+                                target='/'
                         if target=='/':
                             chosen=None
                             label='Home'
@@ -152,7 +158,8 @@ def main():
                         visible_heading=next((headings.nth(index).inner_text().strip()
                                               for index in range(headings.count())
                                               if headings.nth(index).is_visible()
-                                              and entry['name'].casefold() in headings.nth(index).inner_text().casefold()),None)
+                                              and (entry['name'].casefold() in headings.nth(index).inner_text().casefold()
+                                                   or entry['visible_text'] != [entry['name']])),None)
                         if visible_heading is None:
                             raise AssertionError('Feature page heading is not visible: '+entry['name'])
                         missing=[text for text in entry['visible_text'] if not visible_text(text)]

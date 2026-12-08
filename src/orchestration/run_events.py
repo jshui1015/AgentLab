@@ -30,6 +30,11 @@ class RunClock:
                            "active_elapsed_seconds": 0.0, "human_wait_elapsed_seconds": 0.0,
                            "total_elapsed_seconds": None}
             self.emit("task.started", created_at=self.timing["started_at"])
+        elif saved:
+            resumed={e['data']['message_id'] for e in self.events if e['event_type']=='conversation.resumed'}
+            for event in list(self.events):
+                if event['event_type']=='conversation.paused' and event['data']['message_id'] not in resumed:
+                    self.emit('conversation.resumed',data={'message_id':event['data']['message_id']})
 
     def emit(self, event_type, node=None, data=None, created_at=None, *, actor_id=None, subtask_id=None):
         with self._lock:
@@ -55,7 +60,13 @@ class RunClock:
         elif event_type == "revision.started":
             activity(f"Starting revision {event.data['revision_no']}")
 
+    def paused(self, message_ids, node=None):
+        known={e['data']['message_id'] for e in self.events if e['event_type']=='conversation.paused'}
+        for identity in message_ids:
+            if identity not in known:self.emit('conversation.paused',node,data={'message_id':identity})
+
     def requested(self, node, result):
+        self.paused(result.get('continuation',{}).get('conversation_pause_ids',()),node)
         request_id = result.get("request_id")
         if request_id and not any(e["event_type"] == "human.requested" and e["data"]["request_id"] == request_id for e in self.events):
             self.emit("human.requested", node, {"request_id": request_id,
@@ -105,4 +116,13 @@ class RunClock:
         now = timing["finished_at"] or utc_now()
         timing["human_wait_elapsed_seconds"] = sum(seconds(e["created_at"], resolved.get(e["data"]["request_id"], now))
             for e in self.events if e["event_type"] == "human.requested")
+        resumed={e['data']['message_id']:e['created_at'] for e in self.events if e['event_type']=='conversation.resumed'}
+        intervals=[(e['created_at'],resumed.get(e['data']['message_id'],now))
+                   for e in self.events if e['event_type']=='conversation.paused']
+        # Several pause messages at one boundary represent one waiting interval.
+        merged=[]
+        for start,end in sorted(intervals):
+            if merged and start<=merged[-1][1]:merged[-1]=(merged[-1][0],max(end,merged[-1][1]))
+            else:merged.append((start,end))
+        timing['human_wait_elapsed_seconds']+=sum(seconds(start,end) for start,end in merged)
         return {"run_events": list(self.events), "timing": timing}

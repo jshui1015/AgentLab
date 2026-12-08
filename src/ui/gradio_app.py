@@ -428,6 +428,9 @@ def _present_run(history, run_id, message):
 def _message_run_id(message):
     if "_run_id" in message:
         return message["_run_id"]
+    if any(marker in message['content'] for marker in ('<summary>Execution details</summary>','<summary>执行详情</summary>')):
+        match=re.search(r'Run ID: ([0-9a-f]{32})',message['content'])
+        return match[1] if match else None
     if message["content"].startswith(("Task status: ", "任务状态：")):
         match = re.search(r"(?m)^(?:Run ID: |运行 ID：)([0-9a-f]{32})\s*$", message["content"])
         return match[1] if match else None
@@ -448,11 +451,16 @@ def _display_history(history):
     display = []
     for message in history:
         view = {key: value for key, value in message.items() if key not in {"_run_id","_submission_error"}}
-        if message["role"] == "assistant" and "_run_id" not in message and _message_run_id(message):
+        if (message["role"] == "assistant" and "_run_id" not in message and _message_run_id(message)
+                and not any(marker in message['content'] for marker in
+                    ('<summary>Execution details</summary>','<summary>执行详情</summary>'))):
             lines = message["content"].splitlines()
             status = lines[0].split("：", 1)[-1].removeprefix("Task status: ").strip()
             view["content"] = _receipt_text(status, " ".join(lines[2:]))
         run_id = _message_run_id(message)
+        if any(marker in str(message.get("content","")) for marker in ("<summary>Execution details</summary>","<summary>执行详情</summary>")):
+            display.append(view)
+            continue
         if run_id:
             from src.application.app_controls import append_delivery
             view["content"] = append_delivery(view["content"], run_id)
@@ -590,9 +598,17 @@ def _group_history(group):
                     except (OSError, ValueError):
                         pass
                 content=_receipt_text(status, detail)
-                if status=='SUCCEEDED':
-                    from src.application.app_controls import append_delivery
-                    content=append_delivery(content,run_id)
+                if status in {'SUCCEEDED','FAILED','CANCELLED'}:
+                    from src.application.conversation_presenter import task_result
+                    from src.application import deployments
+                    try:
+                        checkpoint=runs.read_run_checkpoint(run_id)
+                        task=checkpoint['metadata']['task']
+                        facts={**runs.get_run_status(run_id),'run_id':run_id,
+                               'deployment':deployments.status(run_id,inspect_container=False)}
+                        content=task_result(facts,task.get('output_files',()),task=task,
+                            continuation=bool(checkpoint['metadata'].get('conversation_parent')))
+                    except (OSError,ValueError,KeyError):pass
                 history.append({"role": "assistant", "content": content, "_run_id": run_id})
                 continue
             else:
@@ -850,10 +866,14 @@ def build_app():
         status_text = snapshot["status"]
         label = _TASK_STATES.get(status_text, (status_text, "neutral"))[0]
         message = f"**{label}**"
-        if files:
-            message = ("**Implementation and independent verification are complete.**\n\n"
-                       "Select a filename to preview it here. Use the workspace to download files.\n\n")
-            message += "\n\n".join(_inline_file_preview(name, path) for name, path in files.items())
+        if status_text in {'SUCCEEDED','FAILED','CANCELLED'}:
+            from src.application.conversation_presenter import task_result
+            from src.application import deployments
+            saved=runs.read_run_checkpoint(run_id)
+            task=saved['metadata']['task']
+            message=task_result({**snapshot,'run_id':run_id,
+                'deployment':deployments.status(run_id,inspect_container=False)},
+                task.get('output_files',()),task=task)
         elif records:
             message += "\n\nRespond to the request in the side panel to continue."
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
@@ -913,6 +933,11 @@ def build_app():
                     raise gr.Error("Enter a message.")
                 if group:
                     history, _ = _group_history(group)
+                elif not session_id:
+                    # Publish the chat identity before the long-running worker:
+                    # an in-flight progress question must join this same chat.
+                    from src.application.chat import allocate_chat
+                    session_id=allocate_chat()
                 pending = [*(history or []), {"role": "user", "content": text.strip()}]
                 args = (text, session_id, run_id, attachments, group, role_mode)
             started_at = monotonic()
@@ -945,6 +970,7 @@ def build_app():
             unchanged = [gr.skip()] * output_count
             initial = unchanged.copy()
             if show_chat:
+                initial[1] = session_id
                 initial[3] = ""
                 initial[5] = _display_history(pending)
                 if group:
@@ -1140,7 +1166,7 @@ def build_app():
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
             event(stream_activity(send, len(chat_outputs) + 1, show_chat=True), [*chat_inputs, history],
-                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading, status], show_progress="hidden", api_visibility="private").success(
+                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading, status], show_progress="hidden", concurrency_limit=4, trigger_mode="multiple", api_visibility="private").success(
                 lambda: gr.File(value=None, visible=False), outputs=attachments, api_visibility="private").success(
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")

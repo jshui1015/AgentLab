@@ -62,19 +62,24 @@ class ChatSession:
         self.session_id, self.store, self.client = session_id, store, client
 
     def history(self):
-        return [m.copy() for m in _load(self.store, self.session_id)["messages"]]
+        record=_load(self.store,self.session_id)
+        if 'turns' not in record:return [m.copy() for m in record['messages']]
+        return [message for turn in record['turns'] if not turn.get('rejected') for message in (
+            {'role':'user','content':turn['user']},
+            {'role':'assistant','content':turn['reply'] if turn['reply'] is not None else 'Working on this request…'})]
 
     def clear(self):
         with self.store.lease():
             record = _load(self.store, self.session_id)
             record["messages"] = []
+            record["turns"] = []
             record.pop("pending_input_request", None)
             self.store.save(record)
 
     def reply(self, text):
         return self.respond(text, self.client.complete, SYSTEM_PROMPT)
 
-    def respond(self, text, responder, system_prompt):
+    def respond(self, text, responder, system_prompt, *, message_id=None):
         """Commit a complete turn from an application-owned responder."""
         if not isinstance(text, str) or not text.strip():
             raise ValueError("消息不能为空")
@@ -84,6 +89,15 @@ class ChatSession:
         with self.store.lease():
             record = _load(self.store, self.session_id)
             history = record["messages"]
+            turns=record.setdefault('turns',[{'id':'legacy:'+str(i),'user':history[i]['content'],'reply':history[i+1]['content']} for i in range(0,len(history),2)])
+            turn_id=message_id or uuid4().hex
+            existing=next((t for t in turns if t['id']==turn_id),None)
+            if existing:
+                if existing['user']!=text:raise ValueError('Turn ID is bound to different content')
+                if existing['reply'] is not None:return existing['reply']
+                raise ValueError('This turn is already running')
+            turns.append({'id':turn_id,'user':text,'reply':None})
+            self.store.save(record)
             # Send only complete recent turns; retain the full transcript on disk.
             recent, size = [], len(text) + len(system_prompt)
             for i in range(len(history) - 2, max(-1, len(history) - MAX_CONTEXT_TURNS * 2 - 1), -2):
@@ -96,16 +110,33 @@ class ChatSession:
             user = {"role": "user", "content": text}
             messages = [{"role": "system", "content": system_prompt},
                         *(m.copy() for m in recent), user.copy()]
+        # Model/tool execution must not hold the transcript lease: progress
+        # questions and durable change requests can arrive while a task runs.
+        try:
             answer = responder(messages)
-            if not isinstance(answer, str) or not answer.strip():
-                raise ValueError("模型未返回有效回复")
-            answer = answer.strip()
-            # A task responder may persist an in-flight run link during this turn.
+            if not isinstance(answer,str) or not answer.strip():raise ValueError("模型未返回有效回复")
+        except Exception:
+            with self.store.lease():
+                failed=_load(self.store,self.session_id)
+                for turn in failed.get('turns',[]):
+                    if turn['id']==turn_id:turn['rejected']=True
+                failed['messages']=[m for t in failed.get('turns',[]) if t['reply'] is not None and not t.get('rejected') for m in ({'role':'user','content':t['user']},{'role':'assistant','content':t['reply']})]
+                self.store.save(failed)
+            raise
+        answer = answer.strip()
+        with self.store.lease():
             record = _load(self.store, self.session_id)
-            record.pop("pending_task", None)
-            record["messages"] = history + [user, {"role": "assistant", "content": answer}]
+            pending=record.get("pending_task") or {}
+            if (pending.get('owner_message_id')==message_id if pending.get('owner_message_id') else pending.get('user')==text):
+                record.pop("pending_task", None)
+            # Preserve turns completed by other requests during this response.
+            for turn in record['turns']:
+                if turn['id']==turn_id:turn['reply']=answer
+            record["messages"] = [m for t in record['turns'] if t['reply'] is not None and not t.get('rejected') for m in (
+                {'role':'user','content':t['user']},{'role':'assistant','content':t['reply']})]
             self.store.save(record)
-            return answer
+        return answer
+
 
 
 def list_recent_sessions(limit=20, *, include_timestamp=False):
@@ -154,13 +185,19 @@ def delete_chat(session_id):
         path.unlink()
 
 
-def create_chat():
-    client = _client()
+def allocate_chat():
+    """Allocate local identity only; no model client or network work."""
     session_id = uuid4().hex
     store = CheckpointStore(_session_path(session_id))
     with store.lease():
         store.save({"kind": "chat", "session_id": session_id, "messages": []})
-    return ChatSession(session_id, store, client)
+    return session_id
+
+
+def create_chat():
+    client=_client()
+    session_id=allocate_chat()
+    return ChatSession(session_id,CheckpointStore(_session_path(session_id)),client)
 
 
 def resume_chat(session_id):

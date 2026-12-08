@@ -1,0 +1,89 @@
+{
+  "scope": "Fresh web task -> progress query -> same-chat natural-language continuation -> automatic deployment -> direct browser inspection -> server restart and restored chat display",
+  "provider": "configured real DeepSeek",
+  "records": [
+    {
+      "run_id": "8741bf9f824e4674b03a0d61b6279783",
+      "workflow_status": "SUCCEEDED",
+      "validation": null,
+      "deployment_status": "STOPPED",
+      "url": null,
+      "browser_entry_verification": {
+        "success": true,
+        "steps": [],
+        "features": [
+          {
+            "name": "Workshop Agenda",
+            "path": "/index.html",
+            "purpose": "Offline single-page workshop agenda with visible title and agenda list",
+            "navigation_label": "Home",
+            "visible_heading": "Workshop Agenda",
+            "visible_text": [
+              "Workshop Agenda"
+            ],
+            "passed": true
+          }
+        ],
+        "page_errors": [],
+        "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+        "network": "bridge",
+        "infrastructure_error": false
+      },
+      "sha256": "835cf15e1f9fbfd86ff3839fc34a8b779b518953f337c2f6b1075d2ec0b5e869",
+      "browser_observed_ready_before_upgrade": true
+    },
+    {
+      "run_id": "f93fbf96d466491986cf53f1a6a54abb",
+      "workflow_status": "SUCCEEDED",
+      "validation": null,
+      "deployment_status": "RUNNING",
+      "url": "http://127.0.0.1:44490/",
+      "browser_entry_verification": {
+        "success": true,
+        "steps": [],
+        "features": [
+          {
+            "name": "Event page",
+            "path": "/index.html",
+            "purpose": "Existing event page with unchanged title and agenda, plus a new step-free access note at the bottom",
+            "navigation_label": "Home",
+            "visible_heading": "Workshop Agenda",
+            "visible_text": [
+              "step-free access"
+            ],
+            "passed": true
+          }
+        ],
+        "page_errors": [],
+        "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+        "network": "bridge",
+        "infrastructure_error": false
+      },
+      "sha256": "55ec331289fe59f42eafba37d887b4e91c5066cc04bf574b4afde0f4364e48d6"
+    }
+  ],
+  "artifact_checks": {
+    "original_title_unchanged": true,
+    "agenda_list_unchanged": true,
+    "new_accessibility_note": true
+  },
+  "browser_observations": {
+    "updated_page_opened": "http://127.0.0.1:44490/index.html",
+    "heading": "Workshop Agenda",
+    "accessibility_note_visible": true,
+    "restored_chat_has_both_user_goals": true,
+    "details_folded": true,
+    "no_duplicate_file_list_cards": true,
+    "no_raw_html_details_in_visible_body": true,
+    "english_chat_body": true,
+    "progress_did_not_create_an_extra_run": true
+  },
+  "source_edits_to_generated_application": false,
+  "manual_run_status_edits": false,
+  "acceptance_passed": true,
+  "limits": [
+    "One successful fresh paired browser sequence; does not establish reliability across arbitrary tasks.",
+    "Older failed runs and earlier quota interruption remain in historical evidence."
+  ],
+  "committed": false
+}

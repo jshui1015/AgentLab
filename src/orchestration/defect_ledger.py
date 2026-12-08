@@ -48,6 +48,16 @@ def update(ledger,node_id,result,attempt):
                         and path in document.get('outputs',{}) and path in previous['outputs']
                         and document['outputs'][path]!=previous['outputs'][path] for path in files))
                 if static_match:evidence=document;matches=True
+                required_paths=item.get('browser_paths',[])
+                browser=review.get('browser_acceptance') or {}
+                passed_paths={f.get('path') for f in browser.get('features',[]) if f.get('passed') is True}
+                if (required_paths and browser.get('success') is True and not browser.get('page_errors')
+                        and browser.get('network')=='none' and browser.get('image')
+                        and set(required_paths)<=passed_paths):
+                    evidence={'kind':'runtime_browser_retest','paths':required_paths,
+                        'sha256':hashlib.sha256(json.dumps(browser,sort_keys=True).encode()).hexdigest(),
+                        'image':browser['image'],'attempt':attempt}
+                    matches=True
                 item['status']='RESOLVED' if matches else 'UNVERIFIED'
                 item['retest']=evidence if matches else None
                 item['retest_attempt']=attempt
@@ -57,5 +67,6 @@ def update(ledger,node_id,result,attempt):
         prior=ledger.get(identity,{})
         ledger[identity]={'id':identity,'reporter':node_id,'status':'OPEN','command':defect.get('command',''),
             'expected':defect.get('expected',''),'actual':defect.get('actual',''),'files':defect.get('files',[]),
+            'browser_paths':[f['path'] for f in (review.get('browser_acceptance') or {}).get('features',[]) if f.get('passed') is False and isinstance(f.get('path'),str)],
             'document_review':document,'first_attempt':prior.get('first_attempt',attempt),'last_failure_attempt':attempt,'retest':None,
             'failure_history':prior.get('failure_history',[])+[{'attempt':attempt,'actual':defect.get('actual','')}]}

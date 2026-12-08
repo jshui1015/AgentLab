@@ -23,6 +23,17 @@ _FINISH_ATTEMPTS = 3
 _NO_TESTS = re.compile(r"(?im)^\s*(?:Ran 0 tests\b|NO TESTS RAN\b|no tests ran\b)")
 
 
+def _finish_metadata(arguments, task, events):
+    """Accept declared file references as metadata, never as proof of a pass."""
+    if not isinstance(arguments,dict) or 'files' not in arguments:return arguments
+    files=arguments['files']
+    allowed=set(task.output_files)|set(task.input_files)
+    if not isinstance(files,list) or any(not isinstance(p,str) or p not in allowed for p in files):
+        raise ValueError('finish.files may reference only declared inputs/outputs; it is not execution evidence')
+    events.append({'event_type':'verdict.metadata','files':files,'scope':'metadata only; independent verification still required'})
+    return {k:v for k,v in arguments.items() if k!='files'}
+
+
 def _review_progress(step, max_steps, events, latest_test):
     remaining = max(0, max_steps - step)
     if remaining > 3:
@@ -297,6 +308,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
     if (evidence or {}).get('browser_contract_required'):
         from src.evaluation.browser_contract import instructions as browser_instructions
         history[0]['content'] += (' This final data UI delivery also requires runtime browser verification. Finish with a short Python/document verdict and evidence only. Do not include browser_checks, browser steps, or a browser plan in finish. The runtime uses a separate model request and independent retry budget to build and validate the browser contract after your independent checks pass. Never claim browser execution already passed.')
+    history[0]['content'] += ' Deployment, runtime URLs and browser navigation are checked by the runtime AFTER your source/document verdict passes. Do not reject source delivery merely because an application has not yet been deployed or lacks a hard-coded localhost URL. Do not demand a self-link when the declared feature is the homepage itself. Continue to reject real source defects; never claim deployment or browser verification passed yourself.'
     history.append({"role":"user", "content": json.dumps({"human_clarifications": answers, "human_approvals": list(approvals.values()),
         "acceptance_rule":"核对真实需求澄清和审批决定。澄清列表为空仅表示未发生需求提问，不代表缺少审批。审批以human_approvals为准：APPROVED允许对应动作，REJECTED要求不执行；不得把没有澄清误判为未审批。"}, ensure_ascii=False)})
     if task.clarifications:
@@ -467,12 +479,12 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                     history.append({"role": "assistant", "content": raw})
                 value = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
                 if isinstance(value, dict) and value.get("name") == "finish":
-                    args = value.get("arguments")
+                    args = _finish_metadata(value.get("arguments"),task,events)
                     if (set(value) != {"name", "arguments"} or not isinstance(args, dict)
                             or set(args) - {"defects", "requirement_coverage", "browser_checks"} != {"passed", "feedback"}
                             or type(args["passed"]) is not bool
                             or not isinstance(args["feedback"], str) or not args["feedback"].strip()):
-                        raise ValueError("验收结论格式错误")
+                        raise ValueError("验收结论格式错误：finish requires passed (boolean) and feedback (nonempty string); only defects, requirement_coverage and browser_checks are optional. Unexpected fields: " + str(sorted(set(args)-{"passed","feedback","defects","requirement_coverage","browser_checks"})) if isinstance(args,dict) else "验收结论格式错误：arguments must be an object")
                     defects = args.get("defects", [])
                     if not isinstance(defects, list) or any(
                         not isinstance(item, dict) or set(item) != {"command", "expected", "actual", "files"}

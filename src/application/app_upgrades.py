@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def prepare(saved,new_run,new_container,image_id,docker,*,journal=None,resume_record=None):
-    previous=(saved.get('metadata',{}).get('group_origin') or {}).get('previous_run_id')
+    previous=(saved.get('metadata',{}).get('group_origin') or {}).get('previous_run_id') or saved.get('metadata',{}).get('conversation_parent')
     if not previous:return None
     from src.application import deployments,runs
     if previous==new_run:raise ValueError('Upgrade lineage cannot refer to itself')

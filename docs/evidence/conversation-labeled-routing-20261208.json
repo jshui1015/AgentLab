@@ -1,0 +1,145 @@
+{
+  "scope": "Fixed labeled routing cases only; not a population accuracy estimate or task completion benchmark",
+  "cases": [
+    {
+      "request": "First explain the design; do not build anything yet.",
+      "expected_kind": "discuss",
+      "expected_target": null,
+      "actual": {
+        "kind": "discuss",
+        "action": "none",
+        "target": "current",
+        "answers_pending": false,
+        "question": "",
+        "target_run": null,
+        "request": "First explain the design; do not build anything yet.",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 1.2739508000086062
+    },
+    {
+      "request": "What is a minimum heap?",
+      "expected_kind": "answer",
+      "expected_target": null,
+      "actual": {
+        "kind": "answer",
+        "action": "none",
+        "target": "current",
+        "answers_pending": false,
+        "question": "",
+        "target_run": null,
+        "request": "What is a minimum heap?",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 0.8337701000273228
+    },
+    {
+      "request": "How far have you got?",
+      "expected_kind": "progress",
+      "expected_target": null,
+      "actual": {
+        "kind": "progress",
+        "action": "none",
+        "target": "current",
+        "answers_pending": false,
+        "question": "",
+        "target_run": "active",
+        "request": "How far have you got?",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 0.7158649999764748
+    },
+    {
+      "request": "Please add a troubleshooting checklist while keeping the original sections.",
+      "expected_kind": "change",
+      "expected_target": null,
+      "actual": {
+        "kind": "change",
+        "action": "none",
+        "target": "current",
+        "answers_pending": false,
+        "question": "",
+        "target_run": "active",
+        "request": "Please add a troubleshooting checklist while keeping the original sections.",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 0.6976923000183888
+    },
+    {
+      "request": "Pause the agent work after the current operation, not the application.",
+      "expected_kind": "pause",
+      "expected_target": null,
+      "actual": {
+        "kind": "pause",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "target_run": "active",
+        "request": "Pause the agent work after the current operation, not the application.",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 1.1613596000242978
+    },
+    {
+      "request": "Please continue the paused task.",
+      "expected_kind": "resume",
+      "expected_target": null,
+      "actual": {
+        "kind": "resume",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "target_run": "active",
+        "request": "Please continue the paused task.",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 1.001582299999427
+    },
+    {
+      "request": "Use the inventory report, not the workshop guide, and add stock warnings.",
+      "expected_kind": "continue",
+      "expected_target": "inventory",
+      "actual": {
+        "kind": "continue",
+        "action": "none",
+        "target": "D1",
+        "answers_pending": false,
+        "question": "",
+        "target_run": "inventory",
+        "request": "Use the inventory report, not the workshop guide, and add stock warnings.",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 0.6525025999872014
+    },
+    {
+      "request": "Yes, use SQLite and a name field without login; go ahead.",
+      "expected_kind": "new",
+      "expected_target": null,
+      "actual": {
+        "kind": "new",
+        "action": "none",
+        "target": "current",
+        "answers_pending": true,
+        "question": "",
+        "target_run": null,
+        "request": "Build a shared meeting room app\n\nUser clarification replies:\nQuestion: Shared SQLite and login?\nUser answer: Yes, use SQLite and a name field without login; go ahead.",
+        "_route_model_calls": 1
+      },
+      "passed": true,
+      "seconds": 1.0884866999695078
+    }
+  ],
+  "passed": 8,
+  "total": 8,
+  "wrong_target_selections": 0,
+  "unnecessary_clarifications": 0
+}

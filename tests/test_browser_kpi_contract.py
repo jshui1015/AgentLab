@@ -51,7 +51,7 @@ class BrowserContractTests(unittest.TestCase):
 
 
 class VerifierBrowserRepairTests(unittest.TestCase):
- def test_live_failure_shape_repairs_with_complete_schema(self):
+ def test_invalid_inline_browser_plan_is_deferred_to_runtime(self):
   import json,tempfile
   from pathlib import Path
   from src.evaluation.verifier import verify_with_agent
@@ -73,10 +73,11 @@ class VerifierBrowserRepairTests(unittest.TestCase):
    task=Task('Validate dashboard',root,output_files=('index.html',))
    client=Client();result=verify_with_agent(task,client,evidence={'browser_contract_required':True},max_steps=3)
    self.assertTrue(result['success'],result)
-   self.assertEqual(result['browser_checks'],valid)
-   failures=[e for e in result['verification_events'] if e.get('protocol_failure')]
-   self.assertEqual(len(failures),1)
-   self.assertIn('goto',failures[0]['protocol_failure']['response'])
+   self.assertNotIn('browser_checks',result)
+   self.assertEqual(client.calls,1)
+   deferred=[e for e in result['verification_events'] if e.get('action')=='browser_contract_deferred']
+   self.assertEqual(len(deferred),1)
+   self.assertTrue(deferred[0]['error'])
 
 
 class BrowserSchemaFeedbackTests(unittest.TestCase):

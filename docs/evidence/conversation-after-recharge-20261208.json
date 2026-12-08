@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-08",
+  "branch": "conversation-interaction",
+  "provider": "configured DeepSeek",
+  "retry_message": "Please retry the last update now.",
+  "interrupted_run_id": "2259b06e7e34498d807fb824dfd450dc",
+  "retry_run_id": "d32b860fce55481eab85bae3468dec67",
+  "verified_parent_run_id": "c8ddfbf0e22d4b2ea41ab8a537528719",
+  "status": "SUCCEEDED",
+  "timing": {
+    "started_at": "2026-12-08T06:53:39.090131+00:00",
+    "finished_at": "2026-12-08T06:53:56.804868+00:00",
+    "active_elapsed_seconds": 17.714731800020672,
+    "human_wait_elapsed_seconds": 0,
+    "total_elapsed_seconds": 17.714737,
+    "status": "SUCCEEDED"
+  },
+  "independent_verifier_passed": true,
+  "external_document_checks": {
+    "all_parent_sections_preserved": true,
+    "parent_text_preserved": true,
+    "new_post_event_section": true,
+    "visible_words": 336,
+    "under_400_words": true,
+    "sha256": "fe4240ad70c01de2e122d937860a9a018c438c4b18425aaf461fac1c1262c7ab"
+  },
+  "browser_observed": [
+    "Chat displayed SUCCEEDED for the new run.",
+    "Workspace/chat preview displayed the retained Troubleshooting Checklist and new Post-Event Follow-Up Checklist."
+  ],
+  "analysis_case": {
+    "run_id": "b21fb298b99949b6a5dcf110a26b7421",
+    "status": "SUCCEEDED",
+    "discussion_turns_before_execution": 2,
+    "external_arithmetic_checks": {
+      "regional_totals": [
+        300,
+        350
+      ],
+      "monthly_totals": [
+        320,
+        330
+      ],
+      "total": 650,
+      "month_over_month_percent_rounded": 3.13
+    },
+    "inspection": "Read the actual sales_report.md and compared its tables and formulas against the four supplied records."
+  },
+  "integrity": "No generated business files or run statuses were manually edited. Previous failed runs were retained.",
+  "scope": "Confirms recovery from the balance interruption and an additional multi-turn analysis case; not proof that every item of the original six-part redesign is complete."
+}

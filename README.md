@@ -48,6 +48,8 @@ Install the optional browser interface with `python -m pip install -r requiremen
 
 ## Documentation and status
 
+[Conversation interaction changes and validation](docs-en/conversation-interaction.md) describe the current branch, real-model examples, browser findings and remaining boundaries.
+
 [English documentation](docs-en/README.md) · [中文文档](docs/README.md) · [Architecture](docs/architecture.md) · [Custom teams](docs/custom-teams.md) · [Providers](docs/llm-providers.md). The documentation reflects the current checkout.
 
 - [UI and CLI User Guide](docs/ui-cli-user-guide.md) covers setup, role import, group tasks, approvals, and access to deliverables.

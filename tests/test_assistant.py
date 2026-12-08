@@ -58,7 +58,7 @@ class AssistantTests(unittest.TestCase):
         self.assertIn("帮我实现一个最小堆", definition["goal"])
         self.assertEqual(kwargs["max_revisions"], 1)
         self.assertIn("Task status: SUCCEEDED", answer)
-        self.assertIn(str(self.root / "runs" / self.run_id / "heap.py"), answer)
+        self.assertIn("`heap.py`", answer)
         event.assert_called_once_with(self.run_id)
         self.assertNotIn("pending_task", self.session.session.store.load())
         self.assertEqual(self.session.history()[-1]["content"], answer)
@@ -190,7 +190,8 @@ class AssistantTests(unittest.TestCase):
             execute.assert_not_called()
         self.assertIn("不会重复启动", answer)
         self.assertIn(self.run_id, answer)
-        self.assertNotIn("pending_task", resumed.session.store.load())
+        # A progress/recovery turn must not erase the original in-flight request.
+        self.assertIn("pending_task", resumed.session.store.load())
 
     def test_generated_directory_cannot_escape_via_symlink(self):
         (self.root / "tasks").mkdir()

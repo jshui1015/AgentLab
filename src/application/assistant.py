@@ -221,56 +221,11 @@ def _save_task(task, authorized_inputs=()):
 
 
 def _summary(result, task_path, outputs):
-    lines = [f"Task status: {result['status']}", f"Run ID: {result['run_id']}",
-             f"Task configuration: {task_path}", f"Output directory: {result['workspace']}"]
-    if result["status"] == "SUCCEEDED":
-        origin=result.get("group_origin") or {}
-        previous_id=origin.get("previous_run_id")
-        if previous_id:
-            current=runs.read_run_checkpoint(result["run_id"])["metadata"]["task"]
-            previous=runs.read_run_checkpoint(previous_id)["metadata"]["task"]
-            previous_name=previous.get("name") or ", ".join(previous.get("output_files",()))
-            entries=current.get("feature_entries") or []
-            changes="; ".join(item["name"]+" — "+item["purpose"] for item in entries)
-            if not changes:
-                changes=(current.get("original_user_request") or current.get("goal") or "").strip()[:500]
-            chinese=bool(re.search(r"[\u3400-\u9fff]",current.get("original_user_request","") or current.get("goal","")))
-            if chinese:
-                lines.append(f"基于已有交付「{previous_name}」（运行 {previous_id}），本轮新增或修改：{changes}")
-            else:
-                lines.append(f"Based on existing delivery {previous_name} (run {previous_id}), this continuation added or updated: {changes}")
-        lines.append("Graph verification passed. Deliverables:")
-        lines.extend(str(Path(result["workspace"]) / path) for path in result.get("output_files", outputs))
-    else:
-        lines.append("Verification is incomplete. Check the run status for details.")
-    if result["status"] in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
-        lines.append(f"Review requests: python -m src.cli.app requests --run-id {result['run_id']}")
-    if result.get("error"):
-        lines.append(f"错误：{result['error']}")
-    if result["status"] == "SUCCEEDED":
-        try:
-            current=runs.read_run_checkpoint(result["run_id"])["metadata"]["task"]
-            if current.get("feature_entries"):
-                deployment=result.get("deployment")
-                if deployment is None:
-                    from src.application import deployments
-                    deployment=deployments.status(result["run_id"],inspect_container=False)
-                verification=deployment.get("entry_verification") or {}
-                if deployment.get("status") != "RUNNING" or verification.get("success") is not True:
-                    reason=deployment.get("error") or verification.get("error") or "deployment/browser verification was not run"
-                    lines.append("Feature entries are not verified; no functional URL is available. Reason: "+str(reason)[:500])
-        except (OSError,ValueError):
-            lines.append("Feature entries are not verified; no functional URL is available.")
-    for node_id, node in result.get("results", {}).items():
-        if node.get("success") is False:
-            error = node.get("error") or node.get("feedback") or node.get("execution", {}).get("error")
-            review = node.get("local_verification") or {}
-            error = error or review.get("error") or review.get("feedback")
-            if error:
-                lines.append(f"节点 {node_id}：{str(error)[:1000]}")
-    lines.append(f"Check status: python -m src.cli.app status --run-id {result['run_id']}")
-    from src.application.app_controls import append_delivery
-    return append_delivery("\n".join(lines), result["run_id"], result.get("deployment"))
+    from src.application.conversation_presenter import task_result
+    task={}
+    try:task=runs.read_run_checkpoint(result['run_id'])['metadata']['task']
+    except (OSError,ValueError,KeyError):pass
+    return task_result(result,outputs,task=task,continuation=task_path=='natural-language continuation')
 
 
 class AssistantSession:
@@ -290,30 +245,90 @@ class AssistantSession:
         self.session.clear()
 
     def reply(self, text, *, attachments=()):
+        message_id=uuid4().hex
+        answer=self._reply(text,attachments=attachments,message_id=message_id)
+        from src.application.conversation_service import record_result
+        record_result('chat:'+self.session_id,message_id,{'content':answer})
+        return answer
+
+    def _reply(self, text, *, attachments=(), message_id=None):
         def respond(messages):
             record = chat._load(self.session.store, self.session_id)
+            from copy import deepcopy
+            baseline=deepcopy(record)
+            def save_record():
+                nonlocal baseline
+                updates={k:v for k,v in record.items() if k not in {'messages','version'} and baseline.get(k)!=v}
+                removals=set(baseline)-set(record)-{'messages','version'}
+                with self.session.store.lease():
+                    latest=chat._load(self.session.store,self.session_id)
+                    latest.update(updates)
+                    for key in removals:latest.pop(key,None)
+                    self.session.store.save(latest)
+                baseline=deepcopy(record)
             from src.application.app_controls import respond as app_response,task_context,route_request
             route_pending=record.get('pending_conversation_route')
+            from src.storage.conversation_store import DuplicateMessage
             try:route=route_request(text,record.get('latest_run_id'),history=messages,
-                active_task=task_context(record.get('latest_run_id')),pending=route_pending)
+                active_task=task_context(record.get('latest_run_id')),pending=route_pending,
+                conversation_key='chat:'+self.session_id,message_id=message_id)
+            except DuplicateMessage as exc:return str(exc)
             except (OSError,ValueError):return app_response(text,record.get('latest_run_id'),action='unavailable')
             routed_request=text.strip();routing_answers=[];routing_original=None
             if route:
+                routed_request=route['request']
+                if route['kind'] in {'discuss','answer','progress','change','pause','resume'}:
+                    from src.application.conversation_service import immediate_reply
+                    answer=immediate_reply(route,record.get('latest_run_id'),client=self.session.client,history=messages[1:-1])
+                    if route.get('_execution_result'):
+                        from src.application.conversation_service import record_result
+                        record_result('chat:'+self.session_id,message_id,route['_execution_result'])
+                    if route['kind']=='discuss':
+                        from src.application.conversation_service import record_result
+                        record_result('chat:'+self.session_id,message_id,{'proposal':answer})
+                    return answer
                 if route['kind']=='clarify':
                     original=route_pending['request'] if route['answers_pending'] and route_pending else text.strip()
                     answers=list(route_pending.get('answers',())) if route['answers_pending'] and route_pending else []
                     if route['answers_pending']:answers.append({'question':route_pending['question'],'answer':text.strip()})
                     record['pending_conversation_route']={'request':original,'question':route['question'],'answers':answers}
-                    self.session.store.save(record)
+                    save_record()
                     return route['question']
                 if route['answers_pending'] and route_pending:
                     routing_original=route_pending['request'];routing_answers=[*route_pending.get('answers',()),{'question':route_pending['question'],'answer':text.strip()}]
                     routed_request=route['request']
                 if route_pending:
                     record.setdefault('conversation_route_history',[]).append({**route_pending,'answer':text.strip(),'status':'answered' if route['answers_pending'] else 'superseded'})
-                    record.pop('pending_conversation_route',None);self.session.store.save(record)
+                    record.pop('pending_conversation_route',None);save_record()
                 if route['kind']=='control':
                     return app_response(text,record.get('latest_run_id'),action='task_control' if route['target']=='task' else route['action'])
+            if route and route['kind']=='continue' and not record.get('pending_task'):
+                from src.application.conversation_service import execute_continuation,bind_run,record_result,queued_changes,change_goal,finish_changes
+                parent=route['target_run']
+                from src.application.conversation_service import store as conversation_store
+                owned_state=conversation_store().load('chat:'+self.session_id) or {}
+                if parent not in {record.get('latest_run_id'),owned_state.get('current_delivery_id')}:
+                    raise ValueError('Continuation target is not owned by this chat')
+                record['pending_task']={'user':text.strip(),'task_path':'natural-language continuation','run_id':None,'owner_message_id':message_id}
+                save_record()
+                def continuation_started(identity):
+                    record['latest_run_id']=identity;record['pending_task']['run_id']=identity;save_record()
+                    bind_run('chat:'+self.session_id,identity)
+                    if self.on_task_started:self.on_task_started(identity)
+                changes=queued_changes(parent)
+                if changes:
+                    routed_request=change_goal(changes)+'\nLatest user instruction: '+routed_request
+                durable=conversation_store().load('chat:'+self.session_id)
+                if durable:
+                    durable['original_goal']=routed_request
+                    conversation_store().save('chat:'+self.session_id,durable,durable['version'])
+                result=execute_continuation(routed_request,parent,allowed_run_ids={parent},on_started=continuation_started)
+                if changes:finish_changes(changes,result)
+                record_result('chat:'+self.session_id,message_id,result)
+                if result.get('clarification'):return result['clarification']
+                outputs=runs.read_run_checkpoint(result['run_id'])['metadata']['task']['output_files']
+                prefix='Updated the existing delivery.' if result['status']=='SUCCEEDED' else 'The requested update has not passed verification. The previous verified delivery is preserved.'
+                return _summary(result,'natural-language continuation',outputs)
             pending = record.get("pending_task")
             if pending:
                 run_id = pending.get("run_id")
@@ -340,11 +355,11 @@ class AssistantSession:
                     candidates = correction or pending_input["paths"]
                     request_text = pending_input["request"] + "\n用户补充：" + text.strip()
                 record.pop("pending_input_request", None)
-                self.session.store.save(record)
+                save_record()
 
             def ask_for_inputs(exc):
                 record["pending_input_request"] = {"request": request_text, "paths": candidates}
-                self.session.store.save(record)
+                save_record()
                 return f"输入文件尚未确认，任务未启动：{exc}\n请提供准确的项目内相对路径（如 data/sales.txt），或修正文件后回复“重试”。"
 
             try:
@@ -416,6 +431,9 @@ class AssistantSession:
                 scope = {key: value for key, value in intent.items() if key != "kind"}
                 return loop.run(scope, messages)
             if intent["kind"] != "task":
+                if intent['kind']=='clarify':
+                    from src.application.conversation_service import record_result
+                    record_result('chat:'+self.session_id,message_id,{'clarification':intent['content']})
                 return intent["content"].strip()
             task = intent["task"]
             task = {**task, "goal": task["goal"] + "\n本轮用户原始请求：" + request_text,
@@ -441,12 +459,14 @@ class AssistantSession:
                 path = _save_task(task, authorized)
             except input_access.InputAuthorizationError as exc:
                 return ask_for_inputs(exc)
-            record["pending_task"] = {"user": text.strip(), "task_path": str(path), "run_id": None}
-            self.session.store.save(record)
+            record["pending_task"] = {"user": text.strip(), "task_path": str(path), "run_id": None,"owner_message_id":message_id}
+            save_record()
             def started(run_id):
                 record["pending_task"]["run_id"] = run_id
                 record["latest_run_id"] = run_id
-                self.session.store.save(record)
+                save_record()
+                from src.application.conversation_service import bind_run
+                bind_run('chat:'+self.session_id,run_id)
                 if self.on_task_started is not None:
                     self.on_task_started(run_id)
             try:
@@ -454,11 +474,24 @@ class AssistantSession:
             except (OSError, TypeError, ValueError) as exc:
                 run_id = record["pending_task"]["run_id"]
                 return f"Task incomplete: {exc}\nTask configuration: {path}\nRun ID: {run_id or 'not created'}"
+            from src.application.conversation_service import record_result,queued_changes,finish_changes,change_goal,execute_continuation
+            if result.get('status')=='SUCCEEDED':
+                changes=queued_changes(result['run_id'])
+                if changes:
+                    parent=result['run_id']
+                    result=execute_continuation(change_goal(changes),parent,allowed_run_ids={parent},on_started=started)
+                    finish_changes(changes,result)
+                    if result.get('clarification'):
+                        record_result('chat:'+self.session_id,message_id,result)
+                        return result['clarification']
+                    task={**task,'outputs':runs.read_run_checkpoint(result['run_id'])['metadata']['task']['output_files']}
+            record_result('chat:'+self.session_id,message_id,
+                          {k:result.get(k) for k in ('run_id','status')})
             summary = _summary(result, path, task["outputs"])
             if authorized:
                 summary += "\nFrozen inputs: " + ", ".join(item.relative_path for item in authorized)
             return summary
-        return self.session.respond(text, respond, PLANNER_PROMPT)
+        return self.session.respond(text, respond, PLANNER_PROMPT,message_id=message_id)
 
 
 def create_assistant():

@@ -1,0 +1,13 @@
+{
+  "command": "python -m unittest tests.test_conversation_state tests.test_conversation_service tests.test_conversation_updates tests.test_conversation_recovery tests.test_conversation_routing tests.test_application_messaging tests.test_assistant tests.test_chat_inputs tests.test_app_controls tests.test_semantic_app_controls tests.test_app_upgrades tests.test_application_runs tests.test_scheduler tests.test_graph_revision tests.test_structured_planning tests.test_artifact_contracts tests.test_input_limits tests.test_model_budget tests.test_ui_submission tests.test_verifier tests.test_verdict_metadata tests.test_runtime tests.test_runtime_reliability",
+  "tests": 245,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 7,
+  "successful": true,
+  "environment": {
+    "GIT_CONFIG_COUNT": "0",
+    "AGENTLAB_EXTENDED_UI_TESTS": "1"
+  },
+  "output": "................................................s............s...................s.......s......................s.......................................................................................................s..........s.................\n----------------------------------------------------------------------\nRan 245 tests in 26.039s\n\nOK (skipped=7)\n"
+}

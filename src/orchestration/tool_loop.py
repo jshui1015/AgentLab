@@ -185,6 +185,14 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 "request_id": outcome.request_id, "events": state["events"], "continuation": state}
 
     while state["step"] < max_steps:
+        from src.application.conversation_service import boundary_pause
+        paused=boundary_pause(getattr(executor,'permission_task_id',None) or context.task_id,
+                              state.get('conversation_pause_ids',()))
+        if paused:
+            state['conversation_pause_ids']=[*state.get('conversation_pause_ids',()),*paused]
+            state['history']=agent.history
+            return {'status':'WAITING_HUMAN','error':'Paused at a safe tool boundary by user request.',
+                    'request_id':None,'events':state['events'],'continuation':state}
         try:
             rejected_compacted_write = False
             unavailable_read = None
@@ -401,6 +409,12 @@ def run_tool_loop(task, agent, executor, context, *, continuation=None, max_step
                 return {"status": "FAILED", "error": result.error, "events": state["events"]}
             if bounded_research and action.name in _WEB_LIMITS and not skipped:
                 state["events"][-1]["completed_at"] = datetime.now(timezone.utc).isoformat()
+            if action.name=='run_python' and not result.success:
+                prior_failures=[event for event in state['events'][:-1]
+                    if event.get('action')=='run_python' and event.get('arguments')==action.arguments
+                    and not event.get('result',{}).get('success')]
+                if prior_failures:
+                    result=replace(result,error=result.error+'\nRecovery guidance: repeated validation failure. Compare the reported expected and actual values, inspect the relevant source and make a substantive correction before rerunning. Rewriting identical content or changing the test to match incorrect output does not resolve the failure. For a numeric bound, leave reasonable margin while preserving all requirements.')
             last = result
             state.update(history=agent.history, pending=None, last_result=asdict(last))
             if action.name == "finish" and result.success:
