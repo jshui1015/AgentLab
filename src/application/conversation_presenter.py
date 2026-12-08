@@ -1,12 +1,27 @@
 """Render runtime facts without turning model prose into a success verdict."""
-def progress(snapshot):
+def progress(snapshot, language='en'):
+    from html import escape
+    zh=language=='zh'
     status=snapshot.get('status','UNKNOWN')
     nodes=snapshot.get('subtasks',[])
-    active=[n.get('id','') for n in nodes if n.get('status')=='RUNNING']
     done=sum(n.get('status')=='SUCCEEDED' for n in nodes)
-    return f"Task status: {status}. {done}/{len(nodes)} subtasks completed."+(' Currently running: '+', '.join(active)+'.' if active else '')
+    descriptions={
+      'RUNNING':('Work is in progress.','任务正在进行中。'),
+      'SUCCEEDED':('Execution has finished. See the delivery message for verified results.','执行已结束，请查看交付消息中的验收成果。'),
+      'FAILED':('Execution stopped before verification could complete. The saved requirements remain available for recovery.','执行未能完成验收，已保存的需求仍可用于恢复。'),
+      'WAITING_APPROVAL':('I am waiting for your approval before continuing.','正在等待你的审批，回复后才能继续。'),
+      'WAITING_HUMAN':('I am waiting for your response before continuing.','正在等待你的回复，回复后才能继续。')}
+    pair=descriptions.get(status,('The task is being prepared.','任务正在准备中。'))
+    text=pair[1 if zh else 0]
+    if nodes:text+=f' 已完成 {done}/{len(nodes)} 个步骤。' if zh else f' {done} of {len(nodes)} steps are complete.'
+    active=[str(n.get('id','')) for n in nodes if n.get('status')=='RUNNING']
+    details='Task status: '+status+('\nCurrently running: '+', '.join(active) if active else '')
+    return text+'\n\n<details><summary>'+('执行详情' if zh else 'Execution details')+'</summary><pre>'+escape(details)+'</pre></details>'
 
-def queued(kind):
+def queued(kind, language='en'):
+    if language=='zh':
+        if kind=='pause':return '已收到暂停请求。当前动作结束后，任务会在安全边界暂停。'
+        return '已保存你的变更。当前版本通过验收后，会在新版本中应用；如果当前任务失败，变更会保留用于恢复。'
     if kind=='pause':return 'Pause requested. The current action may still be running; execution will pause at a safe boundary.'
     return 'Your changes have been saved. Once the current version passes verification, I will apply them in a new version. If this run fails, the changes will remain saved for recovery.'
 
@@ -68,7 +83,7 @@ def task_result(result, outputs=(), *, task=None, continuation=False, language=N
                              '部署尚未完成，目前没有经过验证的链接。'))
     elif status=='SUCCEEDED':
         lines.append(say('Available in the workspace: ','可在工作区查看：')+
-            ', '.join('`'+str(n).replace('`','')+'`' for n in result.get('output_files',outputs))+say('.','。'))
+            ', '.join('['+str(n).replace('[','').replace(']','')+'](#artifact-'+__import__('urllib.parse',fromlist=['quote']).quote(__import__('json').dumps([result.get('run_id',''),str(n)],ensure_ascii=False),safe='')+')' for n in result.get('output_files',outputs))+say('.','。'))
     errors=[str(result['error'])] if result.get('error') else []
     failures=[n for n in result.get('results',{}).values() if n.get('success') is False]
     for key,node in result.get('results',{}).items():

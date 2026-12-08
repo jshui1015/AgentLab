@@ -58,7 +58,7 @@ class AssistantTests(unittest.TestCase):
         self.assertIn("帮我实现一个最小堆", definition["goal"])
         self.assertEqual(kwargs["max_revisions"], 1)
         self.assertIn("Task status: SUCCEEDED", answer)
-        self.assertIn("`heap.py`", answer)
+        self.assertIn("[heap.py](#artifact-", answer)
         event.assert_called_once_with(self.run_id)
         self.assertNotIn("pending_task", self.session.session.store.load())
         self.assertEqual(self.session.history()[-1]["content"], answer)

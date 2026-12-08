@@ -94,6 +94,9 @@ def _classify(text, run_id, *, history=(), active_task=None, candidates=(), pend
                     or type(value['answers_pending']) is not bool or value['answers_pending'] and not pending
                     or len(value['question'])>600 or value['kind']!='control' and value['action']!='none'):
                 raise ValueError('Invalid route schema, operation, target, or pending-answer flag')
+            if (value['kind']=='clarify' and not re.search(r'[\u3400-\u9fff]',text)
+                    and re.search(r'[\u3400-\u9fff]',value['question'])):
+                raise ValueError('Write the clarification question in the language of the current user message; English input requires an English question')
             validate_acts(value.get('acts',[]),text)
             supplied=set()
             for message in history:
@@ -269,6 +272,7 @@ def route_request(text, run_id, *, history=(), active_task=None, candidates=(), 
             state['pending_question']={'id':uuid4().hex,'text':decision['question'],'reason':'unresolved_target_or_material_requirement','request_id':state['request_id']}
         elif decision['kind'] in {'change','pause'}:
             state['pending_changes'].append({'message_id':message_id,'text':text,'kind':decision['kind'],'status':'QUEUED'})
+        decision['_reply_language']=state.get('language') or ('zh' if re.search(r'[\u3400-\u9fff]',text) else 'en')
         db.save(conversation_key,state,state['version'])
         if row:
             db.transition(conversation_key,message_id,'RECEIVED','INTERPRETED',decision=decision)
@@ -290,29 +294,31 @@ def record_result(conversation_key,message_id,result):
 
 def immediate_reply(decision, active_run, client=None, history=()):
     from src.application.conversation_presenter import progress,queued
+    language=decision.get('_reply_language') or ('zh' if re.search(r'[\u3400-\u9fff]',decision.get('request','')) else 'en')
+    def say(en,zh):return zh if language=='zh' else en
     if decision['kind']=='progress':
         from src.application import runs
-        if not active_run:return 'No task is currently running.'
-        try:return progress(runs.get_run_status(active_run))
-        except runs.RunPreparing:return 'The task has started and is preparing its execution plan.'
+        if not active_run:return say('No task is currently running.','当前没有正在执行的任务。')
+        try:return progress(runs.get_run_status(active_run),language)
+        except runs.RunPreparing:return say('The task has started and is preparing its execution plan.','任务已启动，正在准备执行计划。')
     if decision['kind'] in {'change','pause'}:
-        answer=queued(decision['kind'])
+        answer=queued(decision['kind'],language)
         if any(a['type']=='ask_progress' for a in decision.get('acts',[])) and active_run:
             from src.application import runs
-            answer=progress(runs.get_run_status(active_run))+'\n\n'+answer
+            answer=progress(runs.get_run_status(active_run),language)+'\n\n'+answer
         return answer
     if decision['kind']=='resume':
         from src.application import runs
         from src.application.human_requests import list_requests
-        if not active_run:return 'There is no paused task to resume.'
+        if not active_run:return say('There is no paused task to resume.','当前没有可恢复的暂停任务。')
         snapshot=runs.get_run_status(active_run)
         if snapshot['status'] not in {'WAITING_HUMAN','WAITING_APPROVAL'} or not snapshot.get('can_resume'):
-            return 'The task is not paused at a resumable boundary.'
+            return say('The task is not paused at a resumable boundary.','任务尚未处于可恢复的暂停状态。')
         if any(r.get('status')=='PENDING' for r in list_requests(active_run)):
-            return 'Please answer the pending question or approval request before resuming.'
+            return say('Please answer the pending question or approval request before resuming.','请先回复待处理的问题或审批请求，再恢复任务。')
         result=runs.resume_run(active_run)
         decision['_execution_result']={k:result.get(k) for k in ('run_id','status')}
-        return progress(result)
+        return progress(result,language)
     if decision['kind'] in {'discuss','answer'}:
         if client is None:
             from src.application.chat import _client

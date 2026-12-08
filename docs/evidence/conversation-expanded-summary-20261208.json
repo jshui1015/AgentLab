@@ -1,0 +1,227 @@
+{
+  "baseline": "624add2",
+  "real_api": "DeepSeek",
+  "scope": "Expanded fixed acceptance set, not a population reliability estimate",
+  "routing": {
+    "passed": 11,
+    "total": 11,
+    "wrong_targets": 0,
+    "unnecessary_clarifications": 0,
+    "model_calls": 12
+  },
+  "observed_reply_seconds": {
+    "count": 12,
+    "min": 1.232104499998968,
+    "median": 3.489969399990514,
+    "max": 24.815472099988256,
+    "note": "Includes synchronous execution for implementation turns; routing-only timings are stored separately."
+  },
+  "requirement_checks": [
+    {
+      "name": "software discussion waits",
+      "passed": true,
+      "scope": "Actual persisted outcomes, first two turns; classification alone is not execution"
+    },
+    {
+      "name": "software executes once",
+      "passed": true,
+      "scope": "Persisted Graph outcomes in three-turn sequence"
+    },
+    {
+      "name": "document discussion waits",
+      "passed": true,
+      "scope": "Actual persisted outcomes, first two turns; classification alone is not execution"
+    },
+    {
+      "name": "document executes once",
+      "passed": true,
+      "scope": "Persisted Graph outcomes in three-turn sequence"
+    },
+    {
+      "name": "analysis discussion waits",
+      "passed": true,
+      "scope": "Actual persisted outcomes, first two turns; classification alone is not execution"
+    },
+    {
+      "name": "analysis executes once",
+      "passed": true,
+      "scope": "Persisted Graph outcomes in three-turn sequence"
+    },
+    {
+      "name": "analysis 650",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "analysis 300",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "analysis 350",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "analysis 320",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "analysis 330",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "analysis 50%",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "analysis 25%",
+      "passed": true,
+      "scope": "Fixed supplied dataset arithmetic, text presence plus manual table review"
+    },
+    {
+      "name": "queued requirement preparation",
+      "passed": true,
+      "scope": "Final document requirement-presence check"
+    },
+    {
+      "name": "queued requirement registration",
+      "passed": true,
+      "scope": "Final document requirement-presence check"
+    },
+    {
+      "name": "queued requirement waiting",
+      "passed": true,
+      "scope": "Final document requirement-presence check"
+    },
+    {
+      "name": "queued requirement check-in",
+      "passed": true,
+      "scope": "Final document requirement-presence check"
+    },
+    {
+      "name": "queued requirement cancellation",
+      "passed": true,
+      "scope": "Final document requirement-presence check"
+    },
+    {
+      "name": "queued requirement troubleshooting",
+      "passed": true,
+      "scope": "Final document requirement-presence check"
+    },
+    {
+      "name": "mixed no duplicate start",
+      "passed": true,
+      "scope": "Exactly initial run plus requested continuation"
+    },
+    {
+      "name": "restart waits",
+      "passed": true,
+      "scope": "Separate Python processes"
+    },
+    {
+      "name": "restart completes",
+      "passed": true,
+      "scope": "Actual resumed execution"
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "8b1fe7bdc9234ca5a3afad1bef73943e",
+      "workflow_status": "SUCCEEDED",
+      "artifact_validation": {},
+      "timing": {
+        "started_at": "2026-12-08T12:25:43.848767+00:00",
+        "finished_at": "2026-12-08T12:26:05.702750+00:00",
+        "active_elapsed_seconds": 21.85397960001137,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 21.853983,
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "run_id": "99f93502474848c392f79506ee651e0e",
+      "workflow_status": "SUCCEEDED",
+      "artifact_validation": {},
+      "timing": {
+        "started_at": "2026-12-08T12:26:17.167618+00:00",
+        "finished_at": "2026-12-08T12:26:24.944319+00:00",
+        "active_elapsed_seconds": 7.776697999972384,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 7.776701,
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "run_id": "fed08a1ace244ee28a7e52fc999ec5dd",
+      "workflow_status": "SUCCEEDED",
+      "artifact_validation": {},
+      "timing": {
+        "started_at": "2026-12-08T12:26:33.347591+00:00",
+        "finished_at": "2026-12-08T12:26:50.899936+00:00",
+        "active_elapsed_seconds": 17.552340399997775,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 17.552345,
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "run_id": "e364784d09654aa0aca2d3d8731bcb18",
+      "workflow_status": "SUCCEEDED",
+      "artifact_validation": {},
+      "timing": {
+        "started_at": "2026-12-08T12:27:59.801529+00:00",
+        "finished_at": "2026-12-08T12:28:17.693599+00:00",
+        "active_elapsed_seconds": 17.892065099964384,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 17.89207,
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "run_id": "c5c7d3b3f12147fd8377474141ee8889",
+      "workflow_status": "SUCCEEDED",
+      "artifact_validation": {},
+      "timing": {
+        "started_at": "2026-12-08T12:28:19.993731+00:00",
+        "finished_at": "2026-12-08T12:28:39.192970+00:00",
+        "active_elapsed_seconds": 19.19923420000123,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 19.199239,
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "run_id": "f5c1e6c43f8145bf8502e3e7ddd46e23",
+      "workflow_status": "SUCCEEDED",
+      "artifact_validation": {},
+      "timing": {
+        "started_at": "2026-12-08T12:32:03.245646+00:00",
+        "finished_at": "2026-12-08T12:32:19.553273+00:00",
+        "active_elapsed_seconds": 16.30761270003859,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 16.307627,
+        "status": "SUCCEEDED"
+      }
+    }
+  ],
+  "regression": {
+    "run": 92,
+    "passed": 87,
+    "skipped": 5
+  },
+  "recovery_scope": "Failure retry and two-candidate correction use real routing with fixed runtime candidates plus deterministic recovery tests; no new induced-failure full Graph run.",
+  "browser_scope": "Previously verified web pair 8741bf9f824e4674b03a0d61b6279783 -> f93fbf96d466491986cf53f1a6a54abb; new workspace links validated by protocol regression, not a new browser session.",
+  "history": [
+    "First restart trial exposed Chinese clarification to English input; retained unchanged. Language guard added and second trial passed.",
+    "Initial combined regression inherited invalid Git config environment. GIT_CONFIG_COUNT=0 restores the documented test environment."
+  ],
+  "limitations": [
+    "Requirement presence checks are bounded and do not prove all document quality.",
+    "No universal zero-error claim; repeated-question and target metrics apply only to labeled cases.",
+    "Five optional tests skipped; event-loop ResourceWarnings remain."
+  ]
+}

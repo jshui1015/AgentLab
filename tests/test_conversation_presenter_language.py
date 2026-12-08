@@ -48,3 +48,20 @@ class PresenterLanguageTests(unittest.TestCase):
             text=task_result({'status':'FAILED','run_id':'a'*32,'error':'raw diagnostic'},task={'goal':goal})
             shown=_display_history([{'role':'assistant','content':text}])
             self.assertEqual(shown[0]['content'],text)
+
+    def test_chinese_progress_and_queue_do_not_expose_internal_nodes(self):
+        from src.application.conversation_presenter import progress,queued
+        text=progress({'status':'RUNNING','subtasks':[{'id':'private_coder_node','status':'RUNNING'}]},'zh')
+        self.assertIn('正在进行',self.body(text))
+        self.assertNotIn('private_coder_node',self.body(text))
+        self.assertIn('private_coder_node',text)
+        self.assertIn('已保存',queued('change','zh'))
+        self.assertIn('暂停请求',queued('pause','zh'))
+
+    def test_document_navigation_uses_workspace_protocol(self):
+        text=task_result({'status':'SUCCEEDED','output_files':['notes/meeting plan.md']})
+        from urllib.parse import unquote
+        import json
+        target=text.split('#artifact-',1)[1].split(')',1)[0]
+        self.assertEqual(json.loads(unquote(target)),['','notes/meeting plan.md'])
+        self.assertNotIn('file://',text)

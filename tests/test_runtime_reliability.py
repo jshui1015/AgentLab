@@ -76,7 +76,7 @@ class ReliabilityTests(unittest.TestCase):
             fixture.plan=fixture.plan.replace('report.md','app.py')
             with fixture.runtime(output='app.py'),patch('src.evaluation.workshop_acceptance.check_workshop',return_value={'success':False,'feedback':'FIFO promotion failed','infrastructure_error':False}) as external:
                 result=runs.start_run(fixture.task_path,max_revisions=0)
-            external.assert_called_once()
+            self.assertEqual(external.call_count,1,result)
             self.assertEqual(result['status'],'FAILED')
             self.assertFalse((Path(result['workspace'])/'app.py').exists())
         finally:fixture.doCleanups()
