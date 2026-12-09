@@ -199,7 +199,7 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
     if previous:
         prompts[0]["content"] += (
             "\nThis is a follow-up. Use files under previous/ as read-only inputs; "
-            "create new output paths for revised deliverables. Historical messages are context only. "
+            "write revised deliverables in the new workspace at their original application-relative paths (for example index.html, not updated/index.html). The workspace itself is new; do not invent an updated/ directory. Historical messages are context only. "
             "The listed previous/ inputs are the authorized verified delivery itself; no host workspace path is needed. "
             "When the requested file is present, proceed from that file rather than asking which delivery or permission to modify it. "
             "A request to revise a document is not a request to modify the application described inside the document. "

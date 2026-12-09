@@ -73,7 +73,8 @@ def delivery_text(state, chinese=False):
                 purpose=_markdown_label(entry['purpose'])
                 lines.append(f"- [{label}]({origin+entry['path']}) — {purpose} · "+
                              ("已验证" if chinese else "Verified"))
-        lines.append(f"- [{'应用首页' if chinese else 'Application home'}]({origin}/)")
+        if not any(e['path'] in {'/','/index.html'} for e in entries):
+            lines.append(f"- [{'应用首页' if chinese else 'Application home'}]({origin}/)")
         lines.append("仅限运行 AgentLab 的这台电脑访问。可在这里要求停止或重启。" if chinese else
                      "Local to this computer. Ask here to stop or restart it.")
         return "\n\n".join((lines[0],"\n".join(lines[1:-1]),lines[-1])) if len(lines)>2 else "\n\n".join(lines)
@@ -130,6 +131,13 @@ def respond(text, run_id, action=None, *, history=(), active_task=None):
         return "你指的是当前应用、正在执行的任务，还是其他应用？" if chinese else "Do you mean the current app, the running task, or another application?"
     if not run_id:
         return "当前对话还没有关联的应用。" if chinese else "There is no application associated with this conversation yet."
+    if action in {'stop','open','status','restart'}:
+        try:
+            from src.application.delivery_view import context
+            resolved=context(run_id)
+            if resolved and resolved.get('available'):
+                run_id=resolved['available_run_id']
+        except (OSError,ValueError,KeyError):pass
     try:
         state = getattr(deployments, action)(run_id) if action in {'start','stop','restart'} else deployments.status(run_id, force=True)
         return delivery_text(state,chinese) or ("该任务没有已部署的应用。" if chinese else "This task has no deployed application.")

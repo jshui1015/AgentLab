@@ -14,6 +14,9 @@ def progress(snapshot, language='en'):
     pair=descriptions.get(status,('The task is being prepared.','任务正在准备中。'))
     text=pair[1 if zh else 0]
     if nodes:text+=f' 已完成 {done}/{len(nodes)} 个步骤。' if zh else f' {done} of {len(nodes)} steps are complete.'
+    goals=[str(n.get('goal','')).strip()[:180] for n in nodes if n.get('status')=='RUNNING' and n.get('goal')]
+    if goals:
+        text+=(' 当前正在处理：' if zh else ' Currently working on: ')+__import__('html').escape('; '.join(goals))+('。' if zh else '.')
     active=[str(n.get('id','')) for n in nodes if n.get('status')=='RUNNING']
     details='Task status: '+status+('\nCurrently running: '+', '.join(active) if active else '')
     return text+'\n\n<details><summary>'+('执行详情' if zh else 'Execution details')+'</summary><pre>'+escape(details)+'</pre></details>'
@@ -28,13 +31,13 @@ def queued(kind, language='en'):
 
 def _language(task, language=None):
     import re
-    selected=language or task.get('output_language') or task.get('language')
+    selected=language or task.get('reply_language') or task.get('language')
     if selected in {'en','zh'}:return selected
     goal=task.get('original_user_request') or task.get('goal') or ''
     return 'zh' if re.search(r'[\u3400-\u9fff]',goal) else 'en'
 
 
-def task_result(result, outputs=(), *, task=None, continuation=False, language=None):
+def task_result(result, outputs=(), *, task=None, continuation=False, language=None, organizer=None, natural=False):
     """Present trusted state in one language; raw diagnostics stay in details."""
     from html import escape
     from src.application.app_controls import delivery_text
@@ -62,7 +65,29 @@ def task_result(result, outputs=(), *, task=None, continuation=False, language=N
     else:
         title=say('This update has not passed verification.' if continuation else 'This task has not passed verification.',
                   '本次更新尚未通过验收。' if continuation else '本次任务尚未通过验收。')
+    if status=='WAITING_HUMAN' and result.get('run_id'):
+        try:
+            from src.application.human_requests import list_requests
+            if not list_requests(result['run_id']):
+                title=say('The task is paused at a safe boundary. Ask me to continue when ready.','任务已在安全边界暂停，准备好后可以让我继续。')
+        except (OSError,ValueError):pass
     lines=[title]
+    from src.application.conversation_facts import result_facts,render
+    facts=result_facts(result,task,outputs)
+    if facts:
+        if natural:
+            from src.application.natural_reply import runtime_compose
+            lines.append(runtime_compose(facts,'zh' if zh else 'en',result.get('run_id'),organizer))
+        else:lines.append(render(facts,'zh' if zh else 'en',organizer=organizer))
+    from src.application.delivery_view import context
+    try:version=context(result.get('run_id',''))
+    except Exception:version=None  # Presentation lookup must never change execution outcome.
+    if version and status=='SUCCEEDED' and web and ready and len(entries)==1:
+        deployment={**deployment,'feature_entries':[{**entries[0],'name':version['display_name']}]}
+    if version and (status!='SUCCEEDED' or web and not ready) and version.get('available'):
+        lines.append(say('The previous usable version remains available.','之前可用的版本仍可访问。'))
+        lines.append(delivery_text(version['available'],chinese=zh))
+
     if status=='SUCCEEDED' and web:
         if ready:
             lines.append(delivery_text(deployment,chinese=zh))
@@ -97,16 +122,22 @@ def task_result(result, outputs=(), *, task=None, continuation=False, language=N
             lines.append(say('The verification environment encountered a problem; the result remains unverified.',
                              '验收环境出现问题，成果尚未完成验证。'))
         elif any((n.get('browser_acceptance') or {}).get('success') is False for n in failures):
-            lines.append(say('The page has not passed browser checks. This version is not ready to use.',
-                             '页面尚未通过浏览器检查，本版本暂未完成交付。'))
+            lines.append(say('The new version has not passed browser checks. Any previous-version link above opens the older usable version.',
+                             '新版尚未通过浏览器检查。上方如有旧版链接，打开的是仍可使用的旧版。'))
         else:
             lines.append(say('Verification did not finish successfully. The result cannot yet be treated as complete.',
                              '验收尚未成功完成，目前不能将成果视为已完成。'))
     details='Run ID: '+str(result.get('run_id',''))+'\nTask status: '+status
-    if errors:details+='\n'+'\n'.join(errors)
+
     if deployment:
         details+='\nDeployment status: '+str(deployment.get('status','UNKNOWN'))
-        if deployment.get('error'):details+='\n'+str(deployment['error'])
+        if deployment.get('error'):errors.append(str(deployment['error']))
+    timing=result.get('timing') or {}
+    for key,label_text in (('active_elapsed_seconds','Active seconds'),('human_wait_elapsed_seconds','Human wait seconds')):
+        if isinstance(timing.get(key),(int,float)):details+='\n'+label_text+': '+str(round(timing[key],2))
+    if task.get('original_user_request') or task.get('goal'):details+='\nOriginal goal: '+str(task.get('original_user_request') or task.get('goal'))
+    if facts:details+='\nEvidence: '+', '.join(f.id+' ← '+f.source for f in facts)
     label=say('Execution details','执行详情')
-    lines.append('<details><summary>'+label+'</summary><pre>'+escape(details)+'</pre></details>')
+    diagnostic='<details><summary>'+say('Diagnostics','诊断记录')+'</summary><pre>'+escape('\n'.join(errors))+'</pre></details>' if errors else ''
+    lines.append('<details><summary>'+label+'</summary><pre>'+escape(details)+'</pre>'+diagnostic+'</details>')
     return '\n\n'.join(lines)

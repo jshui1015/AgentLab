@@ -38,7 +38,7 @@ class ConversationUpdateTests(unittest.TestCase):
    self.assertEqual(other.respond('Progress?',lambda _: 'Running','system'),'Running')
    release.set();t.join(4);self.assertFalse(t.is_alive());self.assertEqual(errors,[])
    contents=[m['content'] for m in session.history()]
-   self.assertEqual(contents,['Build it','Task finished','Progress?','Running'])
+   self.assertEqual(contents,['Build it','Progress?','Running','Task finished'])
 
  def test_failed_change_retains_requirements_for_retry_and_stops_after_success(self):
   with tempfile.TemporaryDirectory() as d,patch.object(runs,'PROJECT_ROOT',Path(d)):

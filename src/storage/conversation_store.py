@@ -18,6 +18,9 @@ class ConversationStore:
         if self.path.is_symlink(): raise ValueError("Conversation database cannot be a symbolic link")
         with self.connection() as db:
             db.executescript("""
+            CREATE TABLE IF NOT EXISTS execution_operations(
+              operation_key TEXT PRIMARY KEY, status TEXT NOT NULL, result TEXT, created REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS delivery_versions(run_id TEXT PRIMARY KEY, delivery_id TEXT NOT NULL, current_run_id TEXT NOT NULL, name TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS conversations(id TEXT PRIMARY KEY, version INTEGER NOT NULL, state TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS conversation_inbox(
               conversation_id TEXT NOT NULL, message_id TEXT NOT NULL, text TEXT NOT NULL,
@@ -111,3 +114,28 @@ class ConversationStore:
             'routing_seconds':sum(e.get('seconds',0) for e in routing),
             'per_turn_routing':routing,
             'scope':'Observed routing and inbox metrics. Semantic wrong-target and repeated-question rates require externally labeled conversation cases.'}
+
+    def index_delivery(self,item):
+        with self.connection() as db:
+            for run_id in item['versions']:
+                db.execute('INSERT INTO delivery_versions VALUES(?,?,?,?) ON CONFLICT(run_id) DO UPDATE SET current_run_id=excluded.current_run_id,name=excluded.name',
+                    (run_id,item['id'],item['current_run_id'],item['name']))
+
+    def delivery_version(self,run_id):
+        with self.connection() as db:
+            row=db.execute('SELECT * FROM delivery_versions WHERE run_id=?',(run_id,)).fetchone()
+        return dict(row) if row else None
+
+    def claim_execution(self,key):
+        with self.connection() as db:
+            cur=db.execute("INSERT OR IGNORE INTO execution_operations VALUES(?,'CLAIMED',NULL,?)",(key,time.time()))
+            return cur.rowcount==1
+
+    def execution_result(self,key):
+        with self.connection() as db:
+            row=db.execute('SELECT * FROM execution_operations WHERE operation_key=?',(key,)).fetchone()
+        return dict(row) if row else None
+
+    def complete_execution(self,key,result):
+        with self.connection() as db:
+            db.execute("UPDATE execution_operations SET status='COMPLETED',result=? WHERE operation_key=? AND status='CLAIMED'",(json.dumps(result,ensure_ascii=False),key))

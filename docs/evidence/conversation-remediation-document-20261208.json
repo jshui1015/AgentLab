@@ -1,0 +1,32 @@
+{
+  "provider": "configured DeepSeek",
+  "date": "2026-12-08",
+  "cases": [
+    {
+      "name": "document",
+      "session_id": "3df72a1115244b368555fcdd6edeb41d",
+      "turns": [
+        {
+          "user": "I need an English Markdown handover note for a student workshop organizer. First discuss the structure with me, without creating files yet.",
+          "status": "RETURNED",
+          "answer": "Here's a proposed structure for the handover note. Nothing has been created yet — this is just the outline for us to discuss.\n\n**Proposed sections:**\n\n1. **Purpose & audience** — one or two lines stating who this note is for (the incoming organizer) and what it covers.\n\n2. **Workshop overview** — title, topic, target student audience, format (in-person/online), duration, and the general goal of the workshop.\n\n3. **Key contacts** — roles and names (or placeholders) for co-organizers, faculty sponsor, venue/IT staff, and any vendors.\n\n4. **Timeline / milestones** — the main phases (planning, promotion, logistics, delivery, follow-up) with what needs to happen in each.\n\n5. **Logistics checklist** — room booking, equipment, materials, refreshments, sign-up/registration, accessibility needs.\n\n6. **Promotion & communications** — channels used, key messages, and where promotional assets live.\n\n7. **Budget & finances** — cost categories, approval process, and reimbursement notes.\n\n8. **Day-of run sheet** — a simple sequence of activities and who owns each.\n\n9. **Risks & contingencies** — common problems and fallback plans.\n\n10. **Open items & next steps** — what's unfinished and what the successor should pick up first.\n\n11. **Resources & links** — where documents, templates, and past materials are stored.\n\nA few questions to shape it:\n\n- Should the note be **generic/template-style** (reusable for future workshops) or **specific to one particular workshop**?\n- Roughly how long should it be — a concise 1–2 pages, or a fuller document?\n- Are there sections above you'd drop or add (e.g., a feedback/survey section after the event)?\n\nOnce we settle the structure, I can draft the Markdown.",
+          "seconds": 4.306624000018928
+        },
+        {
+          "user": "Include preparation, registration, waiting-list handling, check-in and cancellation. Keep it under 500 words, with practical steps rather than code. Still just discuss the plan.",
+          "status": "RETURNED",
+          "answer": "Here's the revised plan, still discussion only — no files created.\n\n**Adjusted structure (under 500 words, practical steps, no code):**\n\n1. **Purpose & audience** — one line: who this is for and what it covers.\n\n2. **Workshop overview** — title, topic, audience, format, duration, goal.\n\n3. **Key contacts** — roles and names/placeholders.\n\n4. **Preparation** — the pre-event steps: confirm venue and equipment, finalize materials, set up the registration form, agree the capacity number, and brief helpers. Keep it as a short ordered list.\n\n5. **Registration** — how students sign up, what information is collected, the confirmation message, and the registration deadline.\n\n6. **Waiting-list handling** — how the waitlist is ordered, when and how people are promoted when spots open, and the response window before moving to the next person.\n\n7. **Check-in** — day-of process: sign-in method, verifying attendees against the list, handling walk-ins, and marking no-shows.\n\n8. **Cancellation** — both sides: how attendees cancel and how that triggers a waitlist promotion; and what to do if the organizer must cancel or postpone (notify, refund, reschedule).\n\n9. **Day-of run sheet** — brief sequence of activities and owners.\n\n10. **Open items & next steps** — unfinished tasks for the successor.\n\n11. **Resources & links** — where documents and templates live.\n\n**Changes from before:** I folded the old logistics/promotion/budget/risks sections into the new preparation and cancellation steps to stay under 500 words, and made registration, waiting-list, check-in, and cancellation their own sections as you asked.\n\n**Two things to confirm:**\n\n- Should **budget and promotion** be dropped entirely, or kept as one short line each inside preparation?\n- For **cancellation**, do you want both attendee-side and organizer-side covered, or only attendee cancellations?\n\nOnce you confirm, I'll draft the Markdown.",
+          "seconds": 3.166158100008033
+        },
+        {
+          "user": "Please create handover.md using the agreed plan now. Do not produce code or search the web.",
+          "status": "RETURNED",
+          "answer": "Your delivery is ready.\n\nAvailable in the workspace: [handover.md](#artifact-%5B%22f382171b049545a8b11f0185a3930b89%22%2C%20%22handover.md%22%5D).\n\n<details><summary>Execution details</summary><pre>Run ID: f382171b049545a8b11f0185a3930b89\nTask status: SUCCEEDED\nDeployment status: NOT_APPLICABLE\nNo supported web application was found in the verified delivery (Flask, Python HTTPServer or standalone index.html).</pre></details>",
+          "seconds": 12.30246310000075
+        }
+      ],
+      "run_id": "f382171b049545a8b11f0185a3930b89",
+      "status": "SUCCEEDED"
+    }
+  ]
+}

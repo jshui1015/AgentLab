@@ -122,7 +122,7 @@ def main():
                         target=normalized_path(base+entry['path'])
                         # A static index URL can be the exact home document, not a
                         # separate feature requiring a redundant self-link.
-                        if target=='/index.html' and home and home.status==200:
+                        if target.endswith('/index.html') and home and home.status==200 and normalized_path(page.url) in {'/',target}:
                             alias=page.request.get(base+entry['path'])
                             if alias.status==200 and alias.body()==home.body():
                                 target='/'

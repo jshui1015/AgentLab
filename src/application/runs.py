@@ -1616,6 +1616,10 @@ def get_run_status(run_id: str) -> dict:
         "status": status, "subtasks": nodes, "revision_count": revisions,
         "defect_ledger": (saved or graph or {}).get("defect_ledger", {}),
         "checkpoint_phase": phase, "can_resume": phase == "safe",
+        "recovery_action": ("resume" if phase == "safe" and status in {"WAITING_HUMAN","WAITING_APPROVAL","UNKNOWN"}
+                            else "new_attempt" if phase == "safe" and status in {"FAILED","CANCELLED"}
+                            else "none" if status == "SUCCEEDED" else "review"),
+        "recovery_reason": ("Terminal failed nodes cannot be replayed by the scheduler; preserve this run and use a bounded linked new attempt." if status in {"FAILED","CANCELLED"} else "Checkpoint phase and current task status govern recovery; budgets are not reset."),
         "requires_review": phase is not None and phase != "safe",
         "source": "checkpoint" if saved is not None else "graph",
         "timing": saved.get("timing") if saved is not None else None,

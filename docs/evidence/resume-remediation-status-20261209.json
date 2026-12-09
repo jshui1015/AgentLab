@@ -1,0 +1,20 @@
+{
+  "implementation_and_scoped_acceptance_completed": true,
+  "regression": {
+    "run": 104,
+    "passed": 100,
+    "skipped": 4
+  },
+  "real_docker": {
+    "run": 2,
+    "passed": 2
+  },
+  "semantic_real_api_cases": 6,
+  "successful_runs": [
+    "51c2c0ab3dbc43d68b0c590f8b352802",
+    "ad328569ef1546b8b9cb8aba0e487a92",
+    "721c590879134f73bdee74dbeab8c761",
+    "8068849fe2554c0bbc4607987b3683ba"
+  ],
+  "scope": "See report for controlled approval fixture, regression-only scenarios, preserved failures and conservative crash handling. Not all sixteen cases were fresh live browser conversations."
+}

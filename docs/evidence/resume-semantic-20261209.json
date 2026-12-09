@@ -1,0 +1,126 @@
+{
+  "scope": "Real DeepSeek semantic routing; runtime states supplied as controlled fixtures. Not full execution acceptance.",
+  "cases": [
+    {
+      "text": "Please continue the approved task.",
+      "execution_state": "WAITING_APPROVAL",
+      "expected": "resume",
+      "decision": {
+        "kind": "resume",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "execution_authorization": "not_requested",
+        "target_run": "test-run",
+        "request": "Please continue the approved task.",
+        "_route_model_calls": 1
+      },
+      "seconds": 0.7704573999508284,
+      "passed": true
+    },
+    {
+      "text": "继续刚才已批准的任务",
+      "execution_state": "WAITING_APPROVAL",
+      "expected": "resume",
+      "decision": {
+        "kind": "resume",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "execution_authorization": "not_requested",
+        "target_run": "test-run",
+        "request": "继续刚才已批准的任务",
+        "_route_model_calls": 1
+      },
+      "seconds": 1.0808502999716438,
+      "passed": true
+    },
+    {
+      "text": "Keep going with the paused work.",
+      "execution_state": "WAITING_HUMAN",
+      "expected": "resume",
+      "decision": {
+        "kind": "resume",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "execution_authorization": "not_requested",
+        "target_run": "test-run",
+        "request": "Keep going with the paused work.",
+        "_route_model_calls": 1
+      },
+      "seconds": 1.1155588999972679,
+      "passed": true
+    },
+    {
+      "text": "先别继续，等我确认。",
+      "execution_state": "WAITING_HUMAN",
+      "expected": "pause",
+      "decision": {
+        "kind": "pause",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "execution_authorization": "not_requested",
+        "target_run": "test-run",
+        "request": "先别继续，等我确认。",
+        "_route_model_calls": 1
+      },
+      "seconds": 0.7069625000003725,
+      "passed": true
+    },
+    {
+      "text": "How far along is it?",
+      "execution_state": "RUNNING",
+      "expected": "progress",
+      "decision": {
+        "kind": "progress",
+        "action": "none",
+        "target": "task",
+        "answers_pending": false,
+        "question": "",
+        "execution_authorization": "not_requested",
+        "target_run": "test-run",
+        "request": "How far along is it?",
+        "_route_model_calls": 1
+      },
+      "seconds": 0.49392790003912523,
+      "passed": true
+    },
+    {
+      "text": "Continue the task and make the title shorter.",
+      "execution_state": "WAITING_HUMAN",
+      "expected": "resume",
+      "decision": {
+        "kind": "resume",
+        "action": "none",
+        "target": "current",
+        "answers_pending": false,
+        "question": "",
+        "acts": [
+          {
+            "type": "add_requirement",
+            "text": "make the title shorter"
+          }
+        ],
+        "facts": [
+          {
+            "kind": "requirement",
+            "quote": "make the title shorter",
+            "value": "make the title shorter"
+          }
+        ],
+        "execution_authorization": "not_requested",
+        "target_run": "test-run",
+        "request": "Continue the task and make the title shorter.",
+        "_route_model_calls": 1
+      },
+      "seconds": 1.311190499982331,
+      "passed": true
+    }
+  ]
+}

@@ -56,6 +56,16 @@ def _load(store, session_id):
     return record
 
 
+def _append_event(record, request_id, role, content, kind):
+    from datetime import datetime,timezone
+    timeline=record.setdefault('timeline',[])
+    identity=request_id+':'+(kind if kind.startswith('ack:') else role)
+    if any(m['id']==identity for m in timeline):return
+    timeline.append({'id':identity,'request_id':request_id,'role':role,'content':content,
+        'kind':kind,'sequence':max((m['sequence'] for m in timeline),default=-1)+1,
+        'created_at':datetime.now(timezone.utc).isoformat()})
+
+
 class ChatSession:
     """One conversation. Each completed turn is saved atomically under a lock."""
     def __init__(self, session_id, store, client):
@@ -63,16 +73,31 @@ class ChatSession:
 
     def history(self):
         record=_load(self.store,self.session_id)
+        if 'timeline' in record:
+            rejected={t['id'] for t in record.get('turns',[]) if t.get('rejected')}
+            return [dict(m) for m in record['timeline'] if m['request_id'] not in rejected]
         if 'turns' not in record:return [m.copy() for m in record['messages']]
         return [message for turn in record['turns'] if not turn.get('rejected') for message in (
             {'role':'user','content':turn['user']},
             {'role':'assistant','content':turn['reply'] if turn['reply'] is not None else 'Working on this request…'})]
+
+    def acknowledge(self,message_id,run_id):
+        with self.store.lease():
+            record=_load(self.store,self.session_id)
+            turn=next((t for t in record.get('turns',[]) if t['id']==message_id),None)
+            if not turn:return
+            text='任务已启动，我会在完成验收后提供成果。' if re.search(r'[\u3400-\u9fff]',turn['user']) else 'Work has started. I will share the result after verification.'
+            _append_event(record,message_id,'assistant',text,'ack:'+run_id)
+            event=next(m for m in record['timeline'] if m['id']==message_id+':ack:'+run_id)
+            event['run_id']=run_id
+            self.store.save(record)
 
     def clear(self):
         with self.store.lease():
             record = _load(self.store, self.session_id)
             record["messages"] = []
             record["turns"] = []
+            record["timeline"] = []
             record.pop("pending_input_request", None)
             self.store.save(record)
 
@@ -96,7 +121,15 @@ class ChatSession:
                 if existing['user']!=text:raise ValueError('Turn ID is bound to different content')
                 if existing['reply'] is not None:return existing['reply']
                 raise ValueError('This turn is already running')
+            # Migrate legacy transcripts once. Old completion timestamps are
+            # unknown, so retain their original order rather than invent times.
+            if 'timeline' not in record:
+                record['timeline']=[{'role':role,'content':content,'id':t['id']+':'+role,
+                    'request_id':t['id'],'sequence':i*2+j,'created_at':None,'kind':'legacy'}
+                    for i,t in enumerate(turns) if not t.get('rejected')
+                    for j,(role,content) in enumerate((('user',t['user']),('assistant',t['reply']))) if content is not None]
             turns.append({'id':turn_id,'user':text,'reply':None})
+            _append_event(record,turn_id,'user',text,'request')
             self.store.save(record)
             # Send only complete recent turns; retain the full transcript on disk.
             recent, size = [], len(text) + len(system_prompt)
@@ -132,6 +165,7 @@ class ChatSession:
             # Preserve turns completed by other requests during this response.
             for turn in record['turns']:
                 if turn['id']==turn_id:turn['reply']=answer
+            _append_event(record,turn_id,'assistant',answer,'response')
             record["messages"] = [m for t in record['turns'] if t['reply'] is not None and not t.get('rejected') for m in (
                 {'role':'user','content':t['user']},{'role':'assistant','content':t['reply']})]
             self.store.save(record)

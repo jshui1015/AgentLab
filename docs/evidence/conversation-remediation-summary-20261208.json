@@ -1,0 +1,110 @@
+{
+  "regression": {
+    "run": 101,
+    "passed": 100,
+    "skipped": 1
+  },
+  "checks": {
+    "selected_inventory_parent": true,
+    "no_execution_during_discussion": true,
+    "stock_values_retained": true,
+    "low_stock_warning_present": true,
+    "other_delivery_not_promoted": true,
+    "stable_inventory_identity": true,
+    "retry_completed": true
+  },
+  "metrics": {
+    "repeated_question": {
+      "sample_size": 0,
+      "errors": 0,
+      "rate": null
+    },
+    "requirement_lost": {
+      "sample_size": 1,
+      "errors": 0,
+      "rate": 0.0
+    },
+    "wrong_target": {
+      "sample_size": 1,
+      "errors": 0,
+      "rate": 0.0
+    },
+    "duplicate_start": {
+      "sample_size": 1,
+      "errors": 0,
+      "rate": 0.0
+    },
+    "change_lost": {
+      "sample_size": 0,
+      "errors": 0,
+      "rate": null
+    },
+    "false_status": {
+      "sample_size": 0,
+      "errors": 0,
+      "rate": null
+    },
+    "understanding": {
+      "sample_size": 1,
+      "passed": 1
+    },
+    "execution": {
+      "sample_size": 3,
+      "passed": 3
+    },
+    "artifact": {
+      "sample_size": 2,
+      "passed": 2
+    },
+    "latency": {
+      "reply_seconds": [
+        9.13241709995782,
+        15.159017500001937
+      ],
+      "routing_seconds": [],
+      "task_seconds": []
+    },
+    "scope": "Only explicitly observed or externally labeled samples; unmeasured fields are never counted as zero errors."
+  },
+  "cases": [
+    {
+      "name": "two deliveries and correction",
+      "understanding": true,
+      "execution": true,
+      "artifact": true,
+      "wrong_target": false,
+      "duplicate_start": false,
+      "requirement_lost": false,
+      "reply_seconds": 9.13241709995782
+    },
+    {
+      "name": "retry after target ownership rejection",
+      "execution": true,
+      "reply_seconds": 15.159017500001937
+    },
+    {
+      "name": "document preview and download",
+      "execution": true,
+      "artifact": true
+    }
+  ],
+  "run_ids": {
+    "initial_inventory": "35e727be1145482b9dccca9e8dfdcfa2",
+    "separate_workshop": "9c701b81e100420384aea4d3a0f8c927",
+    "updated_inventory": "f760c283f582411a85d1596df8bf32d1",
+    "recovery": "bf0ba3bc124d41338872ba37b38d4d04",
+    "document": "f382171b049545a8b11f0185a3930b89"
+  },
+  "browser": {
+    "url": "http://127.0.0.1:7869/",
+    "chat_document_click_preview": true,
+    "download_saved": "C:\\Users\\water\\Downloads\\file.md",
+    "historical_version_click": false
+  },
+  "scope": [
+    "Recovery was after a real pre-Graph ownership error, not an induced failed Graph QA stage.",
+    "Browser verification covered latest document preview/download; version annotation patch was applied after this server started and has regression coverage only.",
+    "New version registry starts with newly recorded outcomes; legacy catalogues were not fabricated.",
+    "State-version guard blocks nonterminal overwrite, but is not a comprehensive cross-request UI revision protocol."
+  ]
+}

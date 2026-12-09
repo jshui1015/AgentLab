@@ -1,0 +1,32 @@
+{
+  "provider": "configured DeepSeek",
+  "date": "2026-12-08",
+  "cases": [
+    {
+      "name": "document",
+      "session_id": "b15bc7e87b1e4ddb8c8c27f212d83fd3",
+      "turns": [
+        {
+          "user": "I need an English Markdown handover note for a student workshop organizer. First discuss the structure with me, without creating files yet.",
+          "status": "RETURNED",
+          "answer": "Let's settle the structure before anything gets written. Here's what I'd propose for a handover note aimed at whoever takes over the student workshop organizing role.\n\n**Proposed sections**\n\n1. **Purpose & scope** — one short paragraph: what this note covers, who it's for, and what it deliberately leaves out.\n2. **Role overview** — what the organizer is responsible for, roughly how much time it takes, and who they report to or coordinate with.\n3. **Key contacts** — people, roles, and how to reach them (names/roles as placeholders if you don't have them yet).\n4. **Recurring workflow / timeline** — the cycle of a workshop: planning, booking, promotion, running the session, follow-up. A simple ordered list or a small table works well.\n5. **Tools & accounts** — platforms used (sign-up forms, calendars, messaging, file storage) and what access needs transferring.\n6. **Recurring tasks & deadlines** — a checklist of things that happen every term/cycle.\n7. **Known issues & gotchas** — the informal knowledge that's easy to lose: quirks, past problems, things to avoid.\n8. **Open items / next steps** — what's in flight right now and what the successor should pick up first.\n9. **Where things live** — pointers to files, folders, templates, and past materials.\n\n**A few structural choices to confirm**\n\n- Should the note be **role-based** (survives any individual) or **person-based** (specific to you handing over)? This changes tone throughout.\n- Do you want a **single flat document**, or sections 4–6 grouped under a \"How the cycle works\" heading?\n- Is there anything specific to your workshop (e.g., funding, safety/consent, external speakers) that needs its own section rather than living under \"gotchas\"?\n\nTell me your preferences on those three, plus anything you'd add or drop, and I'll draft the outline in more detail before we write the note itself.",
+          "seconds": 3.4712908000219613
+        },
+        {
+          "user": "Include preparation, registration, waiting-list handling, check-in and cancellation. Keep it under 500 words, with practical steps rather than code. Still just discuss the plan.",
+          "status": "RETURNED",
+          "answer": "Here's the revised plan, still discussion only.\n\n**Structure (single flat document, role-based)**\n\n1. **Purpose & scope** — one or two sentences: what the note covers and who it's for.\n2. **Role overview** — responsibilities and rough time commitment.\n3. **Key contacts** — people/roles and how to reach them (placeholders where needed).\n4. **The workshop cycle** — the core of the note, as an ordered set of practical steps:\n   - **Preparation** — confirm topic and speaker, book room/date, set capacity, prepare materials and the sign-up form.\n   - **Registration** — open sign-ups, state the deadline and capacity clearly, keep a single source of truth for the attendee list.\n   - **Waiting-list handling** — define the order (first-come), how people are told they're on it, and the rule for promoting them when a spot frees up.\n   - **Check-in** — how attendance is recorded on the day and what to do with no-shows.\n   - **Cancellation** — both attendee cancellations (freeing a spot, promoting the wait-list) and organizer-side cancellation (notifying everyone, rescheduling).\n5. **Tools & accounts** — platforms used and what access needs transferring.\n6. **Known issues & gotchas** — informal knowledge worth preserving.\n7. **Open items / next steps** — what's in flight and what to pick up first.\n8. **Where things live** — pointers to files, templates, and past materials.\n\n**Notes on the choices**\n\n- I've folded your five items into a single \"workshop cycle\" section as ordered steps, since they read as one flow rather than separate topics. If you'd rather each be its own top-level heading, say so.\n- Steps will be written as plain actions (\"confirm the room\", \"email the wait-list\"), no code or tool-specific commands.\n- The 500-word cap means sections 5–8 stay brief — bullet points, not prose.\n\nTwo things worth confirming before drafting:\n\n- Should **cancellation** cover both attendee and organizer cancellation, or only one?\n- Is the **wait-list order** fixed (first-come) or at the organizer's discretion? That changes how the step is worded.\n\nAnything to add or drop?",
+          "seconds": 4.772235299984459
+        },
+        {
+          "user": "Please create handover.md using the agreed plan now. Do not produce code or search the web.",
+          "status": "RETURNED",
+          "answer": "Your delivery is ready.\n\nCompleted: handover.md.\n\nAvailable in the workspace: [handover.md](#artifact-%5B%22bced90c26dfe435694ddeb8717e848a8%22%2C%20%22handover.md%22%5D).\n\n<details><summary>Execution details</summary><pre>Run ID: bced90c26dfe435694ddeb8717e848a8\nTask status: SUCCEEDED\nDeployment status: NOT_APPLICABLE\nActive seconds: 14.25\nHuman wait seconds: 0\nEvidence: outputs ← runtime.output_files</pre><details><summary>Diagnostics</summary><pre>No supported web application was found in the verified delivery (Flask, Python HTTPServer or standalone index.html).</pre></details></details>",
+          "seconds": 16.886781900015194
+        }
+      ],
+      "run_id": "bced90c26dfe435694ddeb8717e848a8",
+      "status": "SUCCEEDED"
+    }
+  ]
+}

@@ -220,12 +220,12 @@ def _save_task(task, authorized_inputs=()):
     return path
 
 
-def _summary(result, task_path, outputs):
+def _summary(result, task_path, outputs, language=None):
     from src.application.conversation_presenter import task_result
     task={}
     try:task=runs.read_run_checkpoint(result['run_id'])['metadata']['task']
     except (OSError,ValueError,KeyError):pass
-    return task_result(result,outputs,task=task,continuation=task_path=='natural-language continuation')
+    return task_result(result,outputs,task=task,continuation=task_path=='natural-language continuation',language=language,natural=True)
 
 
 class AssistantSession:
@@ -281,6 +281,8 @@ class AssistantSession:
                     from src.application.conversation_service import immediate_reply
                     answer=immediate_reply(route,record.get('latest_run_id'),client=self.session.client,history=messages[1:-1])
                     if route.get('_execution_result'):
+                        if route['_execution_result'].get('run_id'):
+                            record['latest_run_id']=route['_execution_result']['run_id'];save_record()
                         from src.application.conversation_service import record_result
                         record_result('chat:'+self.session_id,message_id,route['_execution_result'])
                     if route['kind']=='discuss':
@@ -307,7 +309,7 @@ class AssistantSession:
                 parent=route['target_run']
                 from src.application.conversation_service import store as conversation_store
                 owned_state=conversation_store().load('chat:'+self.session_id) or {}
-                if parent not in {record.get('latest_run_id'),owned_state.get('current_delivery_id')}:
+                if parent not in ({record.get('latest_run_id'),owned_state.get('current_delivery_id')} | {version for item in owned_state.get('deliveries',[]) for version in item['versions']}):
                     raise ValueError('Continuation target is not owned by this chat')
                 record['pending_task']={'user':text.strip(),'task_path':'natural-language continuation','run_id':None,'owner_message_id':message_id}
                 save_record()
@@ -328,7 +330,7 @@ class AssistantSession:
                 if result.get('clarification'):return result['clarification']
                 outputs=runs.read_run_checkpoint(result['run_id'])['metadata']['task']['output_files']
                 prefix='Updated the existing delivery.' if result['status']=='SUCCEEDED' else 'The requested update has not passed verification. The previous verified delivery is preserved.'
-                return _summary(result,'natural-language continuation',outputs)
+                return _summary(result,'natural-language continuation',outputs,language='zh' if re.search(r'[\u3400-\u9fff]',text) else 'en')
             pending = record.get("pending_task")
             if pending:
                 run_id = pending.get("run_id")
@@ -467,6 +469,7 @@ class AssistantSession:
                 save_record()
                 from src.application.conversation_service import bind_run
                 bind_run('chat:'+self.session_id,run_id)
+                self.session.acknowledge(message_id,run_id)
                 if self.on_task_started is not None:
                     self.on_task_started(run_id)
             try:
@@ -487,7 +490,7 @@ class AssistantSession:
                     task={**task,'outputs':runs.read_run_checkpoint(result['run_id'])['metadata']['task']['output_files']}
             record_result('chat:'+self.session_id,message_id,
                           {k:result.get(k) for k in ('run_id','status')})
-            summary = _summary(result, path, task["outputs"])
+            summary = _summary(result, path, task["outputs"],language='zh' if re.search(r'[\u3400-\u9fff]',text) else 'en')
             if authorized:
                 summary += "\nFrozen inputs: " + ", ".join(item.relative_path for item in authorized)
             return summary

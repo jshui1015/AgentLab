@@ -420,6 +420,9 @@ def _present_run(history, run_id, message):
     for index in range(len(messages) - 1, -1, -1):
         entry = messages[index]
         if entry["role"] == "assistant" and _message_run_id(entry) == run_id:
+            terminal=any('Task status: '+value in entry['content'] for value in ('SUCCEEDED','FAILED','CANCELLED'))
+            incoming_terminal=any('Task status: '+value in message for value in ('SUCCEEDED','FAILED','CANCELLED'))
+            if terminal and not incoming_terminal:return _display_history(messages)
             messages[index] = {**entry, "content": message}
             return _display_history(messages)
     return _display_history([*messages, {"role": "assistant", "content": message}])
@@ -449,8 +452,9 @@ def _receipt_text(status, detail):
 
 def _display_history(history):
     display = []
+    version_store=None
     for message in history:
-        view = {key: value for key, value in message.items() if key not in {"_run_id","_submission_error"}}
+        view = {key: value for key, value in message.items() if key not in {"_run_id","_submission_error","id","request_id","sequence","created_at","kind","run_id"}}
         if (message["role"] == "assistant" and "_run_id" not in message and _message_run_id(message)
                 and not any(marker in message['content'] for marker in
                     ('<summary>Execution details</summary>','<summary>执行详情</summary>'))):
@@ -458,6 +462,22 @@ def _display_history(history):
             status = lines[0].split("：", 1)[-1].removeprefix("Task status: ").strip()
             view["content"] = _receipt_text(status, " ".join(lines[2:]))
         run_id = _message_run_id(message)
+        if run_id:
+            from src.application.conversation_service import store as conversation_store
+            if version_store is None:version_store=conversation_store()
+            view['content']=re.sub(r'\n\n<!-- delivery-version-status -->.*?<!-- /delivery-version-status -->','',view['content'],flags=re.S)
+            version=version_store.delivery_version(run_id)
+            if version and version['current_run_id']!=run_id:
+                from src.application.delivery_view import context,card
+                resolved=context(run_id)
+                zh=bool(re.search(r'[\u3400-\u9fff]',message['content'].split('<details>',1)[0]))
+                if (resolved or {}).get('kind')=='application' and (resolved or {}).get('available_run_id')!=run_id:
+                    view['content']=re.sub(r'\[([^\]]+)\]\(http://127\.0\.0\.1:\d+[^)]*\)',lambda m: m.group(1)+('（历史入口）' if zh else ' (historical entry)'),view['content'])
+                available=(resolved or {}).get('available_run_id')
+                view['content']+='\n\n<!-- delivery-version-status -->'
+                view['content']+=('\n\n*历史版本：本对话中已有更新版本。*' if zh else '\n\n*Historical version — a newer source version is recorded in this chat.*')
+                if available and available!=run_id and (resolved or {}).get('kind')=='application':view['content']+='\n\n'+card(run_id,'zh' if zh else 'en',inspect_container=False)
+                view['content']+='<!-- /delivery-version-status -->'
         if any(marker in str(message.get("content","")) for marker in ("<summary>Execution details</summary>","<summary>执行详情</summary>")):
             display.append(view)
             continue
@@ -606,7 +626,7 @@ def _group_history(group):
                         task=checkpoint['metadata']['task']
                         facts={**runs.get_run_status(run_id),'run_id':run_id,
                                'deployment':deployments.status(run_id,inspect_container=False)}
-                        content=task_result(facts,task.get('output_files',()),task=task,
+                        content=task_result(facts,task.get('output_files',()),task=task,natural=True,
                             continuation=bool(checkpoint['metadata'].get('conversation_parent')))
                     except (OSError,ValueError,KeyError):pass
                 history.append({"role": "assistant", "content": content, "_run_id": run_id})
@@ -629,7 +649,8 @@ def build_app():
         state = deployments.automatic(run_id)
         if state['status']=='PREPARING':
             return 'Preparing the task…',gr.skip(),gr.Timer(value=5,active=True)
-        note = delivery_text(state) or "Web apps start automatically after verification."
+        from src.application.delivery_view import card
+        note = card(run_id,fallback_state=state) or 'Web apps start automatically after verification.'
         from src.ui.polling import deployment_interval
         try:task_status = runs.get_run_status(run_id)["status"] if run_id else None
         except runs.RunPreparing:
@@ -828,7 +849,7 @@ def build_app():
         except (OSError, ValueError) as exc:
             raise gr.Error(str(exc)) from exc
 
-    def open_artifact(run_id, payload):
+    def open_artifact(run_id, payload, history):
         from urllib.parse import unquote
 
         try:
@@ -836,10 +857,11 @@ def build_app():
             target_run, name = json.loads(unquote(target))
         except (TypeError, ValueError):
             return [gr.skip()] * 6
-        if target_run != run_id or not isinstance(name, str):
+        owned={_message_run_id(m) for m in history}
+        if not isinstance(name, str) or target_run not in owned | {run_id}:
             return [gr.skip()] * 6
-        key = json.dumps([run_id, "Verified", "", "", name], ensure_ascii=False)
-        return update_workspace(run_id, key, open_panel=True)
+        key = json.dumps([target_run, "Verified", "", "", name], ensure_ascii=False)
+        return update_workspace(target_run, key, open_panel=True)
 
     def refresh(run_id, history, receipt=""):
         run_id = (run_id or "").strip()
@@ -873,7 +895,7 @@ def build_app():
             task=saved['metadata']['task']
             message=task_result({**snapshot,'run_id':run_id,
                 'deployment':deployments.status(run_id,inspect_container=False)},
-                task.get('output_files',()),task=task)
+                task.get('output_files',()),task=task,natural=True)
         elif records:
             message += "\n\nRespond to the request in the side panel to continue."
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
@@ -1162,7 +1184,7 @@ def build_app():
                                  queue=False, api_visibility="private")
         reveal_file_button.click(reveal_selected_file, file_inputs, local_file_notice,
                                  queue=False, api_visibility="private")
-        workspace_link.input(handle_errors(open_artifact), [run_id, workspace_link], file_outputs,
+        workspace_link.input(handle_errors(open_artifact), [run_id, workspace_link, chat], file_outputs,
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
             event(stream_activity(send, len(chat_outputs) + 1, show_chat=True), [*chat_inputs, history],
