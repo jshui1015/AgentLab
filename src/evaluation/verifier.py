@@ -74,6 +74,19 @@ def _check_test_source(content):
         tree = ast.parse(content)
     except SyntaxError as exc:
         raise ValueError(f"测试脚本语法错误：{exc.msg}") from exc
+    # Reject a demonstrably unbound hybrid fixture before it can manufacture
+    # implementation defects: a class-local database is used directly while
+    # a parameterless application client still uses unrelated default storage.
+    for cls in (n for n in tree.body if isinstance(n,ast.ClassDef)):
+        setup=next((n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='setUp'),None)
+        if setup is None:continue
+        nodes=list(ast.walk(setup))
+        client=any(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='test_client' for n in nodes)
+        explicit=any(isinstance(n,ast.keyword) and n.arg in {'path','db_path','database'} and isinstance(n.value,ast.Attribute) and isinstance(n.value.value,ast.Name) and n.value.value.id=='self' for n in ast.walk(cls))
+        binding=any(isinstance(n,ast.Subscript) and any(isinstance(x,ast.Attribute) and x.attr in {'environ','config'} for x in ast.walk(n)) for n in nodes)
+        factory=any(isinstance(n,ast.Call) and (isinstance(n.func,ast.Name) and n.func.id=='create_app' or isinstance(n.func,ast.Attribute) and n.func.attr in {'create_app','update','setdefault','patch','setenv'}) for n in nodes)
+        if client and explicit and not binding and not factory:
+            raise ValueError('QA fixture storage binding is unverified: this test class uses an explicit per-case database path and an application test client without configuring that same storage in setUp. Bind the client and direct fixture operations to the same temporary database before testing; preserve all behavioral assertions. Do not report an implementation defect from two different stores.')
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and node.id == "vars":
             raise ValueError(
@@ -400,7 +413,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
         ' If independent tests unexpectedly return HTTP 400, preserve all cases and assertions, '
         'add response-body and fixture-state diagnostics to the SAME test file and run it. '
         'Diagnose shared test state before blaming implementation. Each case needs isolated '
-        'temporary storage or explicit reset of its own temporary fixture, never production data. '
+        'temporary storage or explicit reset of its own temporary fixture, never production data. Prove that HTTP client actions and direct fixture queries use the SAME resolved database path; initializing a separate path= database does not bind the app client. A mismatch is a QA fixture defect to repair, not a producer defect. '
         'Never replace a suite with a diagnostic-only case. Test-repair review rejections are '
         'requests for evidence, not instructions to remove tests.')
     with nullcontext(str(sandbox)) as folder:

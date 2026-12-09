@@ -15,7 +15,7 @@ from pathlib import Path
 _lock = threading.RLock()
 _schedule_lock = threading.Lock()
 _inflight = set()
-ADAPTER_VERSION = 6
+ADAPTER_VERSION = 7
 _status_cache = OrderedDict()
 _status_lock = threading.RLock()
 STATUS_TTL = 15.0
@@ -133,7 +133,8 @@ def _entry(root, files):
 def _bootstrap(kind, entry):
     setup = ("import shutil,os,sys; shutil.copytree('/source','/data/app',dirs_exist_ok=True); "
              "os.chdir('/data/app'); sys.path.insert(0,os.getcwd()); "
-             "os.environ['HOST']='0.0.0.0'; os.environ['PORT']='8080'; ")
+             "os.environ['HOST']='0.0.0.0'; os.environ['PORT']='8080'; "
+             "os.makedirs('/data/tmp',exist_ok=True);os.environ['TMPDIR']='/data/tmp';os.environ['TEMP']='/data/tmp';os.environ['TMP']='/data/tmp';import tempfile;tempfile.tempdir='/data/tmp'; ")
     if kind == 'flask':
         return setup + ("import ast,runpy,inspect; from flask import Flask\n"
             "original_run=Flask.run\n"

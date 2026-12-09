@@ -196,18 +196,20 @@ def main():
                 path=re.sub(r'\{([A-Za-z_][A-Za-z0-9_.]*)\}',substitute,path)
                 if not path.startswith('/') or path.startswith('//') or '\\' in path or '://' in path:raise ValueError('API origin escape')
                 return base+path
-            def number(locator):
+            def number(locator,suffix=None):
                 count=locator.count()
                 if count!=1:raise BrowserContractError('Numeric selector matched '+str(count)+' elements; expected exactly one visible KPI')
                 if not locator.is_visible():raise BrowserContractError('Numeric selector is not visible')
-                values=re.findall(r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)',locator.inner_text().replace(',',''))
+                text=locator.inner_text().replace(',','')
+                pattern=r'([-+]?(?:\d+(?:\.\d*)?|\.\d+))'+(r'\s*'+re.escape(suffix) if suffix else '')
+                values=re.findall(pattern,text)
                 if len(values)!=1:raise BrowserContractError('Numeric selector must contain exactly one numeric value')
                 return float(values[0])
-            def assert_number(locator,expected):
+            def assert_number(locator,expected,suffix=None):
                 deadline=time.monotonic()+5;actual=None;contract_problem=None
                 while time.monotonic()<deadline:
                     try:
-                        actual=number(locator);contract_problem=None
+                        actual=number(locator,suffix);contract_problem=None
                         if math.isclose(actual,expected,rel_tol=1e-7,abs_tol=1e-7):return
                     except BrowserContractError as exc:contract_problem=exc
                     page.wait_for_timeout(50)
@@ -237,7 +239,7 @@ def main():
                             expected=actual*step.get('scale',1)
                             if action=='assert_api_match':assert_number(locator,expected)
                     elif action=='assert_number':
-                        assert_number(locator,step['value'])
+                        assert_number(locator,step['value'],step.get('numeric_suffix'))
                     elif action=='reload':
                         response=page.reload()
                         if response and response.status>=400:raise AssertionError('Page HTTP '+str(response.status))
