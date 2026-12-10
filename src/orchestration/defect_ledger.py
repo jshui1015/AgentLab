@@ -42,11 +42,17 @@ def update(ledger,node_id,result,attempt):
                              'source_sha256':e.get('source_sha256')} for e in linked]}
                 previous=item.get('document_review') or {}
                 files=item.get('files',[])
-                static_match=(not required and files and document.get('kind')=='independent_document_review'
+                prev_all={**(previous.get('inputs') or {}),**(previous.get('outputs') or {})}
+                curr_all={**(document.get('inputs') or {}),**(document.get('outputs') or {})}
+                has_doc_output=any(path.lower().endswith(('.md','.txt'))
+                    and path in (document.get('outputs') or {}) and path in (previous.get('outputs') or {})
+                    for path in files)
+                static_match=(not required and files and has_doc_output
+                    and document.get('kind')=='independent_document_review'
                     and document.get('passed') is True and document.get('attempt')==attempt
-                    and previous.get('outputs') and all(path.lower().endswith(('.md','.txt'))
-                        and path in document.get('outputs',{}) and path in previous['outputs']
-                        and document['outputs'][path]!=previous['outputs'][path] for path in files))
+                    and previous.get('outputs')
+                    and all(path in curr_all and path in prev_all for path in files)
+                    and any(curr_all[path]!=prev_all[path] for path in files))
                 if static_match:evidence=document;matches=True
                 required_paths=item.get('browser_paths',[])
                 browser=review.get('browser_acceptance') or {}

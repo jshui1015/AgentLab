@@ -130,6 +130,11 @@ def _classify(text, run_id, *, history=(), active_task=None, candidates=(), pend
                     or f['quote'] not in text or len(f['value'])>800
                     or f['kind']=='language' and f['value'] not in {'en','zh'} for f in facts)):
                 raise ValueError('Conversation facts require exact current-user quotes and supported kinds; no invented facts or permissions')
+            if (pending and value['answers_pending'] and value['kind']=='answer'
+                    and value.get('execution_authorization') in {'not_requested','allowed'}):
+                # Contradictory route: a reply that completes a pending clarification
+                # is the original work request, not a stand-alone knowledge question.
+                value.update(kind='new',execution_authorization='allowed')
             if value['kind']=='continue' and not catalogue and not run_id and pending and not value['answers_pending']:
                 value.update(kind='new',answers_pending=True)
             break

@@ -494,7 +494,14 @@ def _launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
                            candidates=list(candidates.items()),pending=pending_context,
                            conversation_key="group:"+conversation_id,message_id=message_id)
     except DuplicateMessage as exc:return {'status':'DUPLICATE','run_id':(active_task or {}).get('run_id') or current_app,'content':str(exc)}
-    except (OSError,ValueError):app_action='unavailable'
+    except (OSError,ValueError) as exc:
+        # A transport/provider failure is not an app-control decision. Surface the
+        # real cause and record nothing, so retrying the same message is allowed.
+        zh=bool(re.search(r'[\u3400-\u9fff]',goal))
+        reason=str(exc) or type(exc).__name__
+        return {'status':'ROUTE_UNAVAILABLE','run_id':current_app or '','error':reason,
+                'content':('暂时无法理解这条消息，未执行任何操作：' if zh else 'I could not interpret this message and no operation was started: ')+reason+
+                          ('。请稍后重试。' if zh else ' Please retry.')}
     else:
         app_action=('clarify' if route['kind']=='clarify' else 'task_control' if route['target']=='task' else route['action']) if route and route['kind'] in {'control','clarify'} else None
     if route:
@@ -519,7 +526,8 @@ def _launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     conversation_answer=None
     if route and route['kind'] in {'discuss','answer','progress','change','pause','resume'}:
         from src.application.conversation_service import immediate_reply
-        conversation_answer=immediate_reply(route, active_task.get('run_id') if active_task else current_app,
+        target_for_reply=(active_task.get('run_id') if active_task else None) or route.get('target_run') or current_app
+        conversation_answer=immediate_reply(route, target_for_reply,
             history=[{'role':'user' if m.sender_id==actor else 'assistant','content':m.content} for m in history[-8:]])
         if route.get('_execution_result'):
             from src.application.conversation_service import record_result
@@ -535,7 +543,8 @@ def _launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
             return {"run_id": previous_reply.task_id or "", "status": "APP_CONTROL", "content": previous_reply.content}
         associated = {entry["origin"]["child_run_id"] for entry in entries.values()
                       if entry["origin"]["conversation_id"] == conversation_id}
-        target = route.get('target_run') if conversation_answer else current_app
+        exec_result = route.get('_execution_result') if route else None
+        target = (exec_result.get('run_id') if isinstance(exec_result, dict) and exec_result.get('run_id') else None) or (route.get('target_run') if conversation_answer else current_app)
         answer = conversation_answer or (route['question'] if route and route['kind']=='clarify' else app_response(goal,target,action=app_action))
         with messaging.edit_router(run_id) as (current, current_router):
             group = _group(current_router, actor, conversation_id)
@@ -556,7 +565,8 @@ def _launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
                 recipient_ids=tuple(m for m in group.member_ids if m!=actor),content=goal,kind="app_control",task_id=target,id=message_id))
             current_router.send(speaker, Message(conversation_id=conversation_id,sender_id=speaker,
                 recipient_ids=tuple(m for m in group.member_ids if m!=speaker),content=answer,kind="app_control",task_id=target,id=reply_id))
-        return {"run_id":target or "", "status":"APP_CONTROL", "content":answer}
+        returned_status = exec_result.get('status') if isinstance(exec_result, dict) and exec_result.get('status') else "APP_CONTROL"
+        return {"run_id":target or "", "status":returned_status, "content":answer}
 
     latest = next((entries[message.id] for message in reversed(history)
                    if message.id in entries and message.sender_id == actor), None)

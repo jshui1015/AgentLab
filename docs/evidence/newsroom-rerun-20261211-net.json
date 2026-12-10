@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-10",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "newsroom": {
+      "group_id": "d749c6d66a1844fba2f7815cf12c2518",
+      "conversation_id": "3c20737ef15c471fae308a518ea2450f",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "We want to produce a news report on “AI on HKUST University Campuses” for students and faculty. Please choose a specific recent event worth reporting, investigate it, and prepare the report for publication across different channels. Help readers understand what happened and why it matters. You can discuss the choice of story and the audience’s needs with me.",
+              "message_id": "bad0d02190c7404aa3037486d86d9d55",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "4fdc29d03be441ccb6581f66f4251e81"
+              },
+              "seconds": 72.22538160000113
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "4fdc29d03be441ccb6581f66f4251e81",
+          "metrics": {
+            "run_id": "4fdc29d03be441ccb6581f66f4251e81",
+            "status": "SUCCEEDED",
+            "node_count": 5,
+            "node_status_counts": {
+              "SUCCEEDED": 5
+            },
+            "terminal_node_count": 5,
+            "succeeded_node_count": 5,
+            "completion_rate": 1.0,
+            "execution_count": 5,
+            "node_execution_counts": {
+              "research_event": 1,
+              "sources_doc": 1,
+              "write_report": 1,
+              "channel_pack": 1,
+              "final_fact_check": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 68.25496419999399,
+            "cumulative_elapsed_seconds": 68.62111949999962,
+            "total_elapsed_seconds": 68.621122,
+            "active_elapsed_seconds": 68.62111949999962,
+            "human_wait_elapsed_seconds": 0
+          }
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Please investigate the following claim: \"AI-writing detectors can reliably determine whether a university student's assignment was written by AI.\" Examine the evidence and produce a fact-check article for students and faculty explaining your conclusion and any remaining uncertainty. You can discuss the interpretation of the claim, editorial angle, and questions that arise with me during the process.",
+              "message_id": "a41f08e94dd442c190c469647aeb3175",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "6bc8920467c5437d8597d52812bedddd"
+              },
+              "seconds": 87.30293710000115
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "6bc8920467c5437d8597d52812bedddd",
+          "metrics": {
+            "run_id": "6bc8920467c5437d8597d52812bedddd",
+            "status": "SUCCEEDED",
+            "node_count": 3,
+            "node_status_counts": {
+              "SUCCEEDED": 3
+            },
+            "terminal_node_count": 3,
+            "succeeded_node_count": 3,
+            "completion_rate": 1.0,
+            "execution_count": 3,
+            "node_execution_counts": {
+              "research_evidence": 1,
+              "write_article": 1,
+              "fact_check": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 82.25095359999978,
+            "cumulative_elapsed_seconds": 82.44271229999868,
+            "total_elapsed_seconds": 82.442715,
+            "active_elapsed_seconds": 82.44271229999868,
+            "human_wait_elapsed_seconds": 0
+          }
+        }
+      }
+    }
+  }
+}

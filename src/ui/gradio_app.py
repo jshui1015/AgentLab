@@ -672,6 +672,8 @@ def build_app():
                     group["id"], messaging.CLI_HUMAN, group["conversation_id"], text, uuid4().hex,
                     on_started=started, attachments=grants,
                 )
+            if result.get("status") == "ROUTE_UNAVAILABLE":
+                raise gr.Error(result.get("content") or result.get("error") or "Route unavailable.")
             messages, latest_run = _group_history(group)
             return messages, "", result.get("run_id") or latest_run, "", recent_choices("team:" + group["id"])
         if role_mode == "Custom roles":

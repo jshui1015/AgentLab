@@ -354,7 +354,11 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     + "ones each node actually needs. Files omitted from a node inputs array are inaccessible. "
                     + f"Include exactly one node for {verifier}, and place it last. That node runs independent tests, "
                     + "depends on every other node, reads all deliverables, and has outputs: []. The implementation "
-                    + "actor owns any delivered test files. Use arrays of strings for dependencies, inputs, outputs, "
+                    + "actor owns any delivered test files. For Python application or library deliverables (including "
+                    + "follow-up extensions), declare a single consolidated developer unit-test file (for example, "
+                    + "test_app.py) in the SAME implementation node as the application code (not a separate test node) "
+                    + "so the implementation actor runs run_python on it and fixes code defects immediately within "
+                    + "the same attempt before documentation and final QA. Use arrays of strings for dependencies, inputs, outputs, "
                     + "and acceptance_criteria, including one or more short criteria per node. For web tasks assign evidence collection to the actor with web tools. "
                     + "Derive acceptance criteria from the user and goal. Do not invent a minimum source count, "
                     + "mandatory physical venue, or other constraints absent from the goal. "
@@ -386,7 +390,12 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             "behavior. Do not execute a plan with an unconfirmed material assumption: ask for clarification first. "
             "Do not silently turn shared/team workflows into offline, single-browser, or local-only systems. "
             "For follow-up tasks, use verified previous inputs as the authoritative data/interface contract and "
-            "verify the new deliverable against them. The final verifier must check that production behavior "
+            "verify the new deliverable against them. When a follow-up task tracks or aggregates historical "
+            "events or state transitions (such as cancellations, completions, or updates), inspect previous/ "
+            "storage schema and write paths and include explicit schema migration and state-preserving write-path "
+            "updates (for example, preserving cancelled records via a status column with automatic migration "
+            "for existing tables instead of physical DELETE) in the implementation node's acceptance_criteria. "
+            "The final verifier must check that production behavior "
             "uses the previous system's records/schema rather than demo fixtures, and that documented metric "
             "conventions match the implementation. Document metric conventions when the source request leaves "
             "them open."
@@ -746,6 +755,13 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 )
             if "__revision__" in dependencies:
                 evidence["revision"] = dependencies["__revision__"]
+                if node_role(node) == "coder":
+                    evidence["code_revision_guidance"] = (
+                        "Fix the actual executable code logic that caused each reported defect (such as "
+                        "boundary conditions, date/time types, or loop bounds) and align implementation with "
+                        "documentation. Never merely reword docstrings or comments while leaving the failing "
+                        "behavior unchanged. Only write files listed in this node's declared outputs."
+                    )
             if dependencies.get('__unresolved_defects__'):
                 evidence['unresolved_defects'] = dependencies['__unresolved_defects__']
             if dependencies.get("__previous_web_evidence__"):

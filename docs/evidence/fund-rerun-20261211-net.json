@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-10",
+  "provider": "configured DeepSeek",
+  "scope": "Fresh six original Mid_Test tasks, same group within each scenario. Actual clarifications and reviewed approvals recorded.",
+  "scenarios": {
+    "fund": {
+      "group_id": "7a4016c5bb744336913babe958cd7aaa",
+      "conversation_id": "0ce652bc0eb2405c9a33126d8d95e559",
+      "tasks": {
+        "1": {
+          "turns": [
+            {
+              "user": "I am 25 years old, have HKD 1,000,000, and would like to invest in US stocks. Please research and develop a simulated investment proposal for me, explain the reasons for the allocation and its risks, and prepare an introduction I can understand. You can ask me further questions about my investment objectives, time horizon, and risk preferences.",
+              "message_id": "0c145be40414458eb6aa062574f546ae",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "To tailor the simulated proposal, what is your investment objective, time horizon, and risk tolerance? For example: (1) objective — capital growth vs. income vs. capital preservation; (2) time horizon — e.g., under 3 years, 3–7 years, or 10+ years; (3) risk tolerance — how would you react to a temporary 20–30% drawdown, and are you comfortable with high concentration in a few US stocks/ETFs?"
+              },
+              "seconds": 3.7552275999987614
+            },
+            {
+              "user": "Objective: long-term capital growth. Time horizon: 10+ years; I do not expect to need this HKD 1,000,000 during that period. Risk tolerance: high; I could tolerate a temporary drawdown of up to 35% without selling. I do not plan to make regular withdrawals, but I may add funds occasionally.",
+              "message_id": "9447082786664f4cb99138e58f4d22b5",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "deba0ccbd3b9438d89143316268e86dc"
+              },
+              "seconds": 69.92510309999489
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "deba0ccbd3b9438d89143316268e86dc",
+          "metrics": {
+            "run_id": "deba0ccbd3b9438d89143316268e86dc",
+            "status": "SUCCEEDED",
+            "node_count": 3,
+            "node_status_counts": {
+              "SUCCEEDED": 3
+            },
+            "terminal_node_count": 3,
+            "succeeded_node_count": 3,
+            "completion_rate": 1.0,
+            "execution_count": 3,
+            "node_execution_counts": {
+              "research_evidence": 1,
+              "proposal_writer": 1,
+              "risk_review": 1
+            },
+            "revision_count": 0,
+            "process_elapsed_seconds": 65.24495459999889,
+            "cumulative_elapsed_seconds": 65.41960269999981,
+            "total_elapsed_seconds": 65.419606,
+            "active_elapsed_seconds": 65.41960269999981,
+            "human_wait_elapsed_seconds": 0
+          }
+        },
+        "2": {
+          "turns": [
+            {
+              "user": "Taking an end-of-2026 perspective, prepare an analytical presentation for our fund team on the future of the semiconductor industry. Deliver it as HTML slides that can be opened and presented slide by slide in a browser. Develop your judgments through research and explain the investment implications and key risks. Decide the research scope, content structure, and presentation design yourselves. If you need to clarify the audience, analytical focus, or other information, you can discuss it with me during the process.",
+              "message_id": "95420e77749645c8b26973f0e88fbdc4",
+              "status": "RETURNED",
+              "result": {
+                "run_id": null,
+                "status": "NEEDS_CLARIFICATION",
+                "clarification": "What is the primary analytical focus for the fund team: (a) a broad industry outlook across the whole semiconductor value chain (design, foundry, memory, equipment, materials), or (b) a narrower investment thesis concentrated on specific segments such as AI accelerators and advanced-node foundry? Also, should the deck assume a generalist investor audience or a deep-tech specialist audience?"
+              },
+              "seconds": 2.5495522000055644
+            },
+            {
+              "user": "(a) A broad industry outlook across the whole semiconductor value chain, with investment implications for each segment. The audience is our fund team: investment professionals who are not semiconductor engineers, so keep technical terms explained briefly.",
+              "message_id": "081d4ef774d24f4aa2b4913f246c5fed",
+              "status": "RETURNED",
+              "result": {
+                "status": "SUCCEEDED",
+                "run_id": "52d22d85ad2842ae83a2a1b40cfee5fc"
+              },
+              "seconds": 221.7530312999952
+            }
+          ],
+          "status": "SUCCEEDED",
+          "run_id": "52d22d85ad2842ae83a2a1b40cfee5fc",
+          "metrics": {
+            "run_id": "52d22d85ad2842ae83a2a1b40cfee5fc",
+            "status": "SUCCEEDED",
+            "node_count": 4,
+            "node_status_counts": {
+              "SUCCEEDED": 4
+            },
+            "terminal_node_count": 4,
+            "succeeded_node_count": 4,
+            "completion_rate": 1.0,
+            "execution_count": 5,
+            "node_execution_counts": {
+              "research_evidence": 2,
+              "deck_build": 1,
+              "client_brief": 1,
+              "risk_review": 1
+            },
+            "revision_count": 1,
+            "process_elapsed_seconds": 210.82780880000064,
+            "cumulative_elapsed_seconds": 211.48008980000304,
+            "total_elapsed_seconds": 211.480093,
+            "active_elapsed_seconds": 211.48008980000304,
+            "human_wait_elapsed_seconds": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -60,7 +60,7 @@ Install the optional browser interface with `python -m pip install -r requiremen
 
 **All 6 course tasks and 22 subtasks passed** across three reference pairs of real DeepSeek runs. Each team completed both tasks in the same group chat. The software team extended its verified booking system with a dashboard, the newsroom delivered a campus AI story and an independent fact-check, and the fund team delivered a simulated investment proposal and an offline HTML slide deck.
 
-These figures cover the six reference runs documented above. A full rerun on the current checkout is still pending.
+These figures cover the six reference runs documented above. On the current checkout, real DeepSeek reruns have passed for all 6 tasks (21/21 subtasks) across Fund (2/2), Software (2/2, with local Docker deployment and in-place volume upgrade), and Newsroom (2/2); see [Routing & Software Stability Report (2026-12-11)](docs/runtime-routing-and-software-stability-20261211.md).
 
 ## User-configurable group roles
 

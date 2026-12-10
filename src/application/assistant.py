@@ -273,7 +273,11 @@ class AssistantSession:
                 active_task=task_context(record.get('latest_run_id')),pending=route_pending,
                 conversation_key='chat:'+self.session_id,message_id=message_id)
             except DuplicateMessage as exc:return str(exc)
-            except (OSError,ValueError):return app_response(text,record.get('latest_run_id'),action='unavailable')
+            except (OSError,ValueError) as exc:
+                zh=bool(re.search(r'[\u3400-\u9fff]',text))
+                reason=str(exc) or type(exc).__name__
+                return (('暂时无法理解这条消息，未执行任何操作：' if zh else 'I could not interpret this message and no operation was started: ')
+                        +reason+('。请稍后重试。' if zh else ' Please retry.'))
             routed_request=text.strip();routing_answers=[];routing_original=None
             if route:
                 routed_request=route['request']
