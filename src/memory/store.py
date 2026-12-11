@@ -180,4 +180,8 @@ class MemoryStore:
                               "attempt": record["attempt"], "outcome": record["outcome"],
                               "validation_scope": record["validation_scope"], "summary": _summary(record),
                               "score": score, "created_at": row["created_at"]})
-        return sorted(found, key=lambda item: (item["score"], item["created_at"], item["id"]), reverse=True)[:limit]
+        def _rank(item):
+            tier = 2 if (item["outcome"] == "SUCCEEDED" and item["validation_scope"] == "final") else (
+                1 if item["outcome"] == "SUCCEEDED" else (-1 if item["outcome"] == "INVALIDATED" else 0))
+            return (tier, item["score"], item["created_at"], item["id"])
+        return sorted(found, key=_rank, reverse=True)[:limit]

@@ -21,12 +21,13 @@ def _validate_plan(plan):
     if not isinstance(steps,list) or not 1<=len(steps)<=80:raise ValueError('Expected 1..80 browser steps')
     for step in steps:
         if not isinstance(step,dict):raise ValueError('Step must be an object')
-        extra=set(step)-{'action','selector','value','attribute','name','mode','url','method','body','status','store','field','scale','ui_effect','calculation'}
+        extra=set(step)-{'action','selector','value','attribute','name','mode','url','method','body','status','store','field','scale','ui_effect','calculation','numeric_suffix'}
         if extra:raise ValueError('Unknown step fields '+str(sorted(extra))+'; use status, not expected_status')
         if step.get('action') not in ACTIONS:raise ValueError('Unsupported browser action '+repr(step.get('action'))+'; use click on actual links for navigation, not goto')
         if not isinstance(step.get('selector'),str) or len(step['selector'])>500:raise ValueError('Expected a bounded selector')
         if step.get('mode','text') not in {'text','screenshot'}:raise ValueError('Unsupported capture mode')
         action=step['action']
+        if 'numeric_suffix' in step and (action!='assert_number' or not isinstance(step['numeric_suffix'],str) or not 1<=len(step['numeric_suffix'])<=100 or any(c.isdigit() for c in step['numeric_suffix'])):raise ValueError('numeric_suffix must be bounded literal metric text on assert_number')
         if 'ui_effect' in step and (action!='api_request' or step['ui_effect'] not in {'fixture','live_update'}):
             raise ValueError('ui_effect is fixture or live_update on api_request only')
         if action in {'fill','select','assert_text','assert_attribute','assert_value','assert_path'} and not isinstance(step.get('value'),str):raise ValueError('Expected literal action value')

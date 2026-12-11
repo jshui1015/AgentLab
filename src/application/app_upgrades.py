@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def prepare(saved,new_run,new_container,image_id,docker,*,journal=None,resume_record=None):
-    previous=(saved.get('metadata',{}).get('group_origin') or {}).get('previous_run_id')
+    previous=(saved.get('metadata',{}).get('group_origin') or {}).get('previous_run_id') or saved.get('metadata',{}).get('conversation_parent')
     if not previous:return None
     from src.application import deployments,runs
     if previous==new_run:raise ValueError('Upgrade lineage cannot refer to itself')
@@ -84,12 +84,38 @@ def finish(record,success,docker):
             docker('kill',container)
         deployments._save(directory,dict(old,status='STOPPED',url=None,upgrade_successor_volume=record['target_volume']))
         return dict(record,status='ACTIVATED',paused=False)
-    if record['paused']:
+    if record['paused'] or (old.get('entry_verification') or {}).get('success') is True:
         running=docker('inspect','--format','{{.State.Running}}',container)=='true'
         if not running:docker('start',container)
         elif docker('inspect','--format','{{.State.Paused}}',container)=='true':docker('unpause',container)
         address=docker('port',container,str(old.get('port',8080))+'/tcp').splitlines()[0]
         if not address.startswith('127.0.0.1:'):raise ValueError('Rollback did not expose a local port')
         record=dict(record,previous_url='http://'+address+'/')
+        _check_restored_url(record['previous_url'],old.get('health_path','/'))
         deployments._save(directory,dict(old,status='RUNNING',url=record['previous_url']))
+    if not record.get('previous_url'):return dict(record,status='PREVIOUS_VERSION_UNAVAILABLE',paused=False)
     return dict(record,status='ROLLED_BACK',paused=False)
+
+def _check_restored_url(origin,path):
+    import urllib.request,time
+    from src.application.app_controls import _delivery_origin
+    if not _delivery_origin(origin):raise ValueError('Invalid rollback origin')
+    if not isinstance(path,str) or not path.startswith('/') or path.startswith('//'):raise ValueError('Invalid rollback health path')
+    from src.application.deployments import _NoRedirect
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),_NoRedirect())
+    for _ in range(20):
+        try:
+            with opener.open(origin.rstrip('/')+path,timeout=1) as response:
+                if response.status==200:return
+        except OSError:pass
+        time.sleep(.25)
+    raise ValueError('Previous version did not pass its restored health check')
+
+def recover_failed_upgrade(run_id):
+    """Retry operational rollback; never rewrite a Graph verdict or source artifact."""
+    from src.application import deployments
+    state=deployments.status(run_id,force=True)
+    if state.get('status')!='FAILED' or not state.get('upgrade'):raise ValueError('No failed upgrade to recover')
+    recovered=finish(state['upgrade'],False,deployments._docker)
+    _,directory=deployments._location(run_id,create=False)
+    return deployments._save(directory,dict(state,upgrade=recovered))

@@ -1,0 +1,111 @@
+{
+  "parent_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+  "conversation_id": "28d182bed3344fb6b6a569683c3be57b",
+  "change_message_ids": [
+    "b206b8c4f83d47208c9a69ca32cac5c2",
+    "435fa0e759f441ff88a275f6f9e0171c"
+  ],
+  "fault": "Inject deployed browser acceptance infrastructure failure only; no generated source or Graph status edits",
+  "candidate_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+  "workflow": "WAITING_APPROVAL",
+  "deployment": {
+    "status": "NOT_DEPLOYED"
+  },
+  "resolved": {
+    "run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+    "delivery_id": "2bc0e8e1f10545a292378cb476c76dda",
+    "current_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+    "name": "Create a single offline index.html with the visible title Workshop Agenda and a list containing exactly Registration and",
+    "selected_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+    "source_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+    "available_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+    "first_run_id": "8dc18bab01d940a2acccb80460c9a6b8",
+    "versions": [
+      {
+        "run_id": "8dc18bab01d940a2acccb80460c9a6b8",
+        "deployment_status": "STOPPED",
+        "url": null
+      },
+      {
+        "run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+        "deployment_status": "RUNNING",
+        "url": "http://127.0.0.1:43784/"
+      }
+    ],
+    "kind": "application",
+    "available": {
+      "status": "RUNNING",
+      "container": "agentlab-app-d963cf5aafc5d14f1fc67167",
+      "digest": "fdbf95cbf0212519745a6669d1f036d16044ae581523d756bcceada8fdfb61ec",
+      "kind": "python_http",
+      "entry": "app.py",
+      "image": "python:3.13-slim",
+      "adapter_version": 4,
+      "contract": {
+        "framework": "python_http",
+        "entry": "app.py",
+        "port": 8000,
+        "health_path": "/",
+        "data_directory": "/data"
+      },
+      "port": 8000,
+      "health_path": "/",
+      "data_directory": "/data",
+      "feature_entries": [
+        {
+          "name": "Home",
+          "path": "/",
+          "purpose": "Displays the existing title and agenda with the new visible footer 'Step-free access is available.'",
+          "visible_text": [
+            "Step-free access is available."
+          ],
+          "implementation_files": [
+            "index.html"
+          ]
+        }
+      ],
+      "upgrade": {
+        "previous_run_id": "8dc18bab01d940a2acccb80460c9a6b8",
+        "previous_container": "agentlab-app-a007d437dab90ebc212e00de",
+        "previous_url": "http://127.0.0.1:44306/",
+        "source_volume": "agentlab-app-a007d437dab90ebc212e00de-data",
+        "target_volume": "agentlab-app-d963cf5aafc5d14f1fc67167-data",
+        "paused": false,
+        "status": "ACTIVATED"
+      },
+      "volume": "agentlab-app-d963cf5aafc5d14f1fc67167-data",
+      "entry_verification": {
+        "success": true,
+        "steps": [],
+        "features": [
+          {
+            "name": "Home",
+            "path": "/",
+            "purpose": "Displays the existing title and agenda with the new visible footer 'Step-free access is available.'",
+            "navigation_label": "Home",
+            "visible_heading": "Workshop Agenda",
+            "visible_text": [
+              "Step-free access is available."
+            ],
+            "passed": true
+          }
+        ],
+        "page_errors": [],
+        "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+        "network": "bridge",
+        "infrastructure_error": false
+      },
+      "url": "http://127.0.0.1:43784/",
+      "initialized": true,
+      "run_id": "f5b502d5d0bd44c1b74eb26e6e76b089"
+    },
+    "display_name": "Workshop Agenda"
+  },
+  "card": "**Feature entries**\n\n- [Workshop Agenda](http://127.0.0.1:43784/) — Displays the existing title and agenda with the new visible footer 'Step-free access is available\\.' · Verified\n\nLocal to this computer. Ask here to stop or restart it.",
+  "checks": {
+    "source_passed": false,
+    "deployment_rejected": false,
+    "rollback_completed": false,
+    "source_and_instance_separate": false
+  }
+}

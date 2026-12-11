@@ -1,0 +1,29 @@
+{
+  "tests_run": 161,
+  "passed": 147,
+  "skipped": 14,
+  "failures": 0,
+  "errors": 0,
+  "modules": [
+    "test_conversation_contract",
+    "test_conversation_state",
+    "test_conversation_service",
+    "test_conversation_updates",
+    "test_conversation_recovery",
+    "test_assistant",
+    "test_conversation_routing",
+    "test_app_controls",
+    "test_semantic_app_controls",
+    "test_ui_submission",
+    "test_browser_defect_retest",
+    "test_runtime_reliability",
+    "test_verifier",
+    "test_feature_entries",
+    "test_browser_test_repair",
+    "test_browser_planning_protocol",
+    "test_browser_oracles",
+    "test_browser_kpi_contract",
+    "test_browser_form_assignment",
+    "test_browser_fixture_setup"
+  ]
+}

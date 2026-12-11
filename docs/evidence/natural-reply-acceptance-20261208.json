@@ -1,0 +1,50 @@
+{
+  "regression": {
+    "run": 82,
+    "passed": 81,
+    "skipped": 1
+  },
+  "cases": [
+    {
+      "scenario": "software",
+      "run_id": "caf6cdf548ff4ccab3af2df69932cf06",
+      "model_presentation_accepted": true,
+      "audit_file": "D:\\hkust\\NLP\\agentlab\\runs\\caf6cdf548ff4ccab3af2df69932cf06\\.presentation\\0ec8bb0ca79a278bc3fab82d9a5c2588f78e37f6591cf3cb18b84cfe374ffa40.json",
+      "presentation_seconds": 0.10589210002217442
+    },
+    {
+      "scenario": "document",
+      "run_id": "00eb236c6d4246f3937c61543cff4bbb",
+      "model_presentation_accepted": true,
+      "audit_file": "D:\\hkust\\NLP\\agentlab\\runs\\00eb236c6d4246f3937c61543cff4bbb\\.presentation\\d8002f201c64add8dfb3fabcb9b77c85684ef3e61d078b3b477a43b656e32c93.json",
+      "presentation_seconds": 0.02548650000244379
+    },
+    {
+      "scenario": "analysis",
+      "run_id": "d90cc75012cc47488cc3b830b9ae973d",
+      "model_presentation_accepted": true,
+      "audit_file": "D:\\hkust\\NLP\\agentlab\\runs\\d90cc75012cc47488cc3b830b9ae973d\\.presentation\\dcdde69810c329ca11099317c30c08d729f5e1b37080ff4b3dc8ddd823e696f7.json",
+      "presentation_seconds": 0.021060400002170354
+    }
+  ],
+  "execution_source": "natural-reply-multiscenario-retest-20261208.json",
+  "presentation_source": "natural-reply-final-audit-20261208.json",
+  "design_explanation": {
+    "user": "Why did we choose a standard-library implementation and independent tests? Explain using the decisions recorded in our discussion, and separate any new recommendation from those records.",
+    "answer": "The recorded user goal is a small Python standard-library module, unique_names.py, that removes duplicate attendee names while preserving the first spelling and order. The user also asked for the module, a short README.md, and independent tests covering duplicates, whitespace and empty input.\n\nThe records show requirements and a proposal to hold off on implementation, not an independently recorded technical rationale. They do not state why a standard-library implementation or independent tests were chosen, so any such reason would be a new recommendation rather than a recorded decision.",
+    "seconds": 2.838747800036799
+  },
+  "entry_points": [
+    "CLI ordinary chat final delivery",
+    "Gradio ordinary chat final delivery",
+    "Gradio custom group terminal receipts",
+    "progress and queued changes via conversation service"
+  ],
+  "limitations": [
+    "The semantic support audit is model-based, not a mathematical guarantee of entailment. Runtime verdicts and links are rendered separately.",
+    "A feature declaration is described as requested/declared scope; browser entry access is not described as full behavioral verification.",
+    "Old records lacking rationale cannot justify an invented explanation.",
+    "Default paraphrasing adds generation and support-audit API calls on cache misses.",
+    "No fresh browser UI acceptance in this batch; previous document click/download evidence is separate."
+  ]
+}

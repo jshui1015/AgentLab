@@ -98,7 +98,8 @@ class GradioPresentationTests(unittest.TestCase):
         self.assertEqual(active, "")
         display = _display_history(history)
         self.assertEqual([item["content"] for item in display],
-                         ["First task", "**Completed**\n\n- app.py", "Second task", "What date range?"])
+                         ["First task", f"**Completed**\n\nRun {run}\n\n**Deliverables**\n\n- app.py",
+                          "Second task", "What date range?"])
         self.assertNotIn("_run_id", display[1])
         self.assertEqual(_present_run(history, run, "**Verified**")[1]["content"], "**Verified**")
 
@@ -122,4 +123,5 @@ class GradioPresentationTests(unittest.TestCase):
             history, active = _group_history(group)
         self.assertEqual(active, second)
         self.assertEqual([item["content"] for item in _display_history(history)],
-                         ["first", "**Completed**\n\n- app.py", "second", "**Awaiting approval**"])
+                         ["first", "**Completed**\n\nVerified\n\n**Deliverables**\n\n- app.py",
+                          "second", "**Awaiting approval**\n\nReview requested"])

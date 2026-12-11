@@ -12,6 +12,19 @@ class DocumentRepairTests(unittest.TestCase):
   self.assertEqual(next(iter(ledger.values()))['status'],'UNVERIFIED')
   update(ledger,'docs',self.review('new',True,3),3)
   self.assertEqual(next(iter(ledger.values()))['status'],'RESOLVED')
+ def test_doc_vs_source_mismatch_resolves_when_upstream_source_input_changes(self):
+  ledger={}
+  r=self.review('same-doc',False,1)
+  r['defects']=[{'files':['README.md','app.py'],'command':'Compare README with app.py','expected':'match','actual':'mismatch'}]
+  update(ledger,'docs',r,1)
+  # Neither doc nor source changed -> still UNVERIFIED
+  update(ledger,'docs',self.review('same-doc',True,2),2)
+  self.assertEqual(next(iter(ledger.values()))['status'],'UNVERIFIED')
+  # Upstream source input fixed to match README -> RESOLVED
+  fixed=self.review('same-doc',True,3)
+  fixed['document_review']['inputs']['app.py']='fixed-source'
+  update(ledger,'docs',fixed,3)
+  self.assertEqual(next(iter(ledger.values()))['status'],'RESOLVED')
  def test_code_and_named_tests_still_require_runtime_evidence(self):
   for file,command in [('app.py','GET /'),('README.md','python test_app.py')]:
    ledger={};r=self.review('old',False,1);r['defects']=[{'files':[file],'command':command,'expected':'pass','actual':'failed'}]

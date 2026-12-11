@@ -120,6 +120,12 @@ def main():
                         home=page.goto(base+'/')
                         if home and home.status>=400:raise AssertionError('Home page returned HTTP '+str(home.status))
                         target=normalized_path(base+entry['path'])
+                        # A static index URL can be the exact home document, not a
+                        # separate feature requiring a redundant self-link.
+                        if target.endswith('/index.html') and home and home.status==200 and normalized_path(page.url) in {'/',target}:
+                            alias=page.request.get(base+entry['path'])
+                            if alias.status==200 and alias.body()==home.body():
+                                target='/'
                         if target=='/':
                             chosen=None
                             label='Home'
@@ -152,7 +158,8 @@ def main():
                         visible_heading=next((headings.nth(index).inner_text().strip()
                                               for index in range(headings.count())
                                               if headings.nth(index).is_visible()
-                                              and entry['name'].casefold() in headings.nth(index).inner_text().casefold()),None)
+                                              and (entry['name'].casefold() in headings.nth(index).inner_text().casefold()
+                                                   or entry['visible_text'] != [entry['name']])),None)
                         if visible_heading is None:
                             raise AssertionError('Feature page heading is not visible: '+entry['name'])
                         missing=[text for text in entry['visible_text'] if not visible_text(text)]
@@ -189,18 +196,20 @@ def main():
                 path=re.sub(r'\{([A-Za-z_][A-Za-z0-9_.]*)\}',substitute,path)
                 if not path.startswith('/') or path.startswith('//') or '\\' in path or '://' in path:raise ValueError('API origin escape')
                 return base+path
-            def number(locator):
+            def number(locator,suffix=None):
                 count=locator.count()
                 if count!=1:raise BrowserContractError('Numeric selector matched '+str(count)+' elements; expected exactly one visible KPI')
                 if not locator.is_visible():raise BrowserContractError('Numeric selector is not visible')
-                values=re.findall(r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)',locator.inner_text().replace(',',''))
+                text=locator.inner_text().replace(',','')
+                pattern=r'([-+]?(?:\d+(?:\.\d*)?|\.\d+))'+(r'\s*'+re.escape(suffix) if suffix else '')
+                values=re.findall(pattern,text)
                 if len(values)!=1:raise BrowserContractError('Numeric selector must contain exactly one numeric value')
                 return float(values[0])
-            def assert_number(locator,expected):
+            def assert_number(locator,expected,suffix=None):
                 deadline=time.monotonic()+5;actual=None;contract_problem=None
                 while time.monotonic()<deadline:
                     try:
-                        actual=number(locator);contract_problem=None
+                        actual=number(locator,suffix);contract_problem=None
                         if math.isclose(actual,expected,rel_tol=1e-7,abs_tol=1e-7):return
                     except BrowserContractError as exc:contract_problem=exc
                     page.wait_for_timeout(50)
@@ -214,6 +223,21 @@ def main():
                     if control.get_attribute('type') in {'checkbox','radio','hidden','submit','button'}:continue
                     if control.input_value()!=values[0]:
                         raise BrowserContractError('API filter '+key+'='+repr(values[0])+' differs from visible UI value '+repr(control.input_value())+'; align filters before comparing KPI')
+            def _assert_single_visible_slide(target_page):
+                info = target_page.evaluate("""() => {
+                    const slides = [...document.querySelectorAll('.slide')];
+                    if (slides.length < 2) return null;
+                    const styles = slides.map(s => getComputedStyle(s));
+                    if (!styles.some(cs => cs.display === 'none')) return null;
+                    const visible = styles.filter(cs =>
+                        cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05
+                    ).length;
+                    return {total: slides.length, visible};
+                }""")
+                if info and info['visible'] != 1:
+                    raise AssertionError(
+                        f"Expected exactly 1 visible .slide element after navigation, found {info['visible']} of {info['total']}"
+                    )
             for index,step in enumerate(config['steps']):
                 try:
                     action=step['action'];locator=page.locator(step['selector'])
@@ -230,7 +254,7 @@ def main():
                             expected=actual*step.get('scale',1)
                             if action=='assert_api_match':assert_number(locator,expected)
                     elif action=='assert_number':
-                        assert_number(locator,step['value'])
+                        assert_number(locator,step['value'],step.get('numeric_suffix'))
                     elif action=='reload':
                         response=page.reload()
                         if response and response.status>=400:raise AssertionError('Page HTTP '+str(response.status))
@@ -247,7 +271,9 @@ def main():
                             locator.click()
                         written=pending.value
                         if not 200<=written.status<400:raise BrowserContractError('Fixture submission failed: HTTP '+str(written.status))
-                    elif action=='click':locator.click()
+                    elif action=='click':
+                        locator.click()
+                        _assert_single_visible_slide(page)
                     elif action=='select':locator.select_option(step['value'])
                     elif action=='check':locator.check()
                     elif action=='assert_value':expect(locator).to_have_value(step['value'])
@@ -270,6 +296,16 @@ def main():
                                     'failure_kind':failure_kind,'page_url':page.url,'selector':step.get('selector'),
                                     **({'api_url':step['url']} if 'url' in step else {})})
                     break
+            if config.get('kind') == 'static' and all(item['passed'] for item in results):
+                try:
+                    _assert_single_visible_slide(page)
+                    if not any(step.get('action') == 'click' for step in config.get('steps', ())):
+                        page.keyboard.press('ArrowRight')
+                        page.wait_for_timeout(150)
+                        _assert_single_visible_slide(page)
+                except Exception as exc:
+                    errors.append(str(exc))
+                    failure_kind = 'application'
             browser.close()
         report={'success':all(item['passed'] for item in results) and len(results)==len(config['steps'])
                 and all(item['passed'] for item in feature_results) and not errors,

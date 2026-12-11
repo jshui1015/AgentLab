@@ -4,7 +4,9 @@ Reviewed 2026-11-18. See the [Chinese report](../docs/test-results-summary.md) f
 
 ## Midterm reference runs
 
-Six selected DeepSeek runs completed all **6 tasks and 22 subtasks**. The software team delivered a booking system and dashboard. The newsroom delivered a campus AI story and a fact-check. The fund team delivered a simulated proposal and an offline slide deck. Each reference pair ran in the same group chat. The current checkout has yet to complete a fresh six-task rerun. [Midterm results](midterm-test-results.md)
+Six selected DeepSeek runs completed all **6 tasks and 22 subtasks**. The software team delivered a booking system and dashboard. The newsroom delivered a campus AI story and a fact-check. The fund team delivered a simulated proposal and an offline slide deck. Each reference pair ran in the same group chat. [Midterm results](midterm-test-results.md)
+
+> **2026-12-11 rerun update**: On the current checkout, real DeepSeek reruns passed all **6/6 tasks (21/21 subtasks)** across Fund, Software (with local Docker deployment and in-place volume upgrade), and Newsroom; see [Routing & Software Stability Report (2026-12-11)](runtime-routing-and-software-stability-20261211.md).
 
 ## Cross-task experience
 

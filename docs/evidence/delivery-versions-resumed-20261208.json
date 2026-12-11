@@ -1,0 +1,17 @@
+{
+  "source": "D:\\hkust\\NLP\\agentlab\\docs\\evidence\\delivery-versions-retest-20261208.json",
+  "session_id": "28d182bed3344fb6b6a569683c3be57b",
+  "approvals": [
+    {
+      "id": "be3ba86fb5d64d4197dc2e3b4b719b8a",
+      "digest": "62c1d5752fa1ac353fc1b5f75fdea7a9d91319c660c74e7f045a3657d60ebb58",
+      "review": "Read-only HTML, offline Docker, fixed container loopback HTTP; reviewed under existing restricted-test authorization"
+    }
+  ],
+  "resume_reply": "The user asked to continue the approved task. The changes have been saved; they will be applied in a new version after this version passes verification, and if verification fails they remain saved for recovery.",
+  "upgrade_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+  "upgrade_workflow": "WAITING_APPROVAL",
+  "upgrade_deployment": {
+    "status": "NOT_DEPLOYED"
+  }
+}

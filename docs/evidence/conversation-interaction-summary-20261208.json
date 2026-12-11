@@ -1,0 +1,259 @@
+{
+  "branch": "conversation-interaction",
+  "cases": [
+    {
+      "name": "software",
+      "run_id": "765ec184dba24353ba54a499cb7891d8",
+      "status": "SUCCEEDED",
+      "timing": {
+        "started_at": "2026-12-07T16:08:26.689238+00:00",
+        "finished_at": "2026-12-07T16:11:35.864331+00:00",
+        "active_elapsed_seconds": 21.17557039996609,
+        "human_wait_elapsed_seconds": 167.061976,
+        "total_elapsed_seconds": 189.175093,
+        "status": "SUCCEEDED"
+      },
+      "revision_count": 0
+    },
+    {
+      "name": "document",
+      "run_id": "a3d9d677af88488b87e413429c9b93d7",
+      "status": "SUCCEEDED",
+      "timing": {
+        "started_at": "2026-12-07T16:11:06.454946+00:00",
+        "finished_at": "2026-12-07T16:11:23.228563+00:00",
+        "active_elapsed_seconds": 16.773614900012035,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 16.773617,
+        "status": "SUCCEEDED"
+      },
+      "revision_count": 0
+    },
+    {
+      "name": "analysis",
+      "run_id": "739d37999cba448e829620622c81e137",
+      "status": "SUCCEEDED",
+      "timing": {
+        "started_at": "2026-12-07T16:08:50.780416+00:00",
+        "finished_at": "2026-12-07T16:09:00.625013+00:00",
+        "active_elapsed_seconds": 9.844593700021505,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 9.844597,
+        "status": "SUCCEEDED"
+      },
+      "revision_count": 0
+    },
+    {
+      "name": "pause_resume",
+      "run_id": "7c988e4e34684998904fa639f8a362ac",
+      "status": "SUCCEEDED",
+      "timing": {
+        "started_at": "2026-12-07T16:17:04.121798+00:00",
+        "finished_at": "2026-12-07T16:17:12.316174+00:00",
+        "active_elapsed_seconds": 7.389685299975099,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 8.194376,
+        "status": "SUCCEEDED"
+      },
+      "revision_count": 0
+    },
+    {
+      "name": "verdict_retest",
+      "run_id": "2e9c3a4a59314d2698f80885fb8c6301",
+      "status": "SUCCEEDED",
+      "timing": {
+        "started_at": "2026-12-08T06:10:07.721253+00:00",
+        "finished_at": "2026-12-08T06:10:16.270622+00:00",
+        "active_elapsed_seconds": 8.549367999949027,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 8.549369,
+        "status": "SUCCEEDED"
+      },
+      "revision_count": 0
+    },
+    {
+      "name": "browser_retry_after_recharge",
+      "run_id": "d32b860fce55481eab85bae3468dec67",
+      "status": "SUCCEEDED",
+      "timing": {
+        "started_at": "2026-12-08T06:53:39.090131+00:00",
+        "finished_at": "2026-12-08T06:53:56.804868+00:00",
+        "active_elapsed_seconds": 17.714731800020672,
+        "human_wait_elapsed_seconds": 0,
+        "total_elapsed_seconds": 17.714737,
+        "status": "SUCCEEDED"
+      }
+    },
+    {
+      "name": "analysis_after_recharge",
+      "run_id": "b21fb298b99949b6a5dcf110a26b7421",
+      "status": "SUCCEEDED"
+    }
+  ],
+  "notes": [
+    "Historical failures retained",
+    "Graph outcome and independent external checks are separate",
+    "Queued changes use a new verified version after current verification, not arbitrary in-place DAG editing"
+  ],
+  "regression": {
+    "command": "python -m unittest tests.test_conversation_state tests.test_conversation_service tests.test_conversation_updates tests.test_conversation_recovery tests.test_conversation_routing tests.test_application_messaging tests.test_assistant tests.test_chat_inputs tests.test_app_controls tests.test_semantic_app_controls tests.test_app_upgrades tests.test_application_runs tests.test_scheduler tests.test_graph_revision tests.test_structured_planning tests.test_artifact_contracts tests.test_input_limits tests.test_model_budget tests.test_ui_submission tests.test_verifier tests.test_verdict_metadata tests.test_runtime tests.test_runtime_reliability",
+    "tests": 245,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 7,
+    "successful": true,
+    "environment": {
+      "GIT_CONFIG_COUNT": "0",
+      "AGENTLAB_EXTENDED_UI_TESTS": "1"
+    },
+    "output": "................................................s............s...................s.......s......................s.......................................................................................................s..........s.................\n----------------------------------------------------------------------\nRan 245 tests in 26.039s\n\nOK (skipped=7)\n"
+  },
+  "labeled_routing": {
+    "scope": "Fixed labeled routing cases only; not a population accuracy estimate or task completion benchmark",
+    "cases": [
+      {
+        "request": "First explain the design; do not build anything yet.",
+        "expected_kind": "discuss",
+        "expected_target": null,
+        "actual": {
+          "kind": "discuss",
+          "action": "none",
+          "target": "current",
+          "answers_pending": false,
+          "question": "",
+          "target_run": null,
+          "request": "First explain the design; do not build anything yet.",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 1.2739508000086062
+      },
+      {
+        "request": "What is a minimum heap?",
+        "expected_kind": "answer",
+        "expected_target": null,
+        "actual": {
+          "kind": "answer",
+          "action": "none",
+          "target": "current",
+          "answers_pending": false,
+          "question": "",
+          "target_run": null,
+          "request": "What is a minimum heap?",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 0.8337701000273228
+      },
+      {
+        "request": "How far have you got?",
+        "expected_kind": "progress",
+        "expected_target": null,
+        "actual": {
+          "kind": "progress",
+          "action": "none",
+          "target": "current",
+          "answers_pending": false,
+          "question": "",
+          "target_run": "active",
+          "request": "How far have you got?",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 0.7158649999764748
+      },
+      {
+        "request": "Please add a troubleshooting checklist while keeping the original sections.",
+        "expected_kind": "change",
+        "expected_target": null,
+        "actual": {
+          "kind": "change",
+          "action": "none",
+          "target": "current",
+          "answers_pending": false,
+          "question": "",
+          "target_run": "active",
+          "request": "Please add a troubleshooting checklist while keeping the original sections.",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 0.6976923000183888
+      },
+      {
+        "request": "Pause the agent work after the current operation, not the application.",
+        "expected_kind": "pause",
+        "expected_target": null,
+        "actual": {
+          "kind": "pause",
+          "action": "none",
+          "target": "task",
+          "answers_pending": false,
+          "question": "",
+          "target_run": "active",
+          "request": "Pause the agent work after the current operation, not the application.",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 1.1613596000242978
+      },
+      {
+        "request": "Please continue the paused task.",
+        "expected_kind": "resume",
+        "expected_target": null,
+        "actual": {
+          "kind": "resume",
+          "action": "none",
+          "target": "task",
+          "answers_pending": false,
+          "question": "",
+          "target_run": "active",
+          "request": "Please continue the paused task.",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 1.001582299999427
+      },
+      {
+        "request": "Use the inventory report, not the workshop guide, and add stock warnings.",
+        "expected_kind": "continue",
+        "expected_target": "inventory",
+        "actual": {
+          "kind": "continue",
+          "action": "none",
+          "target": "D1",
+          "answers_pending": false,
+          "question": "",
+          "target_run": "inventory",
+          "request": "Use the inventory report, not the workshop guide, and add stock warnings.",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 0.6525025999872014
+      },
+      {
+        "request": "Yes, use SQLite and a name field without login; go ahead.",
+        "expected_kind": "new",
+        "expected_target": null,
+        "actual": {
+          "kind": "new",
+          "action": "none",
+          "target": "current",
+          "answers_pending": true,
+          "question": "",
+          "target_run": null,
+          "request": "Build a shared meeting room app\n\nUser clarification replies:\nQuestion: Shared SQLite and login?\nUser answer: Yes, use SQLite and a name field without login; go ahead.",
+          "_route_model_calls": 1
+        },
+        "passed": true,
+        "seconds": 1.0884866999695078
+      }
+    ],
+    "passed": 8,
+    "total": 8,
+    "wrong_target_selections": 0,
+    "unnecessary_clarifications": 0
+  },
+  "browser_evidence": "conversation-browser-20261208.json",
+  "latest_real_test_blocker": null,
+  "after_recharge_evidence": "conversation-after-recharge-20261208.json"
+}

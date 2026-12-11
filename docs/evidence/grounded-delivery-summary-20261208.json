@@ -1,0 +1,27 @@
+{
+  "scope": "Directions 3–5: grounded facts, stable delivery presentation, diagnostic layers",
+  "regression": {
+    "run": 73,
+    "passed": 72,
+    "skipped": 1
+  },
+  "real_api": {
+    "provider": "DeepSeek",
+    "run_id": "bced90c26dfe435694ddeb8717e848a8",
+    "status": "SUCCEEDED"
+  },
+  "checks": [
+    "Model may reorder known fact IDs only; invalid, missing or invented facts fall back.",
+    "No preservation claim without matching verified snapshots.",
+    "Output language does not override conversational language.",
+    "QA testing error is not classified as an implementation defect.",
+    "Failed upgrade can expose the previous browser-verified running instance.",
+    "Raw deployment errors stay in Diagnostics."
+  ],
+  "limitations": [
+    "No fresh browser upgrade/rollback sequence in this batch.",
+    "Canonical app names depend on recorded browser headings; no fabricated migration of legacy deliveries.",
+    "File equality evidence does not prove individual sections of a modified HTML file are unchanged.",
+    "Optional model organization is supported but deterministic rendering remains the default."
+  ]
+}

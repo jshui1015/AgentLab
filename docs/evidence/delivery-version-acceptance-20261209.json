@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-09",
+  "regression": {
+    "run": 89,
+    "passed": 84,
+    "skipped": 5
+  },
+  "independent_docker_lifecycle": {
+    "tests": 1,
+    "passed": true,
+    "scope": "Copy data, activate upgrade, restart persistence, failed candidate rollback"
+  },
+  "real_model": "DeepSeek",
+  "run_ids": {
+    "first": "8dc18bab01d940a2acccb80460c9a6b8",
+    "upgraded": "f5b502d5d0bd44c1b74eb26e6e76b089",
+    "rejected_candidate": "d3f2b82b85ea468e968cd21c50cfbcbe"
+  },
+  "rollback": {
+    "source_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+    "available_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+    "deployment_status": "FAILED",
+    "upgrade_status": "ROLLED_BACK",
+    "passed": true
+  },
+  "browser_observations": {
+    "application_url": "http://127.0.0.1:44833/",
+    "heading": "Workshop Agenda",
+    "agenda": [
+      "Registration",
+      "Closing"
+    ],
+    "footer": "Step-free access is available.",
+    "rejected_footer_absent": true,
+    "history_old_link_displayed_as_historical": true,
+    "history_links_to_available_version": true,
+    "workspace_explains_source_not_available_yet": true,
+    "test_ui": "http://127.0.0.1:7871/"
+  },
+  "scope_notes": [
+    "Full sequence required approvals and runtime resume; a natural-language resume was misclassified as queued change, retained in original evidence. This is not an unattended conversation pass.",
+    "The deployment rejection is an explicit infrastructure fault injected only at candidate entry acceptance.",
+    "The final post-fix retry used deployments.start and automatically rolled back without the one-off recovery API.",
+    "No generated business code or Graph outcome was manually edited.",
+    "Legacy catalog migration and a stable local URL alias were not added. Ports may still change; all presented current links resolve through the shared delivery identity."
+  ]
+}

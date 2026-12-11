@@ -1,0 +1,101 @@
+{
+  "parent_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+  "candidate_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+  "workflow": "SUCCEEDED",
+  "approval_digests": [
+    "1b7b8ca1eb7f9144a5cf58cfe09b2f77387e80fdd6d019c1da52041dbeae821d"
+  ],
+  "fault": "Inject deployed browser acceptance infrastructure failure only; no generated source or Graph status edits",
+  "deployment": {
+    "status": "FAILED",
+    "container": "agentlab-app-2691529fe23515b5dac6940e",
+    "digest": "670228916dff26db538a21fa0f97a7c59610632afe60cfff588ccbbaaa2ad627",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 4,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8080,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8080,
+    "health_path": "/",
+    "data_directory": "/data",
+    "feature_entries": [
+      {
+        "name": "Event page",
+        "path": "/",
+        "purpose": "Displays event title, agenda, step-free access note, and footer with the added contact line",
+        "visible_text": [
+          "Contact the organizer for assistance."
+        ],
+        "implementation_files": []
+      }
+    ],
+    "upgrade": {
+      "previous_run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+      "previous_container": "agentlab-app-d963cf5aafc5d14f1fc67167",
+      "previous_url": null,
+      "source_volume": "agentlab-app-d963cf5aafc5d14f1fc67167-data",
+      "target_volume": "agentlab-app-2691529fe23515b5dac6940e-data",
+      "paused": false,
+      "status": "ROLLED_BACK"
+    },
+    "volume": "agentlab-app-2691529fe23515b5dac6940e-data",
+    "entry_verification": {
+      "success": false,
+      "infrastructure_error": true,
+      "error": "Injected candidate browser infrastructure failure",
+      "features": []
+    },
+    "rework_record": {
+      "stage": "deployed_browser_acceptance",
+      "status": "UNVERIFIED_INFRASTRUCTURE",
+      "feature_entries": [],
+      "owner_files": [],
+      "reason": "{\"success\": false, \"infrastructure_error\": true, \"error\": \"Injected candidate browser infrastructure failure\", \"features\": []}"
+    },
+    "error": "Deployed feature-entry browser acceptance failed: {\"success\": false, \"infrastructure_error\": true, \"error\": \"Injected candidate browser infrastructure failure\", \"features\": []}",
+    "url": null
+  },
+  "resolved": {
+    "run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+    "delivery_id": "2bc0e8e1f10545a292378cb476c76dda",
+    "current_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+    "name": "Create a single offline index.html with the visible title Workshop Agenda and a list containing exactly Registration and",
+    "selected_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+    "source_run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+    "available_run_id": null,
+    "first_run_id": "8dc18bab01d940a2acccb80460c9a6b8",
+    "versions": [
+      {
+        "run_id": "8dc18bab01d940a2acccb80460c9a6b8",
+        "deployment_status": "STOPPED",
+        "url": null
+      },
+      {
+        "run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+        "deployment_status": "STOPPED",
+        "url": null
+      },
+      {
+        "run_id": "d3f2b82b85ea468e968cd21c50cfbcbe",
+        "deployment_status": "FAILED",
+        "url": null
+      }
+    ],
+    "kind": "application",
+    "available": null,
+    "display_name": "Workshop Agenda"
+  },
+  "card": "Upgrade failed; the previous version was restored: f5b502d5d0bd44c1b74eb26e6e76b089",
+  "checks": {
+    "source_passed": true,
+    "deployment_rejected": true,
+    "rollback_completed": true,
+    "source_and_instance_separate": false
+  }
+}

@@ -35,7 +35,7 @@ class ChatApplicationTests(unittest.TestCase):
         self.assertEqual(messages[1]["content"], "我叫小明")
         self.assertEqual(len(resumed.history()), 4)
         saved = resumed.store.load()
-        self.assertEqual(set(saved), {"version", "kind", "session_id", "messages"})
+        self.assertEqual(set(saved), {"version", "kind", "session_id", "messages", "turns", "timeline"})
         copy = resumed.history()
         copy[0]["content"] = "changed"
         self.assertEqual(resumed.history()[0]["content"], "我叫小明")

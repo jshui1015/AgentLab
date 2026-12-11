@@ -205,12 +205,14 @@ from src.observability.recorder import graph_run, node_execution
 
 @graph_run
 def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=None, origin=None, scenario_roles=None,
-             allow_report_correction=False, memory_path=None, _agent_factory=None):
+             allow_report_correction=False, memory_path=None, _agent_factory=None, conversation_parent=None):
     make_agent = _agent_factory or create_agent
     origin = saved["metadata"].get("group_origin") if saved else origin
     if not task.original_user_request:
         task.original_user_request = original_request(task.goal)
     extra_metadata = {"group_origin": origin} if origin else {}
+    conversation_parent=saved["metadata"].get("conversation_parent") if saved else conversation_parent
+    if conversation_parent:extra_metadata["conversation_parent"]=conversation_parent
     if saved and "group_launches" in saved["metadata"]:
         extra_metadata["group_launches"] = saved["metadata"]["group_launches"]
     saved_environment = saved["metadata"].get("python_environment") if saved else None
@@ -352,7 +354,11 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                     + "ones each node actually needs. Files omitted from a node inputs array are inaccessible. "
                     + f"Include exactly one node for {verifier}, and place it last. That node runs independent tests, "
                     + "depends on every other node, reads all deliverables, and has outputs: []. The implementation "
-                    + "actor owns any delivered test files. Use arrays of strings for dependencies, inputs, outputs, "
+                    + "actor owns any delivered test files. For Python application or library deliverables (including "
+                    + "follow-up extensions), declare a single consolidated developer unit-test file (for example, "
+                    + "test_app.py) in the SAME implementation node as the application code (not a separate test node) "
+                    + "so the implementation actor runs run_python on it and fixes code defects immediately within "
+                    + "the same attempt before documentation and final QA. Use arrays of strings for dependencies, inputs, outputs, "
                     + "and acceptance_criteria, including one or more short criteria per node. For web tasks assign evidence collection to the actor with web tools. "
                     + "Derive acceptance criteria from the user and goal. Do not invent a minimum source count, "
                     + "mandatory physical venue, or other constraints absent from the goal. "
@@ -384,7 +390,12 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
             "behavior. Do not execute a plan with an unconfirmed material assumption: ask for clarification first. "
             "Do not silently turn shared/team workflows into offline, single-browser, or local-only systems. "
             "For follow-up tasks, use verified previous inputs as the authoritative data/interface contract and "
-            "verify the new deliverable against them. The final verifier must check that production behavior "
+            "verify the new deliverable against them. When a follow-up task tracks or aggregates historical "
+            "events or state transitions (such as cancellations, completions, or updates), inspect previous/ "
+            "storage schema and write paths and include explicit schema migration and state-preserving write-path "
+            "updates (for example, preserving cancelled records via a status column with automatic migration "
+            "for existing tables instead of physical DELETE) in the implementation node's acceptance_criteria. "
+            "The final verifier must check that production behavior "
             "uses the previous system's records/schema rather than demo fixtures, and that documented metric "
             "conventions match the implementation. Document metric conventions when the source request leaves "
             "them open."
@@ -744,6 +755,13 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                 )
             if "__revision__" in dependencies:
                 evidence["revision"] = dependencies["__revision__"]
+                if node_role(node) == "coder":
+                    evidence["code_revision_guidance"] = (
+                        "Fix the actual executable code logic that caused each reported defect (such as "
+                        "boundary conditions, date/time types, or loop bounds) and align implementation with "
+                        "documentation. Never merely reword docstrings or comments while leaving the failing "
+                        "behavior unchanged. Only write files listed in this node's declared outputs."
+                    )
             if dependencies.get('__unresolved_defects__'):
                 evidence['unresolved_defects'] = dependencies['__unresolved_defects__']
             if dependencies.get("__previous_web_evidence__"):
@@ -1290,6 +1308,7 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     result.update(run_clock.snapshot())
     if origin:
         result["group_origin"] = origin
+    if conversation_parent:result["conversation_parent"]=conversation_parent
     result["negotiation_events"] = negotiator.events
     from src.evaluation.validation_summary import summarize
     result["validation_summary"] = summarize(result.get("results",{}),result["status"])
@@ -1402,7 +1421,7 @@ def _validate_checkpoint(saved, run_id, for_resume=False):
                 raise ValueError("检查点损坏：子任务恢复字段无效")
 
 
-def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_started=None, max_workers=None, group_origin=None, scenario_roles=None, memory_mode=None, memory_path=None, _agent_factory=None, _settings=None) -> dict:
+def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_started=None, max_workers=None, group_origin=None, scenario_roles=None, memory_mode=None, memory_path=None, _agent_factory=None, _settings=None, _conversation_parent=None) -> dict:
     """Run a task synchronously; return a JSON-compatible graph result.
 
     Configuration/setup errors raise ValueError/OSError. Execution failures return
@@ -1451,6 +1470,7 @@ def start_run(task_path: str | Path, max_revisions: int | None = None, *, on_sta
         if on_started is not None:
             on_started(run_id)
         options = {"origin": group_origin} if group_origin else {}
+        if _conversation_parent:options["conversation_parent"]=_conversation_parent
         if scenario_roles:
             options["scenario_roles"] = scenario_roles
         if allow_report_correction:
@@ -1612,6 +1632,10 @@ def get_run_status(run_id: str) -> dict:
         "status": status, "subtasks": nodes, "revision_count": revisions,
         "defect_ledger": (saved or graph or {}).get("defect_ledger", {}),
         "checkpoint_phase": phase, "can_resume": phase == "safe",
+        "recovery_action": ("resume" if phase == "safe" and status in {"WAITING_HUMAN","WAITING_APPROVAL","UNKNOWN"}
+                            else "new_attempt" if phase == "safe" and status in {"FAILED","CANCELLED"}
+                            else "none" if status == "SUCCEEDED" else "review"),
+        "recovery_reason": ("Terminal failed nodes cannot be replayed by the scheduler; preserve this run and use a bounded linked new attempt." if status in {"FAILED","CANCELLED"} else "Checkpoint phase and current task status govern recovery; budgets are not reset."),
         "requires_review": phase is not None and phase != "safe",
         "source": "checkpoint" if saved is not None else "graph",
         "timing": saved.get("timing") if saved is not None else None,

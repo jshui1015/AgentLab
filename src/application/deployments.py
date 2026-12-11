@@ -15,7 +15,7 @@ from pathlib import Path
 _lock = threading.RLock()
 _schedule_lock = threading.Lock()
 _inflight = set()
-ADAPTER_VERSION = 4
+ADAPTER_VERSION = 7
 _status_cache = OrderedDict()
 _status_lock = threading.RLock()
 STATUS_TTL = 15.0
@@ -96,8 +96,9 @@ def _application(root, files):
         for name in files if Path(name).suffix == '.py'
         and '/' not in name and not name.startswith(('test_', 'check_', '_'))
     }
-    if 'index.html' in files:
-        contents['index.html'] = (root / 'index.html').read_text(encoding='utf-8-sig')
+    for name in files:
+        if Path(name).name=='index.html':
+            contents[name]=(root/name).read_text(encoding='utf-8-sig')
     return _application_from_contents(contents)
 
 
@@ -116,10 +117,12 @@ def _application_from_contents(contents):
                or (isinstance(n, ast.Import) and any(a.name == 'http.server' for a in n.names))
                for n in ast.walk(tree)):
             return 'python_http', name
-    if 'index.html' in contents:
-        text = contents['index.html']
+    indexes=[name for name in contents if Path(name).name=='index.html' and not Path(name).is_absolute() and '..' not in Path(name).parts]
+    selected='index.html' if 'index.html' in indexes else indexes[0] if len(indexes)==1 else None
+    if selected:
+        text=contents[selected]
         if '{%' not in text and '{{' not in text:
-            return 'static', 'index.html'
+            return 'static',selected
     return None, None
 
 
@@ -130,7 +133,8 @@ def _entry(root, files):
 def _bootstrap(kind, entry):
     setup = ("import shutil,os,sys; shutil.copytree('/source','/data/app',dirs_exist_ok=True); "
              "os.chdir('/data/app'); sys.path.insert(0,os.getcwd()); "
-             "os.environ['HOST']='0.0.0.0'; os.environ['PORT']='8080'; ")
+             "os.environ['HOST']='0.0.0.0'; os.environ['PORT']='8080'; "
+             "os.makedirs('/data/tmp',exist_ok=True);os.environ['TMPDIR']='/data/tmp';os.environ['TEMP']='/data/tmp';os.environ['TMP']='/data/tmp';import tempfile;tempfile.tempdir='/data/tmp'; ")
     if kind == 'flask':
         return setup + ("import ast,runpy,inspect; from flask import Flask\n"
             "original_run=Flask.run\n"
@@ -153,12 +157,24 @@ def _bootstrap(kind, entry):
         # Standard-library servers commonly bind to localhost or a hard-coded
         # port in main(). Adapt only HTTPServer inside the isolated app process.
         return setup + ("import http.server,runpy\n"
+            "original_get_request=http.server.HTTPServer.get_request\n"
+            "def bounded_get_request(self):\n"
+            "    connection,address=original_get_request(self)\n"
+            "    connection.settimeout(2)\n"
+            "    return connection,address\n"
+            "http.server.HTTPServer.get_request=bounded_get_request\n"
             "original_init=http.server.HTTPServer.__init__\n"
             "def local_init(self,address,handler,*args,**kwargs):\n"
             "    return original_init(self,('0.0.0.0',8080),handler,*args,**kwargs)\n"
             "http.server.HTTPServer.__init__=local_init\n"
             "runpy.run_path(" + repr(entry) + ",run_name='__main__')")
-    return setup + "import http.server;http.server.HTTPServer(('0.0.0.0',8080),http.server.SimpleHTTPRequestHandler).serve_forever()"
+    return setup + ("import http.server\n"
+        "class LandingHandler(http.server.SimpleHTTPRequestHandler):\n"
+        "    def do_GET(self):\n"
+        "        if self.path=='/' and " + repr(entry) + "!='index.html':\n"
+        "            self.send_response(302);self.send_header('Location','/" + entry + "');self.end_headers();return\n"
+        "        super().do_GET()\n"
+        "http.server.ThreadingHTTPServer(('0.0.0.0',8080),LandingHandler).serve_forever()")
 
 
 def automatic(run_id):

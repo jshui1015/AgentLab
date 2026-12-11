@@ -199,7 +199,11 @@ def _task_for_goal(goal, roles=None, *, previous=(), context=(), attachments=(),
     if previous:
         prompts[0]["content"] += (
             "\nThis is a follow-up. Use files under previous/ as read-only inputs; "
-            "create new output paths for revised deliverables. Historical messages are context only."
+            "write revised deliverables in the new workspace at their original application-relative paths (for example index.html, not updated/index.html). The workspace itself is new; do not invent an updated/ directory. Historical messages are context only. "
+            "The listed previous/ inputs are the authorized verified delivery itself; no host workspace path is needed. "
+            "When the requested file is present, proceed from that file rather than asking which delivery or permission to modify it. "
+            "A request to revise a document is not a request to modify the application described inside the document. "
+            "Preserve the requested artifact type and scope. Ask only for genuinely missing material requirements."
         )
         if previous_dependencies:
             prompts[0]["content"] += (
@@ -418,6 +422,22 @@ def _answers_pending_question(goal, pending):
 
 
 def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
+    result = _launch_auto(run_id, actor, conversation_id, goal, message_id, **options)
+    from src.application.conversation_service import record_result,queued_changes,finish_changes,change_goal
+    record_result('group:'+conversation_id, message_id, result)
+    if result.get('status')=='SUCCEEDED' and result.get('run_id'):
+        changes=queued_changes(result['run_id'])
+        if changes:
+            update_id=sha256((':'.join(row['message_id'] for row in changes)+':apply').encode()).hexdigest()[:32]
+            updated=launch(run_id,actor,conversation_id,change_goal(changes),update_id,
+                continue_from=result['run_id'],include_prior_context=False,**options)
+            finish_changes(changes,updated)
+            record_result('group:'+conversation_id,message_id,updated)
+            result=updated
+    return result
+
+
+def _launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     """Select a verified delivery without sending historical messages for routing."""
     messaging._require_cli_actor(actor)
     saved = runs.read_run_checkpoint(run_id)
@@ -469,9 +489,19 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     pending_context=pending_route or ({'request':pending_task.get('original_goal',pending_task['message']['content']),
         'question':pending_task['clarification'],'answers':pending_task.get('clarification_answers',())} if pending_task else None)
     route=None
+    from src.storage.conversation_store import DuplicateMessage
     try:route=route_request(goal,current_app,history=history,active_task=active_task,
-                           candidates=list(candidates.items()),pending=pending_context)
-    except (OSError,ValueError):app_action='unavailable'
+                           candidates=list(candidates.items()),pending=pending_context,
+                           conversation_key="group:"+conversation_id,message_id=message_id)
+    except DuplicateMessage as exc:return {'status':'DUPLICATE','run_id':(active_task or {}).get('run_id') or current_app,'content':str(exc)}
+    except (OSError,ValueError) as exc:
+        # A transport/provider failure is not an app-control decision. Surface the
+        # real cause and record nothing, so retrying the same message is allowed.
+        zh=bool(re.search(r'[\u3400-\u9fff]',goal))
+        reason=str(exc) or type(exc).__name__
+        return {'status':'ROUTE_UNAVAILABLE','run_id':current_app or '','error':reason,
+                'content':('暂时无法理解这条消息，未执行任何操作：' if zh else 'I could not interpret this message and no operation was started: ')+reason+
+                          ('。请稍后重试。' if zh else ' Please retry.')}
     else:
         app_action=('clarify' if route['kind']=='clarify' else 'task_control' if route['target']=='task' else route['action']) if route and route['kind'] in {'control','clarify'} else None
     if route:
@@ -492,7 +522,20 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
                 with messaging.edit_router(run_id) as (current,current_router):
                     if pending_route:current['metadata']['pending_conversation_routes'][conversation_id]['superseded_by']=message_id
                     elif pending_task:current['metadata']['group_launches'][pending_task['origin']['message_id']]['superseded_by']=message_id
-            return launch(run_id,actor,conversation_id,goal,message_id,continue_from=selected,include_prior_context=False,**options)
+            return launch(run_id,actor,conversation_id,route['request'],message_id,continue_from=selected,include_prior_context=False,**options)
+    conversation_answer=None
+    if route and route['kind'] in {'discuss','answer','progress','change','pause','resume'}:
+        from src.application.conversation_service import immediate_reply
+        target_for_reply=(active_task.get('run_id') if active_task else None) or route.get('target_run') or current_app
+        conversation_answer=immediate_reply(route, target_for_reply,
+            history=[{'role':'user' if m.sender_id==actor else 'assistant','content':m.content} for m in history[-8:]])
+        if route.get('_execution_result'):
+            from src.application.conversation_service import record_result
+            record_result('group:'+conversation_id,message_id,route['_execution_result'])
+        if route['kind']=='discuss':
+            from src.application.conversation_service import record_result
+            record_result('group:'+conversation_id,message_id,{'proposal':conversation_answer})
+        app_action='conversation'
     if app_action:
         reply_id = sha256((message_id + ":app-control").encode()).hexdigest()[:32]
         previous_reply = next((m for m in history if m.id == reply_id), None)
@@ -500,8 +543,9 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
             return {"run_id": previous_reply.task_id or "", "status": "APP_CONTROL", "content": previous_reply.content}
         associated = {entry["origin"]["child_run_id"] for entry in entries.values()
                       if entry["origin"]["conversation_id"] == conversation_id}
-        target = current_app
-        answer = route['question'] if route and route['kind']=='clarify' else app_response(goal,target,action=app_action)
+        exec_result = route.get('_execution_result') if route else None
+        target = (exec_result.get('run_id') if isinstance(exec_result, dict) and exec_result.get('run_id') else None) or (route.get('target_run') if conversation_answer else current_app)
+        answer = conversation_answer or (route['question'] if route and route['kind']=='clarify' else app_response(goal,target,action=app_action))
         with messaging.edit_router(run_id) as (current, current_router):
             group = _group(current_router, actor, conversation_id)
             roles = current["metadata"].get("scenario_roles", {})
@@ -513,7 +557,7 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
                 if routes.get(conversation_id):current['metadata'].setdefault('conversation_route_history',[]).append(routes[conversation_id])
                 routes[conversation_id]={'message_id':message_id,'sender_id':actor,'request':original,'question':answer,'answers':answers,
                     'candidates':list(candidates.items())}
-            elif route and pending_route:
+            elif route and pending_route and route['answers_pending']:
                 current['metadata']['pending_conversation_routes'][conversation_id]['answered_by' if route['answers_pending'] else 'superseded_by']=message_id
             speaker = next((key for key,value in roles.items() if value["role"] == "supervisor"),
                            next(member for member in group.member_ids if not member.startswith("human:")))
@@ -521,7 +565,8 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
                 recipient_ids=tuple(m for m in group.member_ids if m!=actor),content=goal,kind="app_control",task_id=target,id=message_id))
             current_router.send(speaker, Message(conversation_id=conversation_id,sender_id=speaker,
                 recipient_ids=tuple(m for m in group.member_ids if m!=speaker),content=answer,kind="app_control",task_id=target,id=reply_id))
-        return {"run_id":target or "", "status":"APP_CONTROL", "content":answer}
+        returned_status = exec_result.get('status') if isinstance(exec_result, dict) and exec_result.get('status') else "APP_CONTROL"
+        return {"run_id":target or "", "status":returned_status, "content":answer}
 
     latest = next((entries[message.id] for message in reversed(history)
                    if message.id in entries and message.sender_id == actor), None)

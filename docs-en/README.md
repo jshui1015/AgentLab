@@ -50,3 +50,6 @@ Reviewed 2026-11-18. English counterparts of the current Chinese documentation a
 - The [sample team JSON](../docs/examples/custom-team.json) is shared. Code examples and role prompts retain their executable original text.
 
 Four runtime roles do not mean four fixed Agents. JSON teams support 3–9 Agents, exactly one supervisor/verifier and at least one coder. The model plan must assign each non-supervisor team member; node count, delegation and parallelism have separate limits.
+
+- [Conversation interaction changes and validation](conversation-interaction.md)
+- [Conversation routing fixes and software continuation stability (2026-12-11)](runtime-routing-and-software-stability-20261211.md)

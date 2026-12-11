@@ -23,6 +23,17 @@ _FINISH_ATTEMPTS = 3
 _NO_TESTS = re.compile(r"(?im)^\s*(?:Ran 0 tests\b|NO TESTS RAN\b|no tests ran\b)")
 
 
+def _finish_metadata(arguments, task, events):
+    """Accept declared file references as metadata, never as proof of a pass."""
+    if not isinstance(arguments,dict) or 'files' not in arguments:return arguments
+    files=arguments['files']
+    allowed=set(task.output_files)|set(task.input_files)
+    if not isinstance(files,list) or any(not isinstance(p,str) or p not in allowed for p in files):
+        raise ValueError('finish.files may reference only declared inputs/outputs; it is not execution evidence')
+    events.append({'event_type':'verdict.metadata','files':files,'scope':'metadata only; independent verification still required'})
+    return {k:v for k,v in arguments.items() if k!='files'}
+
+
 def _review_progress(step, max_steps, events, latest_test):
     remaining = max(0, max_steps - step)
     if remaining > 3:
@@ -63,6 +74,19 @@ def _check_test_source(content):
         tree = ast.parse(content)
     except SyntaxError as exc:
         raise ValueError(f"测试脚本语法错误：{exc.msg}") from exc
+    # Reject a demonstrably unbound hybrid fixture before it can manufacture
+    # implementation defects: a class-local database is used directly while
+    # a parameterless application client still uses unrelated default storage.
+    for cls in (n for n in tree.body if isinstance(n,ast.ClassDef)):
+        setup=next((n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='setUp'),None)
+        if setup is None:continue
+        nodes=list(ast.walk(setup))
+        client=any(isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='test_client' for n in nodes)
+        explicit=any(isinstance(n,ast.keyword) and n.arg in {'path','db_path','database'} and isinstance(n.value,ast.Attribute) and isinstance(n.value.value,ast.Name) and n.value.value.id=='self' for n in ast.walk(cls))
+        binding=any(isinstance(n,ast.Subscript) and any(isinstance(x,ast.Attribute) and x.attr in {'environ','config'} for x in ast.walk(n)) for n in nodes)
+        factory=any(isinstance(n,ast.Call) and (isinstance(n.func,ast.Name) and n.func.id=='create_app' or isinstance(n.func,ast.Attribute) and n.func.attr in {'create_app','update','setdefault','patch','setenv'}) for n in nodes)
+        if client and explicit and not binding and not factory:
+            raise ValueError('QA fixture storage binding is unverified: this test class uses an explicit per-case database path and an application test client without configuring that same storage in setUp. Bind the client and direct fixture operations to the same temporary database before testing; preserve all behavioral assertions. Do not report an implementation defect from two different stores.')
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and node.id == "vars":
             raise ValueError(
@@ -297,6 +321,9 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
     if (evidence or {}).get('browser_contract_required'):
         from src.evaluation.browser_contract import instructions as browser_instructions
         history[0]['content'] += (' This final data UI delivery also requires runtime browser verification. Finish with a short Python/document verdict and evidence only. Do not include browser_checks, browser steps, or a browser plan in finish. The runtime uses a separate model request and independent retry budget to build and validate the browser contract after your independent checks pass. Never claim browser execution already passed.')
+    history[0]['content'] += ' Deployment, runtime URLs and browser navigation are checked by the runtime AFTER your source/document verdict passes. Do not reject source delivery merely because an application has not yet been deployed or lacks a hard-coded localhost URL. Do not demand a self-link when the declared feature is the homepage itself. Continue to reject real source defects; never claim deployment or browser verification passed yourself.'
+    if task.output_files and any(str(p).endswith('.html') for p in task.output_files) and not any(str(p).endswith('.py') for p in task.output_files):
+        history[0]['content'] += ' For a static HTML/CSS/JS delivery, validate the actual source, DOM structure, required visible content and local resource references offline. Do not create a Python HTTP server or network client tests merely to recheck static serving: HTTP startup, accessibility of routes and browser rendering are owned by the runtime deployment/browser acceptance stage. Keep checking real content defects and preservation requirements; this does not waive final browser acceptance.'
     history.append({"role":"user", "content": json.dumps({"human_clarifications": answers, "human_approvals": list(approvals.values()),
         "acceptance_rule":"核对真实需求澄清和审批决定。澄清列表为空仅表示未发生需求提问，不代表缺少审批。审批以human_approvals为准：APPROVED允许对应动作，REJECTED要求不执行；不得把没有澄清误判为未审批。"}, ensure_ascii=False)})
     if task.clarifications:
@@ -386,7 +413,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
         ' If independent tests unexpectedly return HTTP 400, preserve all cases and assertions, '
         'add response-body and fixture-state diagnostics to the SAME test file and run it. '
         'Diagnose shared test state before blaming implementation. Each case needs isolated '
-        'temporary storage or explicit reset of its own temporary fixture, never production data. '
+        'temporary storage or explicit reset of its own temporary fixture, never production data. Prove that HTTP client actions and direct fixture queries use the SAME resolved database path; initializing a separate path= database does not bind the app client. A mismatch is a QA fixture defect to repair, not a producer defect. '
         'Never replace a suite with a diagnostic-only case. Test-repair review rejections are '
         'requests for evidence, not instructions to remove tests.')
     with nullcontext(str(sandbox)) as folder:
@@ -467,12 +494,12 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                     history.append({"role": "assistant", "content": raw})
                 value = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
                 if isinstance(value, dict) and value.get("name") == "finish":
-                    args = value.get("arguments")
+                    args = _finish_metadata(value.get("arguments"),task,events)
                     if (set(value) != {"name", "arguments"} or not isinstance(args, dict)
                             or set(args) - {"defects", "requirement_coverage", "browser_checks"} != {"passed", "feedback"}
                             or type(args["passed"]) is not bool
                             or not isinstance(args["feedback"], str) or not args["feedback"].strip()):
-                        raise ValueError("验收结论格式错误")
+                        raise ValueError("验收结论格式错误：finish requires passed (boolean) and feedback (nonempty string); only defects, requirement_coverage and browser_checks are optional. Unexpected fields: " + str(sorted(set(args)-{"passed","feedback","defects","requirement_coverage","browser_checks"})) if isinstance(args,dict) else "验收结论格式错误：arguments must be an object")
                     defects = args.get("defects", [])
                     if not isinstance(defects, list) or any(
                         not isinstance(item, dict) or set(item) != {"command", "expected", "actual", "files"}

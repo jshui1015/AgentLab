@@ -65,14 +65,14 @@ class GradioSubmissionTests(unittest.TestCase):
    session_id='session'
    def reply(self,*args,**kwargs):self.on_task_started(run);release.wait(10)
    def history(self):return [{'role':'user','content':'Build an app'},{'role':'assistant','content':'Done'}]
-  with patch.object(self.ui,'create_assistant',return_value=Session()),patch.object(self.ui,'list_recent_sessions',return_value=[]),patch.object(self.ui.scenarios,'list_groups',return_value=[]):
+  with patch.object(self.ui,'resume_assistant',return_value=Session()),patch.object(self.ui,'list_recent_sessions',return_value=[]),patch.object(self.ui.scenarios,'list_groups',return_value=[]):
    stream=callback('Build an app','','',[],None,'Default roles',[])
    try:
     next(stream);frame=next(stream);self.assertEqual(len(frame),len(registered.outputs));self.assertEqual(frame[2],run);self.assertIn('Running',frame[-1].value);self.assertNotIn('task-state--error',frame[-1].value)
    finally:release.set();list(stream)
  def test_actual_submission_error_still_renders_failure(self):
   callback,_=self.callback('send')
-  with patch.object(self.ui,'create_assistant',side_effect=ValueError('real request error')):
+  with patch.object(self.ui,'resume_assistant',side_effect=ValueError('real request error')):
    stream=callback('Build an app','','',[],None,'Default roles',[]);frames=list(stream)
   self.assertIn('task-state--error',frames[-1][-1].value);self.assertIn('Request failed: real request error',str(frames[-1][0]))
 

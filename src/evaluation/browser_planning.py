@@ -29,7 +29,7 @@ def prepare(task,client,contents,*,directory,previous=None,failure=None):
         'For flask/python_http entry must be a declared .py server file; for static it must be a declared .html. '
         'No goto exists. Set path to the actual page containing the first selected controls; never default to / if the controls live on another route. '
         'Text assertions must scope a single visible matching element; repeated flash/status messages require an explicit unique scope or :first-of-type. Never change the expected text to match a different message. '
-        'Use DOM selectors supported by the supplied source. assert_number must select exactly one numeric value, not a summary containing dates, counts and durations. '
+        'Use DOM selectors supported by the supplied source. assert_number must select exactly one numeric value. For a summary containing multiple numbers with no dedicated child element, add numeric_suffix: the exact literal label immediately following the intended number (for example active booking(s)); it must occur in the source and identify exactly one number. Never select a number by its expected value. '
         'For every select fixture, derive the option value from actual template options or the function generating those options. Never assume half-hour times, numeric room IDs, or option labels. Use supported fixture values and derive numeric expectations from them. '
         'Feature entries describe the delivered features, not all routes needed for test setup. Start at the form page when creating fixture data; explicitly click a real dashboard link before applying filters. After each submit, account for the actual redirect and navigate back to the next form if needed. '+instructions(task.output_files)},
         {'role':'user','content':json.dumps({'goal':task.original_user_request or task.goal,'declared_outputs':list(task.output_files),'files':selected},ensure_ascii=False)}]
@@ -38,7 +38,7 @@ def prepare(task,client,contents,*,directory,previous=None,failure=None):
             'execution_failure':failure,'allowed_navigation_paths':navigation_paths(contents,failure),'instruction':
             'Repair only DOM selector errors evidenced by the browser failure and actual source. '
             'Keep every step, action, fixture, expected number, witness, date and assertion unchanged. '
-            'Repair selectors or the initial path using source-backed local routes. You may insert clicks on actual same-origin navigation links before or between existing steps. Preserve every original action, fixture value, numeric expectation, calculation and assertion in order. Do not add or remove fixture submissions. Feature entries are user-facing deliverables, not an exhaustive list of pages needed to prepare test data. Return the full corrected contract.'},ensure_ascii=False)})
+            'Repair selectors, source-backed literal numeric_suffix metric labels, or the initial path using source-backed local routes. You may insert clicks on actual same-origin navigation links before or between existing steps. Preserve every original action, fixture value, numeric expectation, calculation and assertion in order. Do not add or remove fixture submissions. Feature entries are user-facing deliverables, not an exhaustive list of pages needed to prepare test data. Return the full corrected contract.'},ensure_ascii=False)})
     complete=client.complete_json if callable(getattr(type(client),'complete_json',None)) else client.complete
     for attempt in range(2):
         try:
@@ -61,7 +61,7 @@ def prepare(task,client,contents,*,directory,previous=None,failure=None):
                 config=config['browser_checks']
             config=validate(config,task.output_files,data_required=True)
             if previous is not None:
-                validate_selector_repair(previous,config,allowed_paths=navigation_paths(contents,failure))
+                validate_selector_repair(previous,config,allowed_paths=navigation_paths(contents,failure),source_text='\n'.join(selected.values()))
             return config
         except (ValueError,TypeError) as exc:
             save(directory,task.id,raw,exc,attempt)
@@ -69,12 +69,13 @@ def prepare(task,client,contents,*,directory,previous=None,failure=None):
             messages.extend([{'role':'assistant','content':raw},{'role':'user','content':json.dumps({'error':str(exc),'instruction':'Return ONLY the object with entry, framework, path and steps. Do not emit type, response_format, action or finish. Every step has selector; use status, numeric values and capture names. Correct selectors and routes against the supplied source.'})}])
 
 
-def validate_selector_repair(before, after, allowed_paths=()):
+def validate_selector_repair(before, after, allowed_paths=(),source_text=""):
     """A contract repair cannot alter fixtures or expected behavior to pass."""
     from copy import deepcopy
     def comparable(step):
         result=deepcopy(step)
         result.pop('selector',None)
+        result.pop('numeric_suffix',None)
         return result
     old=deepcopy(before); new=deepcopy(after)
     old.pop('path',None); new.pop('path',None)
@@ -85,6 +86,7 @@ def validate_selector_repair(before, after, allowed_paths=()):
         raise ValueError('Browser test repair cannot navigate to an undeclared route')
     index=0
     for step in revised:
+        if step.get('numeric_suffix') and (not source_text or step['numeric_suffix'] not in source_text):raise ValueError('Numeric metric label must be present in delivered source')
         if index<len(original) and comparable(step)==comparable(original[index]):
             index+=1
             continue

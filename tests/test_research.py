@@ -266,7 +266,8 @@ class ResearchTests(unittest.TestCase):
         self.client.complete.side_effect = [json.dumps({"kind": "research", **SCOPE}),
             action("web_search", query="上海 2026-11-13 天气"), final()]
         output = io.StringIO()
-        with patch.object(chat, "PROJECT_ROOT", self.root), patch.object(chat, "_client", return_value=self.client), \
+        with patch.object(chat, "PROJECT_ROOT", self.root), patch.object(runs, "PROJECT_ROOT", self.root), \
+             patch.object(chat, "_client", return_value=self.client), \
              patch.object(research, "WebTools", return_value=self.web), \
              patch.object(runs, "start_run") as execute, \
              patch("builtins.input", side_effect=[SCOPE["question"], "/exit"]), contextlib.redirect_stdout(output):

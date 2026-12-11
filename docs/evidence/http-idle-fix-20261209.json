@@ -1,0 +1,73 @@
+{
+  "run_id": "f5b502d5d0bd44c1b74eb26e6e76b089",
+  "deployment": {
+    "status": "RUNNING",
+    "container": "agentlab-app-2c64cb80faf2099cba92e33a",
+    "digest": "b34715f99e0d639d5a65ae61c461783f7d0b3c443b4f50b3c10c87f7cd3541c5",
+    "kind": "python_http",
+    "entry": "app.py",
+    "image": "python:3.13-slim",
+    "adapter_version": 5,
+    "contract": {
+      "framework": "python_http",
+      "entry": "app.py",
+      "port": 8000,
+      "health_path": "/",
+      "data_directory": "/data"
+    },
+    "port": 8000,
+    "health_path": "/",
+    "data_directory": "/data",
+    "feature_entries": [
+      {
+        "name": "Home",
+        "path": "/",
+        "purpose": "Displays the existing title and agenda with the new visible footer 'Step-free access is available.'",
+        "visible_text": [
+          "Step-free access is available."
+        ],
+        "implementation_files": [
+          "index.html"
+        ]
+      }
+    ],
+    "upgrade": {
+      "previous_run_id": "8dc18bab01d940a2acccb80460c9a6b8",
+      "previous_container": "agentlab-app-a007d437dab90ebc212e00de",
+      "previous_url": null,
+      "source_volume": "agentlab-app-a007d437dab90ebc212e00de-data",
+      "target_volume": "agentlab-app-2c64cb80faf2099cba92e33a-data",
+      "paused": false,
+      "status": "ACTIVATED"
+    },
+    "volume": "agentlab-app-2c64cb80faf2099cba92e33a-data",
+    "entry_verification": {
+      "success": true,
+      "steps": [],
+      "features": [
+        {
+          "name": "Home",
+          "path": "/",
+          "purpose": "Displays the existing title and agenda with the new visible footer 'Step-free access is available.'",
+          "navigation_label": "Home",
+          "visible_heading": "Workshop Agenda",
+          "visible_text": [
+            "Step-free access is available."
+          ],
+          "passed": true
+        }
+      ],
+      "page_errors": [],
+      "image": "sha256:6d5b293bfa97e9678bc7c7bb8b4392583a1df895d7be489fbfcf82be6b4f90db",
+      "network": "bridge",
+      "infrastructure_error": false
+    },
+    "url": "http://127.0.0.1:46467/",
+    "initialized": true
+  },
+  "regression": {
+    "run": 16,
+    "passed": 16
+  },
+  "cause": "Unbounded idle accepted socket in a single-thread Python HTTPServer"
+}

@@ -22,7 +22,7 @@ def _mutation(call):
 def _checked_call(call):
     return _mutation(call)=='cli' and any(k.arg=='check' and isinstance(k.value,ast.Constant) and k.value.value is True for k in call.keywords)
 
-def _guard(statement,variables,kind):
+def _guard(statement,variables,kind,defaults=None):
     if not isinstance(statement,(ast.Expr,ast.Assert)):return False
     value=statement.value if isinstance(statement,ast.Expr) else statement.test
     if isinstance(value,ast.Call) and isinstance(value.func,ast.Attribute):
@@ -36,10 +36,12 @@ def _guard(statement,variables,kind):
     else:return False
     if not isinstance(actual,ast.Attribute) or not isinstance(actual.value,ast.Name) or actual.value.id not in variables:return False
     if actual.attr!=('status_code' if kind=='http' else 'returncode'):return False
+    if isinstance(expected,ast.Name):expected=(defaults or {}).get(expected.id,expected)
     values=[expected] if isinstance(expected,ast.Constant) else expected.elts if isinstance(expected,(ast.Tuple,ast.List,ast.Set)) else []
     return bool(values) and all(isinstance(v,ast.Constant) and type(v.value) is int and (200<=v.value<400 if kind=='http' else v.value==0) for v in values)
 
 def _helper_checked(function):
+    defaults={arg.arg:value for arg,value in zip(function.args.args[-len(function.args.defaults):],function.args.defaults)} if function.args.defaults else {}
     calls=[n for n in ast.walk(function) if isinstance(n,ast.Call) and _mutation(n)]
     if not calls:return True
     for call in calls:
@@ -48,7 +50,7 @@ def _helper_checked(function):
         for statement in function.body:
             if isinstance(statement,ast.Assign) and statement.value is call:
                 variables.update(t.id for t in statement.targets if isinstance(t,ast.Name))
-        guards=[s for s in function.body if s.lineno>call.lineno and _guard(s,variables,_mutation(call))]
+        guards=[s for s in function.body if s.lineno>call.lineno and _guard(s,variables,_mutation(call),defaults)]
         if not guards:return False
         line=min(s.lineno for s in guards)
         if any(isinstance(n,ast.Return) and n.lineno<line for n in ast.walk(function)):return False
