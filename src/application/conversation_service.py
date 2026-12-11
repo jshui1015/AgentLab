@@ -514,12 +514,33 @@ def verified_inputs(previous_id, allowed_run_ids):
         for n,g in zip(task['output_files'],grants,strict=True))
     return result,previous['metadata'].get('python_dependencies') or task.get('python_dependencies')
 
-def execute_continuation(goal, previous_id, *, allowed_run_ids, on_started=None):
+def _scenario_roles_for_run(run_id, parent=None):
+    from src.application import runs
+    for candidate in (run_id, parent):
+        if not candidate:
+            continue
+        try:
+            saved = runs.read_run_checkpoint(candidate, allow_missing=True)
+            meta = (saved or {}).get('metadata') or {}
+            if meta.get('scenario_roles'):
+                return meta['scenario_roles']
+            source_id = (meta.get('group_origin') or {}).get('source_run_id')
+            if source_id:
+                source_meta = (runs.read_run_checkpoint(source_id, allow_missing=True) or {}).get('metadata') or {}
+                if source_meta.get('scenario_roles'):
+                    return source_meta['scenario_roles']
+        except (OSError, ValueError, KeyError):
+            pass
+    return None
+
+def execute_continuation(goal, previous_id, *, allowed_run_ids, on_started=None, scenario_roles=None):
     from src.application import group_tasks,runs
     grants,dependencies=verified_inputs(previous_id,allowed_run_ids)
-    path,question=group_tasks._task_for_goal(goal,previous=grants,previous_dependencies=dependencies)
+    task_args=(goal,scenario_roles) if scenario_roles else (goal,)
+    path,question=group_tasks._task_for_goal(*task_args,previous=grants,previous_dependencies=dependencies)
     if question:return {'status':'NEEDS_CLARIFICATION','clarification':question,'run_id':None}
-    result=runs.start_run(path,on_started=on_started,_conversation_parent=previous_id)
+    run_options={'scenario_roles':scenario_roles} if scenario_roles else {}
+    result=runs.start_run(path,on_started=on_started,_conversation_parent=previous_id,**run_options)
     store().event('run:'+str(result.get('run_id')),None,'CHANGE_IMPACT',change_impact(previous_id))
     return result
 
@@ -619,13 +640,17 @@ def _retry_or_drain(decision,run_id,snapshot,language):
         bind_run(key,identity)
         db.event(key,decision.get('_message_id'),'RECOVERY_ATTEMPT_STARTED',{'source_run_id':run_id,'new_run_id':identity,'parent_run_id':parent,'operation':operation,'request_id':state.get('request_id')})
     db.event(key,decision.get('_message_id'),'RECOVERY_REQUESTED',{'source_run_id':run_id,'source_status':snapshot['status'],'parent_run_id':parent,'original_goal':goal})
+    roles=_scenario_roles_for_run(run_id,parent)
     if parent:
         allowed={v for d in state.get('deliveries',[]) for v in d['versions']}
-        result=execute_continuation(goal,parent,allowed_run_ids=allowed,on_started=started)
+        cont_options={'scenario_roles':roles} if roles else {}
+        result=execute_continuation(goal,parent,allowed_run_ids=allowed,on_started=started,**cont_options)
     else:
-        path,question=group_tasks._task_for_goal(goal)
+        task_args=(goal,roles) if roles else (goal,)
+        path,question=group_tasks._task_for_goal(*task_args)
         if question:return question
-        result=runs.start_run(path,on_started=started)
+        run_options={'scenario_roles':roles} if roles else {}
+        result=runs.start_run(path,on_started=started,**run_options)
     if changes:finish_changes(changes,result)
     result['recovery_parent']=parent
     decision['_execution_result']={k:result.get(k) for k in ('run_id','status')}

@@ -61,6 +61,15 @@ def validate_task(task, input_names=()):
     if "requirement_tracking" in task and type(task["requirement_tracking"]) is not bool:
         raise ValueError("requirement_tracking 必须为布尔值")
     outputs = task["outputs"]
+    if isinstance(outputs, list) and all(isinstance(p, str) and p for p in outputs):
+        explicit_html = re.search(
+            r"\b(?:deliver|submit|provide|save|export)\b[^.!?\n]{0,45}\b(?:as HTML\b|\S+\.html\b)"
+            r"|(?:交付|输出|导出|保存为)[^。！？\n]{0,16}(?:HTML|\.html)",
+            task["goal"], re.IGNORECASE,
+        )
+        if explicit_html and not any(Path(path).suffix.lower() == ".html" for path in outputs):
+            name = re.search(r"\b[A-Za-z0-9_][A-Za-z0-9_.-]*\.html\b", explicit_html.group(), re.I)
+            outputs.append(name.group() if name else "presentation.html")
     if (not isinstance(outputs, list) or not 1 <= len(outputs) <= MAX_ARTIFACT_FILES
             or not all(isinstance(p, str) and p for p in outputs)):
         raise ValueError(f"任务必须声明1至{MAX_ARTIFACT_FILES}个交付物")

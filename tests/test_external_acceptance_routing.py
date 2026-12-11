@@ -35,4 +35,5 @@ class ExternalRoutingTests(unittest.TestCase):
    result=runs.start_run(self.task_path,max_revisions=0)
   self.assertEqual(result['status'],'FAILED')
   self.assertFalse((Path(result['workspace'])/'app.py').exists())
-  self.assertIn('UNVERIFIED',result['results']['review']['feedback'])
+  self.assertEqual(result['results']['review']['browser_planning']['status'],'UNVERIFIED')
+  self.assertIn('Browser acceptance contract incomplete',result['results']['review']['feedback'])

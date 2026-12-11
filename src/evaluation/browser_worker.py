@@ -223,6 +223,21 @@ def main():
                     if control.get_attribute('type') in {'checkbox','radio','hidden','submit','button'}:continue
                     if control.input_value()!=values[0]:
                         raise BrowserContractError('API filter '+key+'='+repr(values[0])+' differs from visible UI value '+repr(control.input_value())+'; align filters before comparing KPI')
+            def _assert_single_visible_slide(target_page):
+                info = target_page.evaluate("""() => {
+                    const slides = [...document.querySelectorAll('.slide')];
+                    if (slides.length < 2) return null;
+                    const styles = slides.map(s => getComputedStyle(s));
+                    if (!styles.some(cs => cs.display === 'none')) return null;
+                    const visible = styles.filter(cs =>
+                        cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.05
+                    ).length;
+                    return {total: slides.length, visible};
+                }""")
+                if info and info['visible'] != 1:
+                    raise AssertionError(
+                        f"Expected exactly 1 visible .slide element after navigation, found {info['visible']} of {info['total']}"
+                    )
             for index,step in enumerate(config['steps']):
                 try:
                     action=step['action'];locator=page.locator(step['selector'])
@@ -256,7 +271,9 @@ def main():
                             locator.click()
                         written=pending.value
                         if not 200<=written.status<400:raise BrowserContractError('Fixture submission failed: HTTP '+str(written.status))
-                    elif action=='click':locator.click()
+                    elif action=='click':
+                        locator.click()
+                        _assert_single_visible_slide(page)
                     elif action=='select':locator.select_option(step['value'])
                     elif action=='check':locator.check()
                     elif action=='assert_value':expect(locator).to_have_value(step['value'])
@@ -279,6 +296,16 @@ def main():
                                     'failure_kind':failure_kind,'page_url':page.url,'selector':step.get('selector'),
                                     **({'api_url':step['url']} if 'url' in step else {})})
                     break
+            if config.get('kind') == 'static' and all(item['passed'] for item in results):
+                try:
+                    _assert_single_visible_slide(page)
+                    if not any(step.get('action') == 'click' for step in config.get('steps', ())):
+                        page.keyboard.press('ArrowRight')
+                        page.wait_for_timeout(150)
+                        _assert_single_visible_slide(page)
+                except Exception as exc:
+                    errors.append(str(exc))
+                    failure_kind = 'application'
             browser.close()
         report={'success':all(item['passed'] for item in results) and len(results)==len(config['steps'])
                 and all(item['passed'] for item in feature_results) and not errors,
