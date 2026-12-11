@@ -462,6 +462,30 @@ def _display_history(history):
             status = lines[0].split("：", 1)[-1].removeprefix("Task status: ").strip()
             view["content"] = _receipt_text(status, " ".join(lines[2:]))
         run_id = _message_run_id(message)
+        if run_id and not any(marker in str(message.get("content","")) for marker in ("<summary>Execution details</summary>","<summary>执行详情</summary>")):
+            waiting_prefixes = ("**Awaiting approval**", "**Waiting for input**", "**Needs review**")
+            if view["content"].startswith(waiting_prefixes):
+                try:
+                    live = runs.get_run_status(run_id)
+                    live_status = live.get("status")
+                    if live_status in {"SUCCEEDED", "FAILED", "CANCELLED"}:
+                        try:
+                            from src.application.conversation_presenter import task_result
+                            from src.application import deployments
+                            checkpoint = runs.read_run_checkpoint(run_id)
+                            task = checkpoint["metadata"]["task"]
+                            facts = {**live, "run_id": run_id,
+                                     "deployment": deployments.status(run_id, inspect_container=False)}
+                            view["content"] = task_result(
+                                facts, task.get("output_files", ()), task=task, natural=True,
+                                continuation=bool(checkpoint["metadata"].get("conversation_parent")),
+                            )
+                        except (OSError, ValueError, KeyError):
+                            files = delivered_files(run_id) if live_status == "SUCCEEDED" else {}
+                            detail = ("Verified. Deliverables: " + ", ".join(files)) if files else f"Run {run_id}"
+                            view["content"] = _receipt_text(live_status, detail)
+                except (OSError, ValueError, KeyError):
+                    pass
         if run_id:
             from src.application.conversation_service import store as conversation_store
             if version_store is None:version_store=conversation_store()
@@ -585,6 +609,46 @@ def _inline_file_preview(name, path):
     return f"<details><summary><code>{escape(name)}</code></summary>{content}</details>"
 
 
+def _immediate_acknowledgement(text):
+    return ("已收到，正在理解需求并规划执行…" if re.search(r"[\u3400-\u9fff]", text or "")
+            else "Received — routing your request and preparing next steps…")
+
+
+def _history_latest_run(history):
+    for item in reversed(history or ()):
+        rid = item.get("_run_id") or _message_run_id(item)
+        if rid:
+            return rid
+    return ""
+
+
+def _attach_interaction_metrics(run_id, metrics):
+    if not isinstance(metrics, dict) or not run_id:
+        return metrics
+    try:
+        from src.application.conversation_service import format_interaction_metrics, interaction_metrics, store as conversation_store
+        conv_key = None
+        try:
+            checkpoint = runs.read_run_checkpoint(run_id, allow_missing=True) or {}
+            origin = (checkpoint.get("metadata") or {}).get("group_origin") or {}
+            if origin.get("conversation_id"):
+                conv_key = "group:" + origin["conversation_id"]
+        except (OSError, ValueError, KeyError):
+            pass
+        if not conv_key:
+            conv_key = conversation_store().find_conversation_for_run(run_id)
+        if conv_key:
+            data = interaction_metrics(conv_key)
+            return {
+                **metrics,
+                "interaction_summary": format_interaction_metrics(data),
+                "interaction": {k: v for k, v in data.items() if k != "per_turn_routing"},
+            }
+    except (OSError, ValueError, KeyError):
+        pass
+    return metrics
+
+
 def _group_history(group):
     records = messaging.list_visible_messages(group["id"], messaging.CLI_HUMAN, group["conversation_id"])
     history, active_run = [], ""
@@ -646,6 +710,11 @@ def build_app():
     def deployed_app(run_id, history):
         from src.application import deployments
         from src.application.app_controls import delivery_text
+        from src.ui.polling import is_stale_callback, ui_state_token
+        latest_in_history = _history_latest_run(history)
+        if run_id and latest_in_history and is_stale_callback(
+                ui_state_token('', 0, run_id), ui_state_token('', 0, latest_in_history)):
+            return gr.skip(), gr.skip(), gr.Timer(value=30, active=False)
         state = deployments.automatic(run_id)
         if state['status']=='PREPARING':
             return 'Preparing the task…',gr.skip(),gr.Timer(value=5,active=True)
@@ -902,7 +971,7 @@ def build_app():
             message += "\n\nRespond to the request in the side panel to continue."
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
             message += "\n\nDecision saved. Resume from the side panel."
-        metrics = runs.get_run_metrics(run_id)
+        metrics = _attach_interaction_metrics(run_id, runs.get_run_metrics(run_id))
         message += _elapsed_label(metrics["total_elapsed_seconds"], task=True)
         if snapshot.get("error"):
             message += "\n\n" + snapshot["error"]
@@ -962,7 +1031,9 @@ def build_app():
                     # an in-flight progress question must join this same chat.
                     from src.application.chat import allocate_chat
                     session_id=allocate_chat()
-                pending = [*(history or []), {"role": "user", "content": text.strip()}]
+                pending = [*(history or []),
+                           {"role": "user", "content": text.strip()},
+                           {"role": "assistant", "content": _immediate_acknowledgement(text), "kind": "acknowledgement"}]
                 args = (text, session_id, run_id, attachments, group, role_mode)
             started_at = monotonic()
             loading_text = "Preparing a response" if show_chat else "Resuming the task"
@@ -986,7 +1057,9 @@ def build_app():
             def execute():
                 with observe_activity(updates.put):
                     if show_chat:
-                        return callback(*args, lambda new_id: updates.put(("run", new_id)))
+                        from src.application.conversation_service import observe_stream
+                        with observe_stream(lambda chunk: updates.put(("chunk", chunk))):
+                            return callback(*args, lambda new_id: updates.put(("run", new_id)))
                     if decision_progress:
                         return callback(*args, notify=lambda message: updates.put(("receipt", message)))
                     return callback(*args)
@@ -1005,6 +1078,7 @@ def build_app():
                 initial[run_outputs.index(pending_panel)] = gr.Group(visible=False)
                 initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
             yield (*initial, feed.render(running=True, fallback=loading_text), gr.Timer(active=bool(active_run)), loading(),*submission_status())
+            streamed_chunks = []
             with ThreadPoolExecutor(max_workers=1) as worker:
                 result = worker.submit(execute)
                 while not result.done() or not updates.empty():
@@ -1018,6 +1092,10 @@ def build_app():
                         if kind == "run":
                             active_run = value
                             bound[2] = active_run
+                        elif kind == "chunk" and show_chat:
+                            streamed_chunks.append(value)
+                            live_history = [*pending[:-1], {"role": "assistant", "content": "".join(streamed_chunks)}]
+                            bound[5] = _display_history(live_history)
                         else:
                             bound[run_outputs.index(receipt)] = gr.HTML(
                                 value=f'<span role="status">{escape(value)}</span>', visible=True)
@@ -1155,6 +1233,7 @@ def build_app():
                     deployment_notice = gr.Markdown("Application delivery will appear after verification.")
                     deployment_timer = gr.Timer(value=5, active=False)
                     workspace_note = gr.Markdown()
+                    delivery_version = gr.Dropdown(label="Delivery version", interactive=True, visible=False)
                     artifact = gr.Dropdown(label="File", interactive=True, visible=False)
                     with gr.Row(visible=False) as local_file_actions:
                         open_folder_button = gr.Button("Open output folder", size="sm")
@@ -1177,6 +1256,14 @@ def build_app():
                        chat_task_toolbar, conversation_heading, *request_outputs]
         file_inputs = [run_id, artifact]
         file_outputs = [workspace_panel, artifact, html_preview, source_panel, preview, workspace_note]
+        def delivery_version_dropdown(current_run):
+            from src.application.delivery_view import version_choices
+            choices, selected = version_choices((current_run or "").strip())
+            return gr.Dropdown(choices=choices, value=selected if choices else None, visible=bool(choices))
+
+        run_id.change(delivery_version_dropdown, run_id, delivery_version, queue=False, api_visibility="private")
+        delivery_version.input(lambda selected: selected or gr.skip(), delivery_version, run_id,
+                               queue=False, api_visibility="private")
         run_id.change(local_file_buttons, file_inputs, [local_file_actions, reveal_file_button],
                       queue=False, api_visibility="private")
         artifact.change(local_file_buttons, file_inputs, [local_file_actions, reveal_file_button],

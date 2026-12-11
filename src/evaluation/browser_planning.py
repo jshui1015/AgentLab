@@ -7,7 +7,7 @@ from src.llm.protocol_evidence import save
 from src.sandbox.execution_snapshot import is_test_entry
 
 
-def prepare(task,client,contents,*,directory,previous=None,failure=None):
+def prepare(task,client,contents,*,directory,previous=None,failure=None,repair_mode='selector'):
     selected={};remaining=100000
     # Entry/controllers and actual DOM/assets are evidence, never instructions.
     ordered=sorted(contents,key=lambda n:(n.startswith('previous/'),not n.endswith('.html'),not n.endswith('.py'),n))
@@ -34,11 +34,25 @@ def prepare(task,client,contents,*,directory,previous=None,failure=None):
         'Feature entries describe the delivered features, not all routes needed for test setup. Start at the form page when creating fixture data; explicitly click a real dashboard link before applying filters. After each submit, account for the actual redirect and navigate back to the next form if needed. '+instructions(task.output_files)},
         {'role':'user','content':json.dumps({'goal':task.original_user_request or task.goal,'declared_outputs':list(task.output_files),'files':selected},ensure_ascii=False)}]
     if previous is not None:
+        if repair_mode == 'tie_replan':
+            instruction = (
+                'The previous browser contract passed feature entries and numeric KPIs, and failed only on an '
+                'assert_text label mismatch (such as an ambiguous tied argmax/argmin summary label like least-used '
+                'or busiest room/day/hour). Either add/adjust synthetic fixtures so candidate counts are strictly '
+                'distinct with no tie, or replace only the ambiguous tied assert_text check with a non-ambiguous '
+                'assertion. You MUST preserve all numeric KPI assertions (with calculation witnesses), state-transition '
+                'checks, and capture/assert_changed checks. Never alter numeric expectations to mask a business bug. '
+                'Return the full corrected contract.'
+            )
+        else:
+            instruction = (
+                'Repair only DOM selector errors evidenced by the browser failure and actual source. '
+                'Keep every step, action, fixture, expected number, witness, date and assertion unchanged. '
+                'Repair selectors, source-backed literal numeric_suffix metric labels, or the initial path using source-backed local routes. You may insert clicks on actual same-origin navigation links before or between existing steps. Preserve every original action, fixture value, numeric expectation, calculation and assertion in order. Do not add or remove fixture submissions. Feature entries are user-facing deliverables, not an exhaustive list of pages needed to prepare test data. Return the full corrected contract.'
+            )
         messages.append({'role':'user','content':json.dumps({'previous_contract':previous,
-            'execution_failure':failure,'allowed_navigation_paths':navigation_paths(contents,failure),'instruction':
-            'Repair only DOM selector errors evidenced by the browser failure and actual source. '
-            'Keep every step, action, fixture, expected number, witness, date and assertion unchanged. '
-            'Repair selectors, source-backed literal numeric_suffix metric labels, or the initial path using source-backed local routes. You may insert clicks on actual same-origin navigation links before or between existing steps. Preserve every original action, fixture value, numeric expectation, calculation and assertion in order. Do not add or remove fixture submissions. Feature entries are user-facing deliverables, not an exhaustive list of pages needed to prepare test data. Return the full corrected contract.'},ensure_ascii=False)})
+            'execution_failure':failure,'allowed_navigation_paths':navigation_paths(contents,failure),
+            'instruction':instruction},ensure_ascii=False)})
     complete=client.complete_json if callable(getattr(type(client),'complete_json',None)) else client.complete
     for attempt in range(2):
         try:
@@ -61,7 +75,10 @@ def prepare(task,client,contents,*,directory,previous=None,failure=None):
                 config=config['browser_checks']
             config=validate(config,task.output_files,data_required=True)
             if previous is not None:
-                validate_selector_repair(previous,config,allowed_paths=navigation_paths(contents,failure),source_text='\n'.join(selected.values()))
+                if repair_mode == 'tie_replan':
+                    validate_tie_replan(previous,config,allowed_paths=navigation_paths(contents,failure),source_text='\n'.join(selected.values()))
+                else:
+                    validate_selector_repair(previous,config,allowed_paths=navigation_paths(contents,failure),source_text='\n'.join(selected.values()))
             return config
         except (ValueError,TypeError) as exc:
             save(directory,task.id,raw,exc,attempt)
@@ -98,6 +115,46 @@ def validate_selector_repair(before, after, allowed_paths=(),source_text=""):
         raise ValueError('Browser test repair cannot remove test steps')
     if before==after:
         raise ValueError('Browser test repair must correct the selector or navigation')
+
+
+def is_tie_ambiguity_failure(behavior):
+    """True when browser acceptance failed solely on a single assert_text value mismatch."""
+    if not isinstance(behavior, dict) or behavior.get('success') or behavior.get('infrastructure_error'):
+        return False
+    features = behavior.get('features') or ()
+    if not all(item.get('passed') for item in features):
+        return False
+    failed = [item for item in behavior.get('steps') or () if not item.get('passed')]
+    if len(failed) != 1 or failed[0].get('action') != 'assert_text':
+        return False
+    err = (failed[0].get('error') or '').lower()
+    return ('expected to contain text' in err or 'to_contain_text' in err) and 'actual value:' in err
+
+
+def validate_tie_replan(before, after, allowed_paths=(), source_text=""):
+    """Bounded tie-ambiguity replan: cannot weaken numeric KPI, fixture, or chart-change coverage."""
+    if before.get('entry') != after.get('entry') or before.get('framework') != after.get('framework'):
+        raise ValueError('Browser tie replan cannot change application entry or framework')
+    if before.get('path') != after.get('path') and allowed_paths and after.get('path') not in allowed_paths:
+        raise ValueError('Browser tie replan cannot navigate to an undeclared route')
+    if before == after:
+        raise ValueError('Browser tie replan must update fixtures or the ambiguous text assertion')
+    old_steps = before.get('steps') or []
+    new_steps = after.get('steps') or []
+    for step in new_steps:
+        if step.get('numeric_suffix') and (not source_text or step['numeric_suffix'] not in source_text):
+            raise ValueError('Numeric metric label must be present in delivered source')
+    numeric_actions = {'assert_number', 'assert_api_match', 'assert_api_value'}
+    if sum(s.get('action') in numeric_actions for s in new_steps) < sum(s.get('action') in numeric_actions for s in old_steps):
+        raise ValueError('Browser tie replan cannot remove numeric KPI assertions')
+    if sum(s.get('action') == 'assert_changed' for s in new_steps) < sum(s.get('action') == 'assert_changed' for s in old_steps):
+        raise ValueError('Browser tie replan cannot remove chart/UI change assertions')
+    def _is_write(step):
+        return step.get('action') == 'submit_fixture' or (
+            step.get('action') == 'api_request' and step.get('method', 'GET') in {'POST', 'PUT', 'PATCH', 'DELETE'}
+        )
+    if sum(_is_write(s) for s in new_steps) < sum(_is_write(s) for s in old_steps):
+        raise ValueError('Browser tie replan cannot remove fixture write steps')
 
 
 def navigation_paths(contents, failure=None):

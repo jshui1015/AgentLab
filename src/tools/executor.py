@@ -230,7 +230,9 @@ class ToolExecutor:
             return self._failed(str(exc))
         if requires_approval and approval_id is None and action.name == 'run_python' and permission is None:
             from src.hitl.test_authorization import find_grant
-            reused_authorization = find_grant(self.human,context,json.loads(approval_action.arguments['runtime_binding']))
+            reused_authorization = find_grant(
+                self.human, context, json.loads(approval_action.arguments['runtime_binding']), findings=findings
+            )
             if reused_authorization:
                 requires_approval = False
         if requires_approval:

@@ -966,19 +966,25 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                                     feature_entries=feature_entries)
                                 if observation.row and not behavior['success']:observation.row['status']='FAILED'
                                 observation.body('output',behavior)
+                    from src.evaluation.browser_planning import is_tie_ambiguity_failure
                     failed_steps=[item for item in behavior.get('steps',()) if not item.get('passed')]
-                    selector_failure=(bool(failed_steps)
+                    tie_failure=is_tie_ambiguity_failure(behavior)
+                    selector_failure=(not tie_failure and bool(failed_steps)
                         and all('locator' in item.get('error','').lower() for item in failed_steps))
-                    if config and (behavior.get('failure_kind') == 'contract' or selector_failure) and not behavior.get('success'):
+                    if config and (behavior.get('failure_kind') == 'contract' or selector_failure or tie_failure) and not behavior.get('success'):
                         from src.evaluation.browser_planning import prepare as repair_browser_contract
                         repair_events = review.setdefault('browser_test_repairs', [])
+                        tie_replans_used = 0
                         for repair_attempt in range(2):
+                            repair_mode = 'tie_replan' if tie_failure and tie_replans_used == 0 else 'selector'
+                            if repair_mode == 'tie_replan':
+                                tie_replans_used += 1
                             original_config=config
-                            record={'attempt':repair_attempt+1,'before':config,'failure':behavior,'status':'UNVERIFIED'}
+                            record={'attempt':repair_attempt+1,'mode':repair_mode,'before':config,'failure':behavior,'status':'UNVERIFIED'}
                             repair_events.append(record)
                             try:
                                 config=repair_browser_contract(reviewed_task,review_client,package,
-                                    directory=directory/'browser_protocol',previous=config,failure=behavior)
+                                    directory=directory/'browser_protocol',previous=config,failure=behavior,repair_mode=repair_mode)
                                 record['after']=config
                                 behavior=check_browser(package,{key:value for key,value in config.items() if key in {'path','steps'}},
                                     kind=config['framework'],entry=config['entry'],feature_entries=feature_entries)
@@ -987,8 +993,10 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                                 record['error']=str(exc)
                                 break
                             remaining_failures=[item for item in behavior.get('steps',()) if not item.get('passed')]
-                            remaining_selector_error=bool(remaining_failures) and all('locator' in item.get('error','').lower() for item in remaining_failures)
-                            if behavior.get('success') or (behavior.get('failure_kind')!='contract' and not remaining_selector_error):break
+                            tie_failure=is_tie_ambiguity_failure(behavior)
+                            remaining_selector_error=(not tie_failure and bool(remaining_failures)
+                                and all('locator' in item.get('error','').lower() for item in remaining_failures))
+                            if behavior.get('success') or (behavior.get('failure_kind')!='contract' and not remaining_selector_error and not (tie_failure and tie_replans_used == 0)):break
                     if (not behavior.get('success') and selector_failure
                             and behavior.get('failure_kind')=='application'
                             and all(item.get('passed') for item in behavior.get('features',()))

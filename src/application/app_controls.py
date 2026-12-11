@@ -9,6 +9,10 @@ def intent(text):
     text = text.strip().strip(".!?。！？ ").casefold()
     if text in {"现在运行的是哪个应用", "应用状态", "网站链接", "what app is running", "which app is running", "show me the app url"}:
         return "status"
+    if re.search(r"(?:对比|比较).{0,16}(?:版本|v\d)|版本对比|compare\s+(?:with\s+)?(?:the\s+)?(?:previous\s+|earlier\s+|old\s+)?(?:versions?|v\d)|diff\s+(?:the\s+)?(?:versions?|v\d)|what\s+changed\s+between\s+v\d", text):
+        return "diff"
+    if re.search(r"(?:切回|回滚|恢复到?).{0,12}(?:上一版|旧版|前一版|历史版本)|(?:roll\s*back|revert|switch\s+back)\s+(?:to\s+)?(?:the\s+)?(?:previous|earlier|old)\s+version", text):
+        return "rollback"
     target = r"(?:the |this |my |current |previous )?(?:app|application|website|web app|site|server)"
     for action, verbs in (("restart", "restart|relaunch"), ("stop", "stop|shut down"),
                           ("start", "start|launch|run"), ("open", "open|show")):
@@ -131,6 +135,12 @@ def respond(text, run_id, action=None, *, history=(), active_task=None):
         return "你指的是当前应用、正在执行的任务，还是其他应用？" if chinese else "Do you mean the current app, the running task, or another application?"
     if not run_id:
         return "当前对话还没有关联的应用。" if chinese else "There is no application associated with this conversation yet."
+    if action == "diff":
+        from src.application.delivery_view import diff_versions
+        return diff_versions(run_id, chinese=chinese)
+    if action == "rollback":
+        from src.application.delivery_view import rollback_version
+        return rollback_version(run_id, chinese=chinese)
     if action in {'stop','open','status','restart'}:
         try:
             from src.application.delivery_view import context

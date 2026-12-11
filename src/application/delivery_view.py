@@ -63,3 +63,106 @@ def card(run_id,language='en',fallback_state=None,inspect_container=True):
         return ('当前文档版本已完成，可在工作区预览和下载。' if language=='zh' else 'The current document version is complete. Preview and download it in the workspace.')
     requested=fallback_state if fallback_state is not None else deployments.status(run_id,inspect_container=False)
     return delivery_text(requested,chinese=language=='zh')
+
+
+def version_choices(run_id):
+    """Return (dropdown_choices, selected_run_id) for all versions under a stable delivery_id."""
+    if not run_id:
+        return [], ""
+    resolved = context(run_id, inspect_container=False)
+    if not resolved or len(resolved.get('versions') or ()) < 2:
+        return [], run_id
+    choices = []
+    for idx, item in enumerate(resolved['versions'], 1):
+        status = item.get('deployment_status') or 'UNKNOWN'
+        tag = f"v{idx} · {item['run_id'][:8]} ({status})"
+        if item['run_id'] == resolved.get('source_run_id'):
+            tag += " · latest"
+        choices.append((tag, item['run_id']))
+    valid_ids = {rid for _, rid in choices}
+    selected = run_id if run_id in valid_ids else resolved.get('source_run_id') or choices[-1][1]
+    return choices, selected
+
+
+def _version_pair(run_id):
+    resolved = context(run_id, inspect_container=False)
+    versions = [item['run_id'] for item in (resolved or {}).get('versions') or ()]
+    if len(versions) < 2:
+        return None, None, resolved
+    if run_id in versions and versions.index(run_id) > 0:
+        idx = versions.index(run_id)
+        return versions[idx - 1], versions[idx], resolved
+    return versions[-2], versions[-1], resolved
+
+
+def diff_versions(run_id, *, chinese=False):
+    """Compare deliverables between the current version and its immediate predecessor."""
+    import difflib
+    from src.application import runs
+    prev_id, curr_id, resolved = _version_pair(run_id)
+    if not prev_id or not curr_id:
+        return "当前交付物只有一个版本，暂无历史版本可对比。" if chinese else "This delivery only has one version; there is no earlier version to compare."
+    def _files(rid):
+        ws = runs.get_run_workspace(rid)
+        cp = runs.read_run_checkpoint(rid)
+        outputs = (cp.get('metadata') or {}).get('task', {}).get('output_files') or ()
+        out = {}
+        for rel in outputs:
+            p = ws / rel
+            if p.is_file():
+                try:
+                    out[rel] = p.read_text(encoding='utf-8', errors='replace').splitlines()
+                except OSError:
+                    pass
+        return out
+    old_files = _files(prev_id)
+    new_files = _files(curr_id)
+    all_names = sorted(set(old_files) | set(new_files))
+    added, removed, changed, unchanged = [], [], [], 0
+    for name in all_names:
+        if name not in old_files:
+            added.append(f"`{name}` (+{len(new_files[name])})")
+        elif name not in new_files:
+            removed.append(f"`{name}` (-{len(old_files[name])})")
+        elif old_files[name] != new_files[name]:
+            diff = list(difflib.unified_diff(old_files[name], new_files[name], lineterm=''))
+            plus = sum(1 for l in diff if l.startswith('+') and not l.startswith('+++'))
+            minus = sum(1 for l in diff if l.startswith('-') and not l.startswith('---'))
+            changed.append(f"`{name}` (+{plus}/-{minus})")
+        else:
+            unchanged += 1
+    header = (f"**版本对比**：`{prev_id[:8]}` → `{curr_id[:8]}`" if chinese
+              else f"**Version diff**: `{prev_id[:8]}` → `{curr_id[:8]}`")
+    lines = [header]
+    if added:
+        lines.append(("新增文件：" if chinese else "Added: ") + ", ".join(added))
+    if changed:
+        lines.append(("修改文件：" if chinese else "Modified: ") + ", ".join(changed))
+    if removed:
+        lines.append(("移除文件：" if chinese else "Removed: ") + ", ".join(removed))
+    if not (added or changed or removed):
+        lines.append("两版交付文件内容一致。" if chinese else "No file differences between these two versions.")
+    elif unchanged:
+        lines.append(f"未变更文件：{unchanged} 个" if chinese else f"Unchanged files: {unchanged}")
+    return "\n\n".join(lines)
+
+
+def rollback_version(run_id, *, chinese=False):
+    """Stop the current deployment (if running) and start the previous verified version."""
+    from src.application import deployments
+    from src.application.app_controls import delivery_text
+    prev_id, curr_id, resolved = _version_pair(run_id)
+    if not prev_id or not curr_id:
+        return "当前交付物没有可回滚的历史版本。" if chinese else "There is no earlier version to roll back to."
+    try:
+        curr_state = deployments.status(curr_id, inspect_container=False)
+        if curr_state.get('status') == 'RUNNING':
+            deployments.stop(curr_id)
+    except (OSError, ValueError):
+        pass
+    restored = deployments.start(prev_id)
+    prefix = (f"已切换回上一版本（`{prev_id[:8]}`）：" if chinese
+              else f"Rolled back to previous version (`{prev_id[:8]}`):")
+    detail = delivery_text(restored, chinese=chinese) or (
+        f"当前状态：{restored.get('status')}" if chinese else f"Status: {restored.get('status')}")
+    return prefix + "\n\n" + detail

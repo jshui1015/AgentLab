@@ -5,6 +5,29 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+_BULKY_RESULT_KEYS = frozenset({
+    "run_events", "events", "invalidated_results", "results", "plan",
+    "subtasks", "graph", "negotiation_events", "timing", "memory",
+})
+
+
+def compact_result(result):
+    """Strip bulky graph/event payloads from conversation-store records; keep summary + run_id."""
+    if not isinstance(result, dict):
+        return result
+    slim = {}
+    for key, value in result.items():
+        if key in _BULKY_RESULT_KEYS:
+            continue
+        if key == "proposal" and isinstance(value, str) and len(value) > 4000:
+            slim[key] = value[:4000]
+        elif key in {"content", "clarification", "error"} and isinstance(value, str) and len(value) > 2000:
+            slim[key] = value[:2000]
+        else:
+            slim[key] = value
+    return slim
+
+
 class VersionConflict(ValueError):
     pass
 
@@ -41,6 +64,22 @@ class ConversationStore:
         with self.connection() as db:
             row=db.execute("SELECT state FROM conversations WHERE id=?",(identity,)).fetchone()
         return json.loads(row[0]) if row else None
+    def find_conversation_for_run(self, run_id):
+        if not run_id:
+            return None
+        with self.connection() as db:
+            rows = db.execute("SELECT id, state FROM conversations").fetchall()
+        for row in rows:
+            try:
+                state = json.loads(row["state"])
+            except ValueError:
+                continue
+            if state.get("current_run_id") == run_id or state.get("current_delivery_id") == run_id:
+                return row["id"]
+            for delivery in state.get("deliveries") or ():
+                if run_id in (delivery.get("versions") or ()):
+                    return row["id"]
+        return None
     def save(self, identity, state, expected_version):
         value={**state,'version':expected_version+1}
         with self.connection() as db:
@@ -64,10 +103,11 @@ class ConversationStore:
     def transition(self, identity, message_id, expected, status, *, decision=None, result=None):
         allowed={'RECEIVED':{'INTERPRETED','REJECTED'},'INTERPRETED':{'QUEUED','APPLIED','REJECTED'},'QUEUED':{'APPLIED','REJECTED'}}
         if status not in allowed.get(expected,set()):raise ValueError("Invalid inbox transition")
+        stored_result = compact_result(result) if result is not None else None
         with self.connection() as db:
-            cur=db.execute("UPDATE conversation_inbox SET status=?,decision=COALESCE(?,decision),result=COALESCE(?,result) WHERE conversation_id=? AND message_id=? AND status=?",(status,json.dumps(decision,ensure_ascii=False) if decision is not None else None,json.dumps(result,ensure_ascii=False) if result is not None else None,identity,message_id,expected))
+            cur=db.execute("UPDATE conversation_inbox SET status=?,decision=COALESCE(?,decision),result=COALESCE(?,result) WHERE conversation_id=? AND message_id=? AND status=?",(status,json.dumps(decision,ensure_ascii=False) if decision is not None else None,json.dumps(stored_result,ensure_ascii=False) if stored_result is not None else None,identity,message_id,expected))
             if cur.rowcount!=1:raise VersionConflict("Message already processed or changed")
-            db.execute("INSERT INTO conversation_events(conversation_id,message_id,kind,payload,created) VALUES(?,?,?,?,?)",(identity,message_id,status,json.dumps({'decision':decision,'result':result},ensure_ascii=False),time.time()))
+            db.execute("INSERT INTO conversation_events(conversation_id,message_id,kind,payload,created) VALUES(?,?,?,?,?)",(identity,message_id,status,json.dumps({'decision':decision,'result':stored_result},ensure_ascii=False),time.time()))
     def messages(self, identity, statuses=None):
         with self.connection() as db:
             rows=db.execute("SELECT * FROM conversation_inbox WHERE conversation_id=? ORDER BY created,rowid",(identity,)).fetchall()
@@ -94,13 +134,48 @@ class ConversationStore:
     def record_change_retry(self,row,result):
         # Keep the original attempt in immutable events; replace only the
         # current outcome using a compare-and-swap, never a blind status edit.
-        payload=json.dumps(result,ensure_ascii=False)
+        slim=compact_result(result)
+        payload=json.dumps(slim,ensure_ascii=False)
         with self.connection() as db:
             cur=db.execute("UPDATE conversation_inbox SET result=? WHERE conversation_id=? AND message_id=? AND status='APPLIED' AND result=?",
                 (payload,row['conversation_id'],row['message_id'],row['result']))
             if cur.rowcount!=1:raise VersionConflict('Change retry outcome changed concurrently')
             db.execute("INSERT INTO conversation_events(conversation_id,message_id,kind,payload,created) VALUES(?,?,?,?,?)",
-                (row['conversation_id'],row['message_id'],'CHANGE_RETRY_RESULT',json.dumps({'previous':json.loads(row['result']),'result':result},ensure_ascii=False),time.time()))
+                (row['conversation_id'],row['message_id'],'CHANGE_RETRY_RESULT',json.dumps({'previous':compact_result(json.loads(row['result'])),'result':slim},ensure_ascii=False),time.time()))
+
+    def compact_database(self):
+        """Trim oversized historical result blobs in inbox/events and reclaim SQLite space."""
+        trimmed_inbox = 0
+        trimmed_events = 0
+        with self.connection() as db:
+            for row in db.execute("SELECT conversation_id, message_id, result FROM conversation_inbox WHERE result IS NOT NULL").fetchall():
+                try:
+                    parsed = json.loads(row["result"])
+                except ValueError:
+                    continue
+                slim = compact_result(parsed)
+                encoded = json.dumps(slim, ensure_ascii=False)
+                if len(encoded) < len(row["result"]):
+                    db.execute("UPDATE conversation_inbox SET result=? WHERE conversation_id=? AND message_id=?",
+                               (encoded, row["conversation_id"], row["message_id"]))
+                    trimmed_inbox += 1
+            for row in db.execute("SELECT seq, payload FROM conversation_events WHERE length(payload) > 4096").fetchall():
+                try:
+                    parsed = json.loads(row["payload"])
+                except ValueError:
+                    continue
+                if isinstance(parsed, dict) and isinstance(parsed.get("result"), dict):
+                    slim_payload = {**parsed, "result": compact_result(parsed["result"])}
+                    encoded = json.dumps(slim_payload, ensure_ascii=False)
+                    if len(encoded) < len(row["payload"]):
+                        db.execute("UPDATE conversation_events SET payload=? WHERE seq=?", (encoded, row["seq"]))
+                        trimmed_events += 1
+        db = sqlite3.connect(self.path, timeout=30)
+        try:
+            db.execute("VACUUM")
+        finally:
+            db.close()
+        return {"trimmed_inbox": trimmed_inbox, "trimmed_events": trimmed_events}
 
     def event(self,identity,message_id,kind,payload):
         with self.connection() as db:
@@ -108,12 +183,32 @@ class ConversationStore:
     def metrics(self,identity):
         rows=self.messages(identity);events=self.events(identity)
         routing=[json.loads(e['payload']) for e in events if e['kind']=='ROUTE_METRICS']
+        routing_seconds=sum(e.get('seconds',0) for e in routing)
+        clarifications=0
+        duplicates=0
+        for r in rows:
+            dec=json.loads(r['decision'] or '{}') if r.get('decision') else {}
+            res=json.loads(r['result'] or '{}') if r.get('result') else {}
+            if dec.get('kind')=='clarify' or res.get('status')=='NEEDS_CLARIFICATION':
+                clarifications+=1
+            if res.get('status')=='DUPLICATE':
+                duplicates+=1
+        recovery_started=[json.loads(e['payload']) for e in events if e['kind']=='RECOVERY_ATTEMPT_STARTED']
+        recovery_succeeded=0
+        for item in recovery_started:
+            op=self.execution_result(item.get('operation','')) if item.get('operation') else None
+            op_res=json.loads(op['result']) if op and isinstance(op.get('result'),str) else ((op or {}).get('result') or {})
+            if isinstance(op_res,dict) and op_res.get('status')=='SUCCEEDED':
+                recovery_succeeded+=1
         return {'received_messages':len(rows),'queued_changes':sum(r['status']=='QUEUED' for r in rows),
             'rejected_messages':sum(r['status']=='REJECTED' for r in rows),
+            'clarification_turns':clarifications,'duplicate_blocks':duplicates,
+            'recovery_attempts':len(recovery_started),'recovery_succeeded':recovery_succeeded,
             'routing_model_calls':sum(e.get('model_calls',0) for e in routing),
-            'routing_seconds':sum(e.get('seconds',0) for e in routing),
+            'routing_seconds':routing_seconds,
+            'avg_routing_seconds':round(routing_seconds/len(routing),4) if routing else 0.0,
             'per_turn_routing':routing,
-            'scope':'Observed routing and inbox metrics. Semantic wrong-target and repeated-question rates require externally labeled conversation cases.'}
+            'scope':'Observed routing, clarification, duplicate, and recovery metrics. Semantic wrong-target and repeated-question rates require externally labeled conversation cases.'}
 
     def index_delivery(self,item):
         with self.connection() as db:
