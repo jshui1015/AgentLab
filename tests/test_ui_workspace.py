@@ -125,3 +125,20 @@ class GradioPresentationTests(unittest.TestCase):
         self.assertEqual([item["content"] for item in _display_history(history)],
                          ["first", "**Completed**\n\nVerified\n\n**Deliverables**\n\n- app.py",
                           "second", "**Awaiting approval**\n\nReview requested"])
+
+    def test_display_history_upgrades_stale_waiting_approval_after_run_succeeds(self):
+        run = "c" * 32
+        stale_history = [
+            {"role": "user", "content": "Build a workshop registration system"},
+            {"role": "assistant", "_run_id": run,
+             "content": f"**Awaiting approval**\n\nRun {run}. See requests --run-id {run}."},
+        ]
+        with (patch("src.ui.gradio_app.runs.get_run_status", return_value={"status": "SUCCEEDED"}),
+              patch("src.ui.gradio_app.runs.read_run_checkpoint", side_effect=FileNotFoundError),
+              patch("src.ui.gradio_app.delivered_files", return_value={"app.py": None}),
+              patch("src.application.app_controls.append_delivery", side_effect=lambda msg, rid: msg + "\n\n[Workshops](http://127.0.0.1:44692/)")):
+            displayed = _display_history(stale_history)
+        self.assertNotIn("Awaiting approval", displayed[1]["content"])
+        self.assertIn("**Completed**", displayed[1]["content"])
+        self.assertIn("- app.py", displayed[1]["content"])
+        self.assertIn("http://127.0.0.1:44692/", displayed[1]["content"])

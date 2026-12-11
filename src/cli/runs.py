@@ -22,11 +22,14 @@ def add_run_commands(subparsers):
     for name, help_text, handler in (
         ("status", "Show run status", handle_status),
         ("resume", "Resume an existing run", handle_resume),
-        ("metrics", "Show run metrics", handle_metrics),
     ):
         command = subparsers.add_parser(name, help=help_text)
         command.add_argument("--run-id", required=True, help="32-character run ID")
         command.set_defaults(handler=handler)
+    metrics_cmd = subparsers.add_parser("metrics", help="Show run metrics and optional conversation interaction metrics")
+    metrics_cmd.add_argument("--run-id", help="32-character run ID")
+    metrics_cmd.add_argument("--conversation", help="Conversation key (e.g. group:<id> or chat:<session_id>)")
+    metrics_cmd.set_defaults(handler=handle_metrics)
 
 
 def handle_run(args):
@@ -48,7 +51,15 @@ def handle_resume(args):
 
 
 def handle_metrics(args):
-    print_metrics(get_run_metrics(args.run_id))
+    if not args.run_id and not getattr(args, "conversation", None):
+        raise ValueError("Provide --run-id, --conversation, or both.")
+    if args.run_id:
+        print_metrics(get_run_metrics(args.run_id))
+    if getattr(args, "conversation", None):
+        from src.application.conversation_service import format_interaction_metrics, interaction_metrics
+        data = interaction_metrics(args.conversation)
+        print(f"Conversation: {args.conversation}")
+        print(format_interaction_metrics(data))
     return 0
 
 
