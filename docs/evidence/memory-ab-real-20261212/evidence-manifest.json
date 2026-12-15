@@ -1,0 +1,18 @@
+{
+  "origin_experiment": "ab-20261212",
+  "real_model_calls": 137,
+  "planned_runs": 16,
+  "completed_records": 16,
+  "independent_grades_rechecked": true,
+  "summary_recomputed_and_matched": true,
+  "sha256": {
+    "config.json": "75082f7ce32177c65b51439b419d7a0bcc96da79d562d52b10028e962ffe23ba",
+    "draft-audit.json": "93ebb6f2eaef4270d1e2f4cd610b3b3e13cb6e8a6adf76d3bffc37b5c97040f1",
+    "outcome-counts.json": "fe3e8a739cc44043707a2944bd95c6fe2ae232098a3e66cde703edf2156c7023",
+    "paired-results.csv": "0f250482e92163be5a0bc834e537b2055f9528b20d0d1910e9da467a30d8c4e8",
+    "README.md": "7737823cb0421003b753d67efd06b03e611b0b2cd6f8d9810e4a30c208cf15e2",
+    "records.json": "be71d4a1699db234b4df16691d6aa3db520088dc8c1320c4aa9dc88d755029ec",
+    "results.csv": "e42613db16d3a408b0b5388e4fdf31569a2221df8f4bda8648e04c990e7e0df1",
+    "summary.json": "858590e2f3eabf218f2732b84a3b98cc1e2634d09ba384b48a6e527b24f0b071"
+  }
+}

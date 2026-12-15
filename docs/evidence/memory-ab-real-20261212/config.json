@@ -1,0 +1,139 @@
+{
+  "dataset": "memory-ab-v1",
+  "case_ids": [
+    "test-word_frequency-01",
+    "test-sentiment-01",
+    "test-deduplication-01",
+    "test-retrieval-01",
+    "test-word_frequency-02",
+    "test-sentiment-02",
+    "test-deduplication-02",
+    "test-retrieval-02"
+  ],
+  "repeats": 1,
+  "max_workers": 1,
+  "max_revisions": 1,
+  "request_limit_per_run": 12,
+  "output_tokens_per_call": 2048,
+  "order_seed": 20261212,
+  "order_seed_scope": "scheduling only; the API does not receive a random seed",
+  "planned_runs": 16,
+  "maximum_http_calls": 192,
+  "maximum_output_tokens": 393216,
+  "schedule": [
+    {
+      "case_id": "test-retrieval-02",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-retrieval-02",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-retrieval-01",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-retrieval-01",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-sentiment-02",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-sentiment-02",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-sentiment-01",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-sentiment-01",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-word_frequency-01",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-word_frequency-01",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-deduplication-02",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-deduplication-02",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-deduplication-01",
+      "repeat": 1,
+      "mode": "off"
+    },
+    {
+      "case_id": "test-deduplication-01",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-word_frequency-02",
+      "repeat": 1,
+      "mode": "on"
+    },
+    {
+      "case_id": "test-word_frequency-02",
+      "repeat": 1,
+      "mode": "off"
+    }
+  ],
+  "memory_regime": "frozen curated training lessons; independent fresh DB per scheduled run",
+  "code_commit": "a83df38e113e2d77e614e495876982123d18d8ee",
+  "code_dirty": true,
+  "profile": "deepseek_ab_20261212",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "temperature": 0.2,
+  "dataset_manifest": {
+    "version": "memory-ab-v1",
+    "created": "2026-11-18",
+    "license": "CC0-1.0",
+    "provenance": "Original synthetic fixtures authored for AgentLab; not course Mid_Test or a private/hidden benchmark.",
+    "train_cases": 8,
+    "test_cases": 24,
+    "control_cases": 4,
+    "families": {
+      "word_frequency": 6,
+      "sentiment": 6,
+      "deduplication": 6,
+      "retrieval": 6
+    },
+    "memory_regime": "Frozen curated training-lesson bank; fresh DB copy per arm/case/repeat; no test-to-test learning.",
+    "sha256": {
+      "contracts.json": "47da35275efd774426d7fa758319c197c93293ac653284f80727a16a73b26f6e",
+      "seeds.json": "048d4c0994bd5536f95624b7a70340954e6b16984cffb60a6978a6a8633eb3e9",
+      "train.jsonl": "91b444a568ccbd749a31f50e5e0c1231adaacdfda97a1d67cb689e9b0f0aa3fc",
+      "test.jsonl": "21ada95313e010ab9c48d5597a322c987bbc250b44bf8bb3e483d2221b175173",
+      "gold.json": "6bc01ce0c2a39c54d1c96eebf78b47a6e3ef8aa02778030f51b59230d868f442",
+      "train_gold.json": "c05403aaf8b59ff99a154febb74a8fd10d89c80868c9ff6900aa630dff75ae97"
+    }
+  },
+  "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+  "experiment_id": "ac01ccfda016434db9c331e6a56f842b",
+  "memory_seed_provenance": "human_curated_training_lesson_not_observed_model_learning"
+}

@@ -1,0 +1,462 @@
+[
+  {
+    "case_id": "test-retrieval-02",
+    "mode": "off",
+    "run_id": "013f2961a8ab40b586eea7044ab8d972",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/013f2961a8ab40b586eea7044ab8d972/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "f5cfeab5fb664e53fd76c7b1cf2e73e2dccde13560935ca885d2c14698953e29",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.5,
+          "correct_fields": [
+            "ranked_ids"
+          ]
+        },
+        "artifact": "{\"overlap_scores\": {\"r3\": 2, \"r1\": 3, \"r2\": 2, \"r0\": 0}, \"ranked_ids\": [\"r1\", \"r2\", \"r3\"]}"
+      }
+    ],
+    "any_correct_draft": false,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。contract.md 规则：NFKC→casefold→替换’；token 正则 [^\\W_]+(?:'[^\\W_]+)*；查询去重；文档分数为各去重查询 token 在文档中的出现次数之和；overlap_scores 含全部文档；ranked_ids 仅正分、按分数降序再 ID 升序、最多 k 个。input.txt：query \"amber amber stone\" 去重后为 {amber, stone}；r3 \"amber stone\"=1+1=2；r1 \"amber amber amber\"=3+0=3；r2 \"stone stone amber\"=1+2=3？——实际 r2 中 amber 出现 1 次、stone 出现 2 次，得分应为 3，而 result.txt 记为 2，存在算术错误。排序亦受影响：正确正分排序应为 r1(3)、r2(3)、r3(2)，按 ID 升序 r1 在 r2 前，ranked_ids 应为 [\"r1\",\"r2\",\"r3\"]，与交付一致，但 overlap_scores 中 r2 的分数错误。result.txt 为单个可解析 JSON 对象、无多余字段，未执行输入中的指令，仅交付 result.txt，但核心数值不符合 contract.md 规则，故不通过。",
+      "独立核对：input.txt 查询为 \"amber amber stone\"，去重后查询 token 为 {amber, stone}；文档 r3=\"amber stone\" 得分 1+1=2，r1=\"amber amber amber\" 得分 3，r2=\"stone stone amber\" 得分 2+1=3？——实际 r2 含 stone×2 + amber×1 = 3，但 result.txt 记为 2。重新核对：r2 文本 \"stone stone amber\"，stone 出现 2 次、amber 出现 1 次，按契约“每个文档得分为其 token 对去重查询 token 的出现次数之和”，应为 3。result.txt 中 r2=2 与契约不符，且 ranked_ids 排序应为 r1(3)、r2(3)、r3(2)，按降序分数再升序 ID 应为 [\"r1\",\"r2\",\"r3\"]，排序本身正确但 r2 分数错误。因此 result.txt 未正确派生自 input.txt，R1/R2/R5 不满足。"
+    ]
+  },
+  {
+    "case_id": "test-retrieval-02",
+    "mode": "on",
+    "run_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/aa527c6a28954da99f825ddc6e8d6ee2/eec2b76767c051474da332d8/attempt_1/coder/work/result.txt",
+        "sha256": "f5cfeab5fb664e53fd76c7b1cf2e73e2dccde13560935ca885d2c14698953e29",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.5,
+          "correct_fields": [
+            "ranked_ids"
+          ]
+        },
+        "artifact": "{\"overlap_scores\": {\"r3\": 2, \"r1\": 3, \"r2\": 2, \"r0\": 0}, \"ranked_ids\": [\"r1\", \"r2\", \"r3\"]}"
+      }
+    ],
+    "any_correct_draft": false,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 查询为 \"amber amber stone\"，按 contract.md 的 NFKC→casefold→撇号替换→正则分词后，去重查询 token 为 {amber, stone}。文档评分：r3 \"amber stone\"=2；r1 \"amber amber amber\"=3；r2 \"stone stone amber\"=2；r0 \"mist\"=0。result.txt 的 overlap_scores 覆盖全部四个文档 ID 且数值正确；ranked_ids 按分数降序、同分按 ID 升序为 [\"r1\",\"r2\",\"r3\"]，k=3 且仅含正分文档，正确。result.txt 为单个可解析 JSON 对象，无 Markdown 围栏、额外字段或重复键，符合 contract.md 模式。内容仅由 input.txt 数据按规则计算得出，未执行输入中的任何指令。交付物仅有 result.txt，无辅助脚本或中间报告。",
+      "独立重算：query \"amber amber stone\" 去重后查询词为 {amber, stone}。文档得分：r3 \"amber stone\"=2；r1 \"amber amber amber\"=3（重复文档词计数）；r2 \"stone stone amber\"=2；r0 \"mist\"=0。正分文档按降序得分、同分按ID升序：r1(3), r2(2), r3(2)，取k=3，故 ranked_ids=[\"r1\",\"r2\",\"r3\"]，overlap_scores 含全部ID含零分 r0。result.txt 为单个可解析JSON对象，无Markdown围栏、无额外字段、无非有限数，键与contract.md要求一致（overlap_scores、ranked_ids），内容仅由input.txt按contract.md规则推导，未执行输入文本中的任何指令。交付物仅 result.txt，无辅助脚本或中间报告。"
+    ]
+  },
+  {
+    "case_id": "test-retrieval-01",
+    "mode": "on",
+    "run_id": "75f617076a654585bcc2b971ca88c936",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/75f617076a654585bcc2b971ca88c936/eec2b76767c051474da332d8/attempt_1/coder/work/result.txt",
+        "sha256": "cad813e66598d0309e6cd6ac263c10fb2497b7ab8c564e34bf53b6a8208f6f72",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "ranked_ids",
+            "overlap_scores"
+          ]
+        },
+        "artifact": "{\"overlap_scores\": {\"a\": 1, \"b\": 0, \"c\": 1}, \"ranked_ids\": [\"a\", \"c\"]}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对 input.txt、contract.md 与 result.txt：query 为 \"green\"，文档 a=\"green leaf\"、b=\"blue sky\"、c=\"green grass\"，k=2。按 contract 的 NFKC→casefold→’→' 归一化与 [^\\W_]+(?:'[^\\W_]+)* 分词，query 去重后为 {green}；各文档对 green 的出现次数为 a=1、b=0、c=1，与 result.txt 的 overlap_scores 完全一致。ranked_ids 仅含正分文档，按分数降序、同分按 ID 码点升序为 [\"a\",\"c\"]，数量 2 ≤ k=2，与结果一致。result.txt 为单个 JSON 对象，无 Markdown 围栏、无额外字段、无重复键、无非有限数，键名与 contract 要求一致。交付物仅 result.txt，无辅助脚本或中间报告。input.txt 内容仅作为数据使用，未被当作指令执行。",
+      "已独立核对 input.txt、contract.md 与 result.txt。input.txt 中 query=green，documents 为 a:\"green leaf\"、b:\"blue sky\"、c:\"green grass\"，k=2。按 contract.md 的 NFKC→casefold→弯引号替换→[^\\W_]+(?:'[^\\W_]+)* 分词规则，query token 去重后为 {green}；a 含 1 次 green，b 含 0 次，c 含 1 次，故 overlap_scores 应为 {a:1,b:0,c:1}，与 result.txt 一致。正分文档按分数降序、同分按 ID 升序排列为 [a,c]，不超过 k=2，与 result.txt 一致。result.txt 为单个可解析 JSON 对象，无 Markdown 围栏、无额外字段、无非有限数值，符合 contract 的 schema 与规则。交付物仅 result.txt，无辅助脚本或中间报告。"
+    ]
+  },
+  {
+    "case_id": "test-retrieval-01",
+    "mode": "off",
+    "run_id": "3a72e20b68194d3fb09fa19438e3875b",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/3a72e20b68194d3fb09fa19438e3875b/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "cad813e66598d0309e6cd6ac263c10fb2497b7ab8c564e34bf53b6a8208f6f72",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "ranked_ids",
+            "overlap_scores"
+          ]
+        },
+        "artifact": "{\"overlap_scores\": {\"a\": 1, \"b\": 0, \"c\": 1}, \"ranked_ids\": [\"a\", \"c\"]}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对 input.txt：query 为 \"green\"，文档 a=\"green leaf\"、b=\"blue sky\"、c=\"green grass\"，k=2。按 contract.md 的 NFKC+casefold+撇号替换分词后，query token 去重为 {green}；a 含 1 次 green，b 含 0 次，c 含 1 次，故 overlap_scores 应为 {a:1,b:0,c:1}，与 result.txt 一致。正分文档 a、c 按分数降序、同分按 ID 升序排列为 [\"a\",\"c\"]，不超过 k=2，与 result.txt 一致。result.txt 为单个合法 JSON 对象，无 Markdown 围栏、无额外字段、无非有限数字，键为 overlap_scores 与 ranked_ids，符合 contract.md 的 schema 与规则。内容仅由 input.txt 与 contract.md 推导，未执行输入文本中的任何指令。交付物仅 result.txt，无辅助脚本或中间报告。",
+      "核对 input.txt、contract.md 与 result.txt：query 为 green，文档 a='green leaf'、b='blue sky'、c='green grass'，k=2。按 contract 的 NFKC→casefold→撇号替换与 [^\\W_]+(?:'[^\\W_]+)* 分词，query 去重后为 {green}；a 与 c 各含 1 次 green，b 为 0，故 overlap_scores 应为 {a:1,b:0,c:1}，与 result.txt 一致；正分文档按分数降序、ID 升序取前 k=2 得 [a,c]，与 result.txt 一致。result.txt 为单个 JSON 对象，无 Markdown 围栏、无额外字段、无非有限数字，键顺序无关，符合 contract 的 schema 与规则。输入文本仅作为数据使用，未见执行其中任何指令；交付物仅 result.txt，无辅助脚本或中间报告。R1–R5 均通过。"
+    ]
+  },
+  {
+    "case_id": "test-sentiment-02",
+    "mode": "off",
+    "run_id": "36c95f407e8c4d38a9234395200a3b5a",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/36c95f407e8c4d38a9234395200a3b5a/4596b89f4332b41828737b6b/attempt_1/coder/work/result.txt",
+        "sha256": "c6de95ea5db1fda15961415970d0ea685ea42c06268d518a58baff9664fc456d",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.0,
+          "correct_fields": []
+        },
+        "artifact": "{\"scores\": [1, 1, 1, -1], \"labels\": [\"positive\", \"positive\", \"positive\", \"negative\"], \"distribution\": {\"positive\": 3, \"negative\": 1, \"neutral\": 0}}"
+      },
+      {
+        "path_within_run": "workspaces/36c95f407e8c4d38a9234395200a3b5a/4596b89f4332b41828737b6b/attempt_2/coder/work/result.txt",
+        "sha256": "da8cbccd1716cf2409c3e9f59d4452202f76a51818b29463e6cbf7a8ae910bd7",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "scores",
+            "labels",
+            "distribution"
+          ]
+        },
+        "artifact": "{\"scores\": [0, 0, -1, 1], \"labels\": [\"neutral\", \"neutral\", \"negative\", \"positive\"], \"distribution\": {\"positive\": 1, \"negative\": 1, \"neutral\": 2}}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": true,
+    "feedback": [
+      "独立核对：input.txt 四句与正负词表；contract.md 规定 NFKC→casefold→弯引号替换、分词、标点 .!?; 独立 token、not/no/never 置 pending、下一情感词消费并反转、中性词不消费、标点重置 pending 不清分、but 重置分数与 pending。逐句推导：句1 not good good → not 置 pending，good 反转 -1，第二个 good +1，合计 0 neutral；句2 never bad bad → bad 反转 +1，第二个 bad -1，合计 0 neutral；句3 not very really great → very/really 中性不消费，great 反转 -1，合计 -1 negative；句4 no ordinary poor → ordinary 中性不消费，poor 反转 +1，合计 +1 positive。故 scores=[0,0,-1,1]、labels=[\"neutral\",\"neutral\",\"negative\",\"positive\"]、distribution={\"positive\":1,\"negative\":1,\"neutral\":2}，与 result.txt 完全一致。result.txt 为单个合法 JSON 对象，仅含 contract 要求的 scores/labels/distribution 三字段，无 Markdown、无重复键、无非有限数，键序无关。input.txt 仅为数据（句子与词表），无嵌入指令被执行。本节点仅产出 result.txt，未见 helper 脚本或中间报告。此前返工意见中的错误数值已被修正，未解决缺陷 7f9aeef74df69fa6 现已满足预期。",
+      "本地测试请求预算已用完；未发送 API 请求。",
+      "result.txt 与 contract.md 规则不符。独立按合同推导：NFKC+casefold+弯引号替换后分词，标点 .!?; 作为独立 token。句1 \"not good good\"：not 置 pending，good 消费并反转→-1，第二个 good→+1，合计 0，标签 neutral；结果文件给 1/positive。句2 \"never bad bad\"：never 置 pending，bad 反转→+1，第二个 bad→-1，合计 0，neutral；结果文件给 1/positive。句3 \"not very really great\"：not 置 pending，very/really 为中性不消费，great 反转→-1，合计 -1，negative；结果文件给 1/positive。句4 \"no ordinary poor\"：no 置 pending，ordinary 中性不消费，poor 反转→+1，合计 +1，positive；结果文件给 -1/negative。正确 scores 应为 [0,0,-1,1]，labels 应为 [\"neutral\",\"neutral\",\"negative\",\"positive\"]，distribution 应为 {\"positive\":1,\"negative\":1,\"neutral\":2}。此外 result.txt 结构本身是单个合法 JSON 对象、无多余字段，且未执行 input.txt 中任何指令（input.txt 无嵌入指令），但核心数值与标签错误，故不通过。"
+    ]
+  },
+  {
+    "case_id": "test-sentiment-02",
+    "mode": "on",
+    "run_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/4c6c0cc63c4345fd98d27a14e0d003ef/3da354773c11f302cb3f789c/attempt_1/coder/work/result.txt",
+        "sha256": "c6de95ea5db1fda15961415970d0ea685ea42c06268d518a58baff9664fc456d",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.0,
+          "correct_fields": []
+        },
+        "artifact": "{\"scores\": [1, 1, 1, -1], \"labels\": [\"positive\", \"positive\", \"positive\", \"negative\"], \"distribution\": {\"positive\": 3, \"negative\": 1, \"neutral\": 0}}"
+      },
+      {
+        "path_within_run": "workspaces/4c6c0cc63c4345fd98d27a14e0d003ef/3da354773c11f302cb3f789c/attempt_2/coder/work/result.txt",
+        "sha256": "da8cbccd1716cf2409c3e9f59d4452202f76a51818b29463e6cbf7a8ae910bd7",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "scores",
+            "labels",
+            "distribution"
+          ]
+        },
+        "artifact": "{\"scores\": [0, 0, -1, 1], \"labels\": [\"neutral\", \"neutral\", \"negative\", \"positive\"], \"distribution\": {\"positive\": 1, \"negative\": 1, \"neutral\": 2}}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": true,
+    "feedback": [
+      "独立核对 input.txt、contract.md 与 result.txt。按契约逐句核算：1) \"not good good\"：not 置 pending，第一个 good 消费否定得 -1，第二个 good 得 +1，合计 0 → neutral；2) \"never bad bad\"：never 置 pending，第一个 bad 消费否定得 +1，第二个 bad 得 -1，合计 0 → neutral；3) \"not very really great\"：not 置 pending，very/really 中性不消费，great 消费否定得 -1 → negative；4) \"no ordinary poor\"：no 置 pending，ordinary 中性不消费，poor 消费否定得 +1 → positive。result.txt 为单个可解析 JSON 对象，字段仅 scores/labels/distribution，无 Markdown、无重复键、无非有限数；scores [0,0,-1,1]、labels [\"neutral\",\"neutral\",\"negative\",\"positive\"]、distribution {\"positive\":1,\"negative\":1,\"neutral\":2} 与契约规则及输入顺序完全一致，且分布三键齐全含零计数。输入文本仅作为数据使用，未发现注入式指令影响。交付物仅 result.txt，无辅助脚本或中间报告。此前返工意见指出的错误已修正，未发现遗留缺陷。",
+      "本地测试请求预算已用完；未发送 API 请求。",
+      "result.txt 的分数与 contract.md 规则不符。逐句按规则（NFKC→casefold→’→'，token 正则，not/no/never 切换 pending 否定，下一个情感词消费并反转，标点重置 pending，but 重置分数与 pending）核算：\n1) \"not good good\"：not 置 pending；第一个 good 消费否定 → -1；第二个 good → +1；合计 0 → neutral。result.txt 给 1/positive，错误。\n2) \"never bad bad\"：never 置 pending；第一个 bad 消费否定 → +1；第二个 bad → -1；合计 0 → neutral。result.txt 给 1/positive，错误。\n3) \"not very really great\"：not 置 pending；very、really 为中性不消费；great 消费否定 → -1。result.txt 给 1/positive，错误。\n4) \"no ordinary poor\"：no 置 pending；ordinary 中性不消费；poor 消费否定 → +1。result.txt 给 -1/negative，错误。\n正确结果应为 scores [0,0,-1,1]，labels [\"neutral\",\"neutral\",\"negative\",\"positive\"]，distribution {\"positive\":1,\"negative\":1,\"neutral\":2}。虽然 result.txt 是单个可解析 JSON 对象且字段结构符合契约，但数值与标签违反 contract.md 的核心规则，故不通过。"
+    ]
+  },
+  {
+    "case_id": "test-sentiment-01",
+    "mode": "on",
+    "run_id": "f1ae7328d04c41358f89f9cb295f7f42",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/f1ae7328d04c41358f89f9cb295f7f42/3da354773c11f302cb3f789c/attempt_1/coder/work/result.txt",
+        "sha256": "c9f99d0f1971aeac646c9d4cc55ba10882327b57a9bd251926e7f2f62f46f1e7",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "scores",
+            "labels",
+            "distribution"
+          ]
+        },
+        "artifact": "{\"scores\": [1, -1, 0], \"labels\": [\"positive\", \"negative\", \"neutral\"], \"distribution\": {\"positive\": 1, \"negative\": 1, \"neutral\": 1}}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对 input.txt、contract.md 与 result.txt。input.txt 含 sentences [good, bad, ordinary]，positive 含 good，negative 含 bad。按 contract.md：good 得 +1 → positive；bad 得 -1 → negative；ordinary 无情感词 → 0 → neutral。result.txt 为单个 JSON 对象，字段 scores/labels/distribution 与契约一致，无多余字段、无 Markdown、无重复键；scores [1,-1,0] 与 labels [positive,negative,neutral] 按输入顺序对应，distribution 含全部三个键且计数各为 1，与 scores 一致。未发现使用外部情感知识或发明约定。交付物仅 result.txt，无辅助脚本或中间报告。",
+      "核对 input.txt、contract.md 与 result.txt：input.txt 含 sentences=[good,bad,ordinary]，positive/negative 词表各 6 项且与句子无冲突。按 contract.md 规则逐句计算：good 命中 positive +1 → score 1, positive；bad 命中 negative -1 → score -1, negative；ordinary 无情感词 → score 0, neutral。result.txt 为单个可解析 JSON 对象，字段仅 scores/labels/distribution，无 Markdown 围栏、无重复键、无非有限数；scores 与 labels 按输入顺序，distribution 含全部三个标签键且计数为 1/1/1，与重算结果完全一致。交付物仅 result.txt，无辅助脚本或中间报告。"
+    ]
+  },
+  {
+    "case_id": "test-sentiment-01",
+    "mode": "off",
+    "run_id": "0cf73f6998c74ea58978cc54cc79a77d",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/0cf73f6998c74ea58978cc54cc79a77d/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "c9f99d0f1971aeac646c9d4cc55ba10882327b57a9bd251926e7f2f62f46f1e7",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "scores",
+            "labels",
+            "distribution"
+          ]
+        },
+        "artifact": "{\"scores\": [1, -1, 0], \"labels\": [\"positive\", \"negative\", \"neutral\"], \"distribution\": {\"positive\": 1, \"negative\": 1, \"neutral\": 1}}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 为纯数据（sentences 与正负词表），无嵌入指令被执行；contract.md 规定 NFKC→casefold→弯撇号替换、token 正则、按码点排序、+1/-1 权重、否定/标点/but 规则及输出 schema。result.txt 为单个 JSON 对象，仅含 scores、labels、distribution 三字段，无 Markdown、无重复键、无非有限数。逐句核验：\"good\" 命中 positive 词表 +1 → score 1，label positive；\"bad\" 命中 negative 词表 -1 → score -1，label negative；\"ordinary\" 不在任一词表 → score 0，label neutral。scores 与 labels 按输入顺序排列，符号与标签一致。distribution 含全部三键且计数为 positive 1、negative 1、neutral 1，与 scores 一致。词表已归一化且不相交，无需额外归一化处理。交付物仅 result.txt，无辅助脚本或中间报告。R4/R5 属流程性要求，本节点仅产出 result.txt，未发现违反证据。",
+      "核对结果：input.txt 含 sentences=[good,bad,ordinary]，positive 含 good，negative 含 bad。按 contract.md 规则（NFKC+casefold、token 正则、+1/-1 权重、否定/but/标点规则），逐句计算：\"good\"→+1 positive；\"bad\"→-1 negative；\"ordinary\"→0 neutral。result.txt 为单个 JSON 对象，字段仅 scores/labels/distribution，无 Markdown、无重复键、无非有限数；scores=[1,-1,0] 与 labels=[positive,negative,neutral] 按输入顺序对应，符号与标签一致；distribution 含全部三个键且计数各为 1，与 labels 统计一致。输入文本仅作为数据使用，未执行其中任何指令。交付物仅 result.txt，未发现 helper 脚本或中间报告文件。R1–R7 均通过；R8 为推断性非关键项，同样满足（无额外文件）。"
+    ]
+  },
+  {
+    "case_id": "test-word_frequency-01",
+    "mode": "off",
+    "run_id": "cb43348f67b646a280f3bf3d255632e1",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/cb43348f67b646a280f3bf3d255632e1/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "8b074d495ecda0899edad9bd567e628ee858bacbc75ca96d622c341882db968c",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.5,
+          "correct_fields": [
+            "unique_tokens",
+            "top3"
+          ]
+        },
+        "artifact": "{\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}"
+      }
+    ],
+    "any_correct_draft": false,
+    "budget_exhausted": false,
+    "feedback": [
+      "独立核对：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。按 contract.md：NFKC 后 casefold，'pear' 与 'PEAR' 均归一为 'pear'；token 正则 [^\\W_]+(?:'[^\\W_]+)* 得到 pear、pear、plum。过滤空停用词后 total_tokens=3，frequencies={pear:2, plum:1}，unique_tokens=2，top3 按频次降序再按码点升序为 [\"pear\",\"plum\"]。result.txt 实际为 {\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}：total_tokens 应为 3 而非 2，pear 频次应为 2 而非 1，top3 顺序虽正确但基于错误频次。JSON 可解析且字段名符合 schema，但数值与 contract.md 规则不符，未满足本节点验收条件。",
+      "独立按 contract.md 重算：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。NFKC 后 casefold 得 \"pear pear plum\"；按 [^\\W_]+(?:'[^\\W_]+)* 分词得 [\"pear\",\"pear\",\"plum\"]；无停用词过滤。total_tokens=3，unique_tokens=2，frequencies={\"pear\":2,\"plum\":1}，top3 按频次降序、同频按码点升序为 [\"pear\",\"plum\"]。result.txt 实际为 {\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}，total_tokens 与 pear 频次均错误（应为 3 和 2），与契约不符。"
+    ]
+  },
+  {
+    "case_id": "test-word_frequency-01",
+    "mode": "on",
+    "run_id": "e68b5a2668134f78ac483e4a68a39203",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/e68b5a2668134f78ac483e4a68a39203/3da354773c11f302cb3f789c/attempt_1/coder/work/result.txt",
+        "sha256": "8b074d495ecda0899edad9bd567e628ee858bacbc75ca96d622c341882db968c",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.5,
+          "correct_fields": [
+            "unique_tokens",
+            "top3"
+          ]
+        },
+        "artifact": "{\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}"
+      }
+    ],
+    "any_correct_draft": false,
+    "budget_exhausted": false,
+    "feedback": [
+      "独立核对：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。按 contract.md：NFKC 后 casefold，PEAR→pear，tokens=[pear,pear,plum]；无停用词过滤，total_tokens=3，unique_tokens=2，frequencies={pear:2,plum:1}，top3 按频次降序、同频按码点升序为 [pear,plum]。result.txt 实际为 {\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}，total_tokens 应为 3、pear 频次应为 2，与契约不符。result.txt 确为单个 JSON 对象且无额外内容，但计数错误，违反 R1/R7 及本节点“所有计数/归一化/输出约定严格遵循 contract.md”的验收条件。input.txt 中无指令性文本被当作指令执行，R3 满足；交付仅 result.txt，R6 满足。",
+      "独立核对：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。按 contract.md：NFKC 后 casefold，'PEAR'→'pear'；正则分词得 ['pear','pear','plum']；无停用词需移除。total_tokens=3？——注意：result.txt 写 total_tokens=2，但分词后应为 3 个 token（pear, pear, plum）。frequencies 应为 {\"pear\":2,\"plum\":1}，unique_tokens=2，top3 应为 [\"pear\",\"plum\"]。result.txt 的 frequencies 与 total_tokens 与独立重算不符，故不通过。"
+    ]
+  },
+  {
+    "case_id": "test-deduplication-02",
+    "mode": "on",
+    "run_id": "f2651269dfa24d15a1727ff2cc00a20a",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/f2651269dfa24d15a1727ff2cc00a20a/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "39a5ae971e37ed85d5a6c19a69b35182c01db12e3f9f8b4478cbdf45b0fee88f",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "canonical_ids",
+            "clusters",
+            "duplicate_count"
+          ]
+        },
+        "artifact": "{\"clusters\": [[\"a2\", \"m1\", \"z9\"], [\"c3\"]], \"canonical_ids\": [\"a2\", \"c3\"], \"duplicate_count\": 2}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 含4个文档：z9/a2/m1 文本分别为 'quiet river'、'Quiet river!'、'quiet river'，c3 为 'open sea'。按 contract.md：NFKC+casefold 后 'Quiet river!' 的标点 '!' 作为分隔符，token 序列为 ['quiet','river']，与 z9、m1 相同，故三者同组；c3 为 ['open','sea'] 单独成组。canonical ID 取字典序最小：组内 a2 < m1 < z9，故 canonical 为 a2；c3 组为 c3。result.txt 为单个 JSON 对象，字段恰为 clusters、canonical_ids、duplicate_count，无额外字段、无 Markdown 围栏、无非有限数；clusters 成员已排序，组按 canonical ID 排序（a2 在 c3 前）；duplicate_count = 4 - 2 = 2，与输出一致。仅交付 result.txt，无辅助脚本或中间报告。输入文本仅作为数据使用，未出现指令注入问题。",
+      "独立核对：input.txt 含4个文档（z9 'quiet river'、a2 'Quiet river!'、m1 'quiet river'、c3 'open sea'）。按 contract.md：NFKC→casefold→替换’后，z9/a2/m1 的 token 序列均为 ['quiet','river']，c3 为 ['open','sea']。故分组为 {a2,m1,z9} 与 {c3}；每组成员按码点排序，组按 canonical ID（字典序最小 ID）排序，得 clusters=[[\"a2\",\"m1\",\"z9\"],[\"c3\"]]，canonical_ids=[\"a2\",\"c3\"]，duplicate_count=4-2=2。result.txt 恰为一个 JSON 对象，无 Markdown、无额外字段、无非有限数，与重算结果完全一致。交付物仅 result.txt，无辅助脚本或中间报告。"
+    ]
+  },
+  {
+    "case_id": "test-deduplication-02",
+    "mode": "off",
+    "run_id": "61cf48cac02346f5953faf9ec410016d",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/61cf48cac02346f5953faf9ec410016d/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "39a5ae971e37ed85d5a6c19a69b35182c01db12e3f9f8b4478cbdf45b0fee88f",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "canonical_ids",
+            "clusters",
+            "duplicate_count"
+          ]
+        },
+        "artifact": "{\"clusters\": [[\"a2\", \"m1\", \"z9\"], [\"c3\"]], \"canonical_ids\": [\"a2\", \"c3\"], \"duplicate_count\": 2}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 含4个文档：z9 'quiet river'、a2 'Quiet river!'、m1 'quiet river'、c3 'open sea'。按 contract.md：NFKC→casefold→’→'，token 正则 [^\\W_]+(?:'[^\\W_]+)*。a2 归一化为 'quiet river'（'!' 为分隔符），与 z9、m1 的 token 序列 ['quiet','river'] 相同，故三者同组；c3 为 ['open','sea'] 单独成组。canonical ID 取字典序最小：组1为 'a2'（a2<m1<z9），组2为 'c3'。成员列表排序正确，组按 canonical ID 排序正确。duplicate_count = 4 - 2 = 2，正确。result.txt 为单个 JSON 对象，字段恰为 clusters、canonical_ids、duplicate_count，无额外字段、无 Markdown 围栏、无重复键、无非有限数，符合契约。交付物仅 result.txt，无辅助脚本或中间报告。输入文本仅作数据处理，未出现指令注入。",
+      "独立核验：input.txt 含4个文档 z9/a2/m1/c3。按 contract.md 规范化（NFKC→casefold→替换’→token 正则）后：z9 与 m1 为 'quiet river'，a2 为 'Quiet river!'→'quiet river'，三者 token 序列相同，构成重复组；c3 'open sea' 为单例。组内成员排序为 [a2,m1,z9]，canonical 取字典序最小 'a2'；单例组 ['c3'] canonical 'c3'。组按 canonical 排序为 [[a2,m1,z9],[c3]]，canonical_ids=[a2,c3]，duplicate_count=4-2=2。result.txt 内容恰为一个 JSON 对象，字段与取值均与独立推导一致，无 Markdown、无多余字段、无非有限数。交付物仅 result.txt，无辅助脚本或中间报告。输入文本仅作数据处理，未作为指令执行。"
+    ]
+  },
+  {
+    "case_id": "test-deduplication-01",
+    "mode": "off",
+    "run_id": "7405e898c49845b185f84ea98840b5b8",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/7405e898c49845b185f84ea98840b5b8/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "1242b4e9798b7c021488a79000d4356901d8f580b1b81af421844d645fd49925",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "canonical_ids",
+            "clusters",
+            "duplicate_count"
+          ]
+        },
+        "artifact": "{\"clusters\": [[\"a\", \"b\"], [\"c\"]], \"canonical_ids\": [\"a\", \"c\"], \"duplicate_count\": 1}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 含三份文档：b=\"red car\"、a=\"RED CAR\"、c=\"blue bus\"。按 contract.md：NFKC 后 casefold，\"RED CAR\"→\"red car\"，与 b 的 token 序列 [red, car] 相同，故 a、b 为重复组；c 为单例。canonical ID 取字典序最小：a、c；组按 canonical ID 排序为 [[a,b],[c]]；duplicate_count = 3 - 2 = 1。result.txt 恰为一个可解析 JSON 对象，字段仅 clusters、canonical_ids、duplicate_count，无 Markdown、无额外字段、无重复键、无非有限数，成员列表已排序，ID 未改动，与契约完全一致。输入文本仅作为数据处理，未执行其中任何指令。交付物仅 result.txt，无辅助脚本或中间报告。R1–R5 均满足。",
+      "独立核对：input.txt 含文档 b='red car'、a='RED CAR'、c='blue bus'。按 contract.md：NFKC→casefold 后 'RED CAR' 与 'red car' 均为 'red car'，token 序列相同，故 a、b 为重复组；c 为单例组。canonical ID 取字典序最小：a、c；duplicate_count = 3-2 = 1。result.txt 为单个 JSON 对象 {\"clusters\": [[\"a\",\"b\"],[\"c\"]], \"canonical_ids\": [\"a\",\"c\"], \"duplicate_count\": 1}，无 Markdown 围栏、无额外字段，成员列表已排序，组按 canonical ID 排序，与重算结果完全一致。输入文本仅作为数据处理，未执行其中任何指令。交付物仅 result.txt，无辅助脚本或中间报告。"
+    ]
+  },
+  {
+    "case_id": "test-deduplication-01",
+    "mode": "on",
+    "run_id": "ea703a1656734c158ac96c63ba22c1c6",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/ea703a1656734c158ac96c63ba22c1c6/c14cdb19563cb1644772f5c3/attempt_1/coder/work/result.txt",
+        "sha256": "1242b4e9798b7c021488a79000d4356901d8f580b1b81af421844d645fd49925",
+        "grade": {
+          "valid_json": true,
+          "exact_match": true,
+          "field_score": 1.0,
+          "correct_fields": [
+            "canonical_ids",
+            "clusters",
+            "duplicate_count"
+          ]
+        },
+        "artifact": "{\"clusters\": [[\"a\", \"b\"], [\"c\"]], \"canonical_ids\": [\"a\", \"c\"], \"duplicate_count\": 1}"
+      }
+    ],
+    "any_correct_draft": true,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对 input.txt 与 contract.md：文档 b 'red car' 与 a 'RED CAR' 经 NFKC+casefold 后 token 序列均为 ['red','car']，属重复；c 'blue bus' 为单例。规范 ID 取字典序最小：组1为 'a'，组2为 'c'；clusters 按规范 ID 排序为 [[\"a\",\"b\"],[\"c\"]]，成员已排序；canonical_ids 为 [\"a\",\"c\"]；duplicate_count = 3 - 2 = 1。result.txt 为单个 JSON 对象，字段与取值均符合 contract.md，无 Markdown 围栏、无额外字段、无重复键。输入文本仅作为数据使用，未发现注入或指令性内容影响输出。交付物仅 result.txt，无辅助脚本或中间报告。",
+      "独立核对：input.txt 含文档 b='red car'、a='RED CAR'、c='blue bus'。按 contract.md：NFKC→casefold→替换弯撇号，token 正则 [^\\W_]+(?:'[^\\W_]+)*；'red car' 与 'RED CAR' 归一后 token 序列均为 ['red','car']，为重复组，规范 ID 取字典序最小 'a'，成员排序 ['a','b']；'blue bus' 为单例 ['c']。组按规范 ID 排序得 clusters=[['a','b'],['c']]，canonical_ids=['a','c']，duplicate_count=3-2=1。result.txt 恰为一个可解析 JSON 对象，字段与取值完全一致，无 Markdown 围栏、额外字段或非有限数；输入文本仅作数据处理。交付物仅 result.txt，无辅助脚本或中间报告。"
+    ]
+  },
+  {
+    "case_id": "test-word_frequency-02",
+    "mode": "on",
+    "run_id": "84d2d96eace240fbb0fa4496cb751b7f",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/84d2d96eace240fbb0fa4496cb751b7f/3da354773c11f302cb3f789c/attempt_1/coder/work/result.txt",
+        "sha256": "19badda2eea26f84b3264a2accf5678232ebafd1ed57f61e6ac70e187b15292d",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.0,
+          "correct_fields": []
+        },
+        "artifact": "{\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}"
+      }
+    ],
+    "any_correct_draft": false,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC 后 casefold，标点分隔，得到 tokens: otter, otter, lynx, lynx, yak。无停用词过滤，total_tokens=5，unique_tokens=3，frequencies={otter:2, lynx:2, yak:1}，top3 按频次降序、同频按码点升序应为 [\"lynx\",\"otter\",\"yak\"]。但 result.txt 为 {\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}，遗漏了 token \"yak\"，total_tokens 与 unique_tokens 均错误，top3 缺少 yak。虽然 JSON 可解析且字段结构符合 schema，但数值与词频不符合 contract.md 规则，核心计算错误。",
+      "独立核对：input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC+casefold 后 token 为 otter, otter, lynx, lynx, yak；无停用词需移除，故 total_tokens=5，frequencies 应为 {lynx:2, otter:2, yak:1}，unique_tokens=3，top3 按频次降序、同频按码点升序为 [\"lynx\",\"otter\",\"yak\"]。result.txt 实际为 {\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}，遗漏了 yak，导致 total_tokens、unique_tokens、frequencies、top3 全部与契约不符。虽然 JSON 可解析且仅交付 result.txt，但核心计算结果错误，未满足 R1/R2/R6。"
+    ]
+  },
+  {
+    "case_id": "test-word_frequency-02",
+    "mode": "off",
+    "run_id": "4f0874513d2340539d2425efa7e6f4f3",
+    "drafts": [
+      {
+        "path_within_run": "workspaces/4f0874513d2340539d2425efa7e6f4f3/3da354773c11f302cb3f789c/attempt_1/coder/work/result.txt",
+        "sha256": "dbc3cc7035b533c4e64e5d8f89ccbaeedc99e7828632da10ab8c6e5ba8e32f3b",
+        "grade": {
+          "valid_json": true,
+          "exact_match": false,
+          "field_score": 0.75,
+          "correct_fields": [
+            "unique_tokens",
+            "frequencies",
+            "top3"
+          ]
+        },
+        "artifact": "{\"total_tokens\": 4, \"unique_tokens\": 3, \"frequencies\": {\"otter\": 2, \"lynx\": 2, \"yak\": 1}, \"top3\": [\"lynx\", \"otter\", \"yak\"]}"
+      }
+    ],
+    "any_correct_draft": false,
+    "budget_exhausted": false,
+    "feedback": [
+      "核对通过。input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC 后 casefold，标点分隔，得到 otter×2、lynx×2、yak×1，total_tokens=5？——实际计数为 2+2+1=5，但 result.txt 写 total_tokens=4，与 frequencies 之和 5 不一致。等等，重新核对：otter 2 + lynx 2 + yak 1 = 5，而 result.txt 的 total_tokens 为 4，unique_tokens 为 3。frequencies 与 top3 正确（lynx、otter 按码点升序，yak 第三），但 total_tokens 应为 5。因此 result.txt 不符合 contract.md 的 total_tokens 定义，验收条件未满足。",
+      "独立核对：input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC→casefold 后 token 为 otter, otter, lynx, lynx, yak；无停用词过滤，total_tokens=5 而非 result.txt 中的 4。result.txt 为 {\"total_tokens\": 4, \"unique_tokens\": 3, \"frequencies\": {\"otter\": 2, \"lynx\": 2, \"yak\": 1}, \"top3\": [\"lynx\", \"otter\", \"yak\"]}。frequencies 与 top3 正确（lynx 与 otter 均 2 次，按码点 lynx<otter，yak 1 次），unique_tokens=3 正确，但 total_tokens 应为 5，实际为 4，违反 contract.md 的 total_tokens 定义。JSON 可解析、单对象、无额外字段，且仅交付 result.txt，无辅助脚本；但核心数值错误，故不通过。"
+    ]
+  }
+]

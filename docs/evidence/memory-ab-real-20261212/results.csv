@@ -1,0 +1,17 @@
+case_id,repeat,mode,family,difficulty,status,exact_match,field_score,active_seconds,revisions,execution_count,http_calls,prompt_tokens,completion_tokens,memory_hits,relevant_memory_hits,memory_writes,failure_type,run_id
+test-retrieval-02,1,off,retrieval,boundary,SUCCEEDED,False,0.5,11.90260390000185,0,2,8,24773,1819,0,0,0,objective_mismatch,013f2961a8ab40b586eea7044ab8d972
+test-retrieval-02,1,on,retrieval,boundary,SUCCEEDED,False,0.5,10.743092799995793,0,2,8,26833,1779,3,0,4,objective_mismatch,aa527c6a28954da99f825ddc6e8d6ee2
+test-retrieval-01,1,on,retrieval,control,SUCCEEDED,True,1.0,10.37716730000102,0,2,8,26018,1577,3,0,4,none,75f617076a654585bcc2b971ca88c936
+test-retrieval-01,1,off,retrieval,control,SUCCEEDED,True,1.0,9.605865799996536,0,2,8,24381,1565,0,0,0,none,3a72e20b68194d3fb09fa19438e3875b
+test-sentiment-02,1,off,sentiment,boundary,FAILED,False,0.0,15.45565409999108,1,3,12,48373,2135,0,0,0,request_budget_exhausted,36c95f407e8c4d38a9234395200a3b5a
+test-sentiment-02,1,on,sentiment,boundary,FAILED,False,0.0,15.148075399978552,1,3,12,48884,1925,6,4,6,request_budget_exhausted,4c6c0cc63c4345fd98d27a14e0d003ef
+test-sentiment-01,1,on,sentiment,control,SUCCEEDED,True,1.0,9.999418999999762,0,2,8,26428,1393,3,2,4,none,f1ae7328d04c41358f89f9cb295f7f42
+test-sentiment-01,1,off,sentiment,control,SUCCEEDED,True,1.0,11.472997300006682,0,2,8,27639,1869,0,0,0,none,0cf73f6998c74ea58978cc54cc79a77d
+test-word_frequency-01,1,off,word_frequency,control,SUCCEEDED,False,0.5,9.584597000008216,0,2,8,25568,1744,0,0,0,objective_mismatch,cb43348f67b646a280f3bf3d255632e1
+test-word_frequency-01,1,on,word_frequency,control,SUCCEEDED,False,0.5,12.642522399983136,0,2,9,33347,2521,3,2,4,objective_mismatch,e68b5a2668134f78ac483e4a68a39203
+test-deduplication-02,1,on,deduplication,boundary,SUCCEEDED,True,1.0,11.714932200004114,0,2,8,26537,1642,3,2,4,none,f2651269dfa24d15a1727ff2cc00a20a
+test-deduplication-02,1,off,deduplication,boundary,SUCCEEDED,True,1.0,10.225296799995704,0,2,8,23305,1779,0,0,0,none,61cf48cac02346f5953faf9ec410016d
+test-deduplication-01,1,off,deduplication,control,SUCCEEDED,True,1.0,9.82079800000065,0,2,8,24709,1570,0,0,0,none,7405e898c49845b185f84ea98840b5b8
+test-deduplication-01,1,on,deduplication,control,SUCCEEDED,True,1.0,9.265186500007985,0,2,8,26020,1467,3,2,4,none,ea703a1656734c158ac96c63ba22c1c6
+test-word_frequency-02,1,on,word_frequency,boundary,SUCCEEDED,False,0.0,9.813687999994727,0,2,8,26502,1619,3,2,4,objective_mismatch,84d2d96eace240fbb0fa4496cb751b7f
+test-word_frequency-02,1,off,word_frequency,boundary,SUCCEEDED,False,0.75,10.278454799990868,0,2,8,23452,1403,0,0,0,objective_mismatch,4f0874513d2340539d2425efa7e6f4f3

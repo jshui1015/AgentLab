@@ -10,15 +10,49 @@ from threading import RLock
 
 
 WAITING = {'WAITING_HUMAN', 'WAITING_APPROVAL', 'UNKNOWN'}
-TOPICS = {'heap': ('heap', '堆'), 'sales': ('sales', '销量', '品类'),
-          'sorting': ('sort', '排序', '并列'), 'text': ('text', 'word', '文本', '词频'),
-          'web': ('web', '来源', '联网', '天气'), 'testing': ('test', '测试'),
-          'document': ('document', '报告', '文档')}
+TOPICS = {
+    'heap': ('heap', '堆'),
+    'sales': ('sales', '销量', '品类'),
+    'sorting': ('sort', '排序', '并列'),
+    'text': ('text', 'word', '文本', '词频', 'unicode', 'casefold'),
+    'web': ('web', '来源', '联网', '天气', 'search', 'citation'),
+    'testing': ('test', '测试', 'unittest', 'pytest', 'assert'),
+    'document': ('document', '报告', '文档', 'markdown', 'readme'),
+    'webapp': ('flask', 'http', 'html', 'css', 'api', 'route', 'server', 'webapp', '应用', '网页', '前端', '后端', '预约', '报名'),
+    'database': ('sqlite', 'sql', 'schema', 'migration', 'table', 'database', '数据库', '表结构', '持久化'),
+    'slides': ('slide', 'deck', 'presentation', '幻灯片', '演示', '翻页'),
+    'browser': ('browser', 'playwright', 'selector', 'dom', '浏览器', '页面', '点击', '交互'),
+    'finance': ('fund', 'equity', 'semiconductor', 'margin', 'valuation', 'earnings', '基金', '财报', '半导体', '估值', '研报'),
+    'newsroom': ('news', 'press', 'briefing', 'fact-check', 'journalism', '新闻', '通稿', '核查', '简报'),
+    'data': ('csv', 'json', 'chart', 'dashboard', 'plot', 'metric', '图表', '仪表盘', '统计', '数据'),
+}
+
+_EXT_TOPICS = {
+    '.py': 'testing',
+    '.html': 'webapp',
+    '.htm': 'webapp',
+    '.css': 'webapp',
+    '.js': 'webapp',
+    '.sql': 'database',
+    '.sqlite': 'database',
+    '.db': 'database',
+    '.md': 'document',
+    '.csv': 'data',
+    '.json': 'data',
+}
 
 
-def topics(text):
-    text = text.lower()
-    return sorted(key for key, terms in TOPICS.items() if any(term in text for term in terms)) or ['general']
+def topics(text, outputs=()):
+    lowered = (text or '').lower()
+    found = {key for key, terms in TOPICS.items() if any(term in lowered for term in terms)}
+    for name in outputs or ():
+        if isinstance(name, str):
+            dot = name.rfind('.')
+            if dot != -1:
+                ext_topic = _EXT_TOPICS.get(name[dot:].lower())
+                if ext_topic:
+                    found.add(ext_topic)
+    return sorted(found) or ['general']
 
 
 def load_provider(mode):
@@ -80,20 +114,47 @@ class GraphMemory:
         if key not in self.state['retrievals']:
             query = (' '.join(topics(goal + ' ' + ' '.join(criteria))) + ' ' + goal + ' ' + ' '.join(criteria))[:8000]
             items = []
+            share_role = os.getenv('AGENTLAB_MEMORY_SHARE_ROLE', '').strip().lower() in {'1', 'true', 'yes', 'on'}
             try:
-                found = self.provider.retrieve_memory(actor, role, query, limit=3)
+                if share_role:
+                    try:
+                        found = self.provider.retrieve_memory(actor, role, query, limit=9, include_shared_role=True)
+                    except TypeError:
+                        found = self.provider.retrieve_memory(actor, role, query, limit=9)
+                else:
+                    found = self.provider.retrieve_memory(actor, role, query, limit=9)
                 if not isinstance(found, list):
                     raise ValueError('retrieve_memory必须返回列表')
-                for item in found[:3]:
-                    if (not isinstance(item, dict) or item.get('actor_id') != actor
+                seen_summaries = set()
+                for item in found:
+                    if not isinstance(item, dict):
+                        raise ValueError('记忆身份或返回字段不匹配')
+                    allowed_shared = (
+                        share_role
+                        and item.get('shared') is True
+                        and item.get('role') == role
+                        and item.get('outcome') == 'SUCCEEDED'
+                        and item.get('validation_scope') == 'final'
+                    )
+                    if ((item.get('actor_id') != actor and not allowed_shared)
                             or not all(isinstance(item.get(field), str) and item[field].strip()
                                        for field in ('id', 'summary', 'source_task_id'))):
                         raise ValueError('记忆身份或返回字段不匹配')
                     summary = item['summary'][:2000]
                     if re.search(r'(?i)(api[_-]?key|password|authorization|bearer|BEGIN .*PRIVATE KEY)', summary):
                         raise ValueError('记忆摘要含疑似凭据字段')
-                    items.append({field: item[field] for field in ('id', 'actor_id', 'source_task_id')}
-                                 | {'summary': summary})
+                    dedup_key = ' '.join(summary.casefold().split())
+                    if dedup_key in seen_summaries:
+                        continue
+                    seen_summaries.add(dedup_key)
+                    entry = {field: item[field] for field in ('id', 'actor_id', 'source_task_id')} | {'summary': summary}
+                    if item.get('layer') in {'semantic', 'episodic'}:
+                        entry['layer'] = item['layer']
+                    if allowed_shared:
+                        entry['shared'] = True
+                    items.append(entry)
+                    if len(items) >= 3:
+                        break
             except Exception as exc:
                 items = []
                 self._error('retrieve', actor, node_id, exc)
@@ -136,11 +197,31 @@ class GraphMemory:
             'stage': stage, 'attempt': attempt,
             'interpretation': 'context_and_action_observed; causal_effect_requires_comparison'})
 
-    def _queue(self, actor, role, node_id, attempt, outcome, actions, goal, validation_scope, feedback=""):
+    def _queue(self, actor, role, node_id, attempt, outcome, actions, goal, validation_scope, feedback="",
+               *, outputs=(), prior_feedback=""):
         key = _hash([actor, self.task.id, node_id, attempt])
         if key in self.state['writes']:
             return
+        from src.memory.store import _text
+        def _safe_snippet(raw, field, limit):
+            if not raw:
+                return ""
+            try:
+                return _text(str(raw)[:limit], field, limit)
+            except ValueError:
+                return ""
+
+        goal_gist = _safe_snippet(goal, "applicability", 160)
+        clean_outputs = [str(item).strip() for item in (outputs or ()) if isinstance(item, str) and str(item).strip()][:6]
         lessons = []
+        if goal_gist:
+            lessons.append(f"任务要点：{goal_gist}。")
+        if clean_outputs:
+            lessons.append("交付产物：" + ", ".join(clean_outputs) + "。")
+        if prior_feedback and outcome == 'SUCCEEDED' and attempt > 1:
+            fixed_note = _safe_snippet(prior_feedback, "summary", 240)
+            if fixed_note:
+                lessons.append(f"返工修复要点（第{attempt}次通过）：已解决此前问题“{fixed_note}”。")
         if 'read_file' in actions:
             lessons.append('先读取当前任务声明输入，按实际内容处理，不沿用历史任务的数据或答案。')
         if 'request_clarification' in actions:
@@ -153,15 +234,19 @@ class GraphMemory:
             lessons.append('此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。')
         if not lessons:
             lessons.append('按本节点声明的输入输出和验收条件执行，成功结论以独立验收为准。')
-        from src.memory.store import _text
-        try:
-            feedback = _text(str(feedback)[:400], "feedback_summary", 400)
-        except ValueError:
-            feedback = ""
+        feedback = _safe_snippet(feedback, "feedback_summary", 400)
+        summary_text = _safe_snippet(' '.join(lessons), "summary", 1150) or '按本节点声明的输入输出和验收条件执行，成功结论以独立验收为准。'
+        app_parts = []
+        if clean_outputs:
+            app_parts.append("outputs=" + ",".join(clean_outputs))
+        if goal_gist:
+            app_parts.append(goal_gist)
+        applicability = _safe_snippet("; ".join(app_parts), "applicability", 190)
         experience = {'task_id': self.task.id, 'subtask_id': node_id, 'attempt': attempt,
             'role': role, 'outcome': outcome, 'validation_scope': validation_scope,
-            'topics': topics(goal), 'summary': ' '.join(lessons),
+            'topics': topics(goal, outputs=clean_outputs), 'summary': summary_text,
             'feedback_summary': feedback or ('已验收' if outcome == 'SUCCEEDED' else '未验收成功'),
+            'applicability': applicability,
             'idempotency_key': key}
         self.state['writes'][key] = {'actor_id': actor, 'experience': experience, 'memory_id': None}
 
@@ -170,10 +255,13 @@ class GraphMemory:
         if self.mode == 'off' or result['status'] in WAITING:
             return
         nodes = {node['id']: node for node in result.get('subtasks', [])}
+        prior_feedback_by_node = {}
         rows = [(node, result.get('results', {}).get(node['id'], {}), node['status']) for node in nodes.values()]
         for invalid in result.get('invalidated_results', []):
             node = nodes.get(invalid['subtask_id'])
             if node:
+                if invalid.get('revision_feedback'):
+                    prior_feedback_by_node[invalid['subtask_id']] = invalid['revision_feedback']
                 rows.append(({**node, 'attempt_count': invalid['attempt']}, {**(invalid.get('result') or {}),
                               'revision_feedback': invalid.get('revision_feedback')}, 'INVALIDATED'))
         # Queue invalidated attempts first so they cannot become a successful lesson.
@@ -183,15 +271,19 @@ class GraphMemory:
                 continue
             actor = node['assigned_agent_id']
             actions = [e['action'] for e in body.get('execution', {}).get('events', []) if 'action' in e]
+            node_outputs = node.get('output_files') or body.get('output_files') or ()
             self._queue(actor, self.profiles.get(actor, {"role": actor})["role"], node['id'], node['attempt_count'], outcome, actions, node['goal'],
                         'final' if result['status'] == 'SUCCEEDED' else 'local_or_failed',
-                        body.get('revision_feedback') or body.get('feedback') or (body.get('local_verification') or {}).get('feedback', ''))
+                        body.get('revision_feedback') or body.get('feedback') or (body.get('local_verification') or {}).get('feedback', ''),
+                        outputs=node_outputs, prior_feedback=prior_feedback_by_node.get(node['id'], ''))
             local = body.get('local_verification')
             if local:
                 self._queue(self.verifier, 'verifier', node['id'], node['attempt_count'],
                     'SUCCEEDED' if outcome == 'SUCCEEDED' and local.get('success') else 'FAILED',
-                    [e['action'] for e in local.get('verification_events', []) if 'action' in e], node['goal'], 'local', local.get('feedback', ''))
-        self._queue(self.coordinator, 'supervisor', '__planning__', 1, result['status'], [], self.task.goal, 'final')
+                    [e['action'] for e in local.get('verification_events', []) if 'action' in e], node['goal'], 'local', local.get('feedback', ''),
+                    outputs=node_outputs)
+        self._queue(self.coordinator, 'supervisor', '__planning__', 1, result['status'], [], self.task.goal, 'final',
+                    outputs=getattr(self.task, 'output_files', ()))
         self.checkpoint()  # Outbox persists before the provider call.
         for row in self.state['writes'].values():
             if row['memory_id'] is not None:
@@ -208,6 +300,22 @@ class GraphMemory:
             except Exception as exc:
                 self._error('record', row['actor_id'], experience['subtask_id'], exc)
             self.checkpoint()
+        if not self.state.get('feedback_recorded'):
+            injected_ids = [
+                item['id']
+                for rec in self.state['retrievals'].values()
+                if rec.get('injected')
+                for item in rec.get('items') or ()
+                if isinstance(item, dict) and item.get('id')
+            ]
+            recorder = getattr(self.provider, 'record_outcome_feedback', None)
+            if injected_ids and callable(recorder):
+                try:
+                    recorder(injected_ids, succeeded=(result['status'] == 'SUCCEEDED'))
+                    self.state['feedback_recorded'] = True
+                    self.checkpoint()
+                except Exception as exc:
+                    self._error('feedback', self.coordinator, '__feedback__', exc)
 
     @synchronized
     def snapshot(self):
