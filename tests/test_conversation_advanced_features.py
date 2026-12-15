@@ -279,11 +279,14 @@ class ConversationAdvancedFeaturesTests(unittest.TestCase):
 
         feed = LiveActivity()
         feed.add(ActivityEvent("Planning subtasks", key="plan", state="succeeded", elapsed=2.4))
-        feed.add(ActivityEvent("dev running unit tests", key="test", state="running"))
+        feed.add(ActivityEvent("Running in Docker · test_app.py", key="docker", state="running"))
+        feed.add(ActivityEvent("dev · Running Python · test_app.py", key="test", state="running"))
         md = feed.chat_progress_markdown("已收到，正在规划执行…")
-        self.assertIn("已收到，正在规划执行…", md)
-        self.assertIn("✅ Planning subtasks (2.4s)", md)
-        self.assertIn("⏳ dev running unit tests…", md)
+        self.assertIn("**已收到，正在规划执行**", md)
+        self.assertIn("✅ Planning subtasks *(2.4s)*", md)
+        self.assertIn("⏳ dev · Running Python · test_app.py", md)
+        self.assertNotIn("Running in Docker · test_app.py", md)
+        self.assertNotIn("- ⏳", md)
 
         streamed = []
         facts = [Fact("done", "The application passed all verification checks cleanly.", "应用已通过全部独立验收。", "verdict")]
@@ -291,6 +294,24 @@ class ConversationAdvancedFeaturesTests(unittest.TestCase):
             text = runtime_compose(facts, "zh", run_id=None, client=None)
         self.assertEqual("".join(streamed), text)
         self.assertGreaterEqual(len(streamed), 1)
+
+    def test_request_pause_run_and_cli_pause_trigger_boundary_pause(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = ConversationStore(root / "runs" / "conversation-state.sqlite")
+            run_id = "f" * 32
+            from src.application import runs as app_runs
+            with patch.object(app_runs, "PROJECT_ROOT", root), \
+                 patch.object(conversation_service, "store", return_value=db):
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    rc = cli_runs.handle_pause(SimpleNamespace(run_id=run_id))
+                self.assertEqual(rc, 0)
+                self.assertIn("Pause requested", buf.getvalue())
+                paused_ids = conversation_service.boundary_pause(run_id)
+                self.assertEqual(len(paused_ids), 1)
+                # Consuming once marks APPLIED so a second poll does not double-pause
+                self.assertEqual(conversation_service.boundary_pause(run_id), [])
 
 
 if __name__ == "__main__":

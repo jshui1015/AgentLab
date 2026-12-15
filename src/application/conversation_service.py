@@ -494,6 +494,21 @@ def immediate_reply(decision, active_run, client=None, history=(), on_chunk=None
         return client.complete(prompt_messages)
     return None
 
+def request_pause_run(run_id, conversation_key=None):
+    """Queue a safe boundary pause for a running task so the scheduler stops cleanly at the next node boundary."""
+    if not isinstance(run_id, str) or not run_id.strip():
+        raise ValueError("Provide a valid run_id to pause.")
+    run_id = run_id.strip()
+    db = store()
+    conv_key = conversation_key or db.find_conversation_for_run(run_id) or ("run:" + run_id)
+    mid = "pause-" + uuid4().hex[:16]
+    db.receive(conv_key, mid, f"pause:{run_id}")
+    decision = {"kind": "pause", "target_run": run_id, "source": "ui_or_cli"}
+    db.transition(conv_key, mid, "RECEIVED", "INTERPRETED", decision=decision)
+    db.transition(conv_key, mid, "INTERPRETED", "QUEUED", decision=decision)
+    return {"run_id": run_id, "conversation_key": conv_key, "message_id": mid, "status": "PAUSE_REQUESTED"}
+
+
 def boundary_pause(run_id, seen=()):
     """Read only this run's authorized inbox; no model-selected filesystem paths."""
     from src.application import runs
@@ -645,17 +660,37 @@ def _retry_or_drain(decision,run_id,snapshot,language):
             return _recovered_delivery(observed,language)
         return 'This recovery request has already been received; no duplicate attempt was started.' if language=='en' else '这次恢复请求已接收，没有重复启动。'
     attempts=[__import__('json').loads(e['payload']) for e in db.events(key) if e['kind']=='RECOVERY_ATTEMPT_STARTED']
-    if snapshot['status']!='SUCCEEDED' and sum(e.get('request_id')==state.get('request_id') for e in attempts)>=2:
-        db.complete_execution(operation,{'status':'RECOVERY_LIMIT'})
-        return 'The automatic recovery-attempt limit has been reached. Existing attempts and requirements are preserved for diagnosis.' if language=='en' else '自动恢复尝试次数已达上限，已有尝试及需求均已保留供诊断。'
+    req_attempts=[e for e in attempts if e.get('request_id')==state.get('request_id')]
+    recovery_plan=None
+    if snapshot['status']!='SUCCEEDED':
+        from src.orchestration.recovery_policy import decide_recovery, format_recovery_guidance
+        recovery_plan=decide_recovery(snapshot, prior_attempts=req_attempts, max_attempts=2)
+        if not recovery_plan['should_continue']:
+            db.complete_execution(operation,{'status':'RECOVERY_LIMIT' if recovery_plan['remaining_attempts']==0 else 'RECOVERY_BLOCKED',
+                                             'failure_class':recovery_plan['failure_class'],'strategy':recovery_plan['strategy']})
+            if recovery_plan['remaining_attempts']==0:
+                return ('The automatic recovery-attempt limit has been reached. Existing attempts and requirements are preserved for diagnosis.'
+                        if language=='en' else '自动恢复尝试次数已达上限，已有尝试及需求均已保留供诊断。')
+            return (f"Automatic recovery paused ({recovery_plan['failure_class']} -> {recovery_plan['strategy']}): {recovery_plan['next_change']}"
+                    if language=='en' else f"已暂停自动恢复（失败类型：{recovery_plan['failure_class']}，建议策略：{recovery_plan['strategy']}）：{recovery_plan['next_change']}")
     changes=queued_changes(run_id)
     parent=run_id if snapshot['status']=='SUCCEEDED' else state.get('current_delivery_id')
     goal=change_goal(changes) if snapshot['status']=='SUCCEEDED' else effective_goal(state)
     if snapshot['status']!='SUCCEEDED' and changes:goal+='\n\n'+change_goal(changes)
+    if recovery_plan is not None:
+        directive=format_recovery_guidance(recovery_plan, language=language)
+        if directive:goal+='\n\n'+directive
     def started(identity):
         bind_run(key,identity)
-        db.event(key,decision.get('_message_id'),'RECOVERY_ATTEMPT_STARTED',{'source_run_id':run_id,'new_run_id':identity,'parent_run_id':parent,'operation':operation,'request_id':state.get('request_id')})
-    db.event(key,decision.get('_message_id'),'RECOVERY_REQUESTED',{'source_run_id':run_id,'source_status':snapshot['status'],'parent_run_id':parent,'original_goal':goal})
+        db.event(key,decision.get('_message_id'),'RECOVERY_ATTEMPT_STARTED',{
+            'source_run_id':run_id,'new_run_id':identity,'parent_run_id':parent,'operation':operation,
+            'request_id':state.get('request_id'),
+            **({'failure_class':recovery_plan['failure_class'],'strategy':recovery_plan['strategy']} if recovery_plan else {}),
+        })
+    db.event(key,decision.get('_message_id'),'RECOVERY_REQUESTED',{
+        'source_run_id':run_id,'source_status':snapshot['status'],'parent_run_id':parent,'original_goal':goal,
+        **({'recovery_plan':recovery_plan} if recovery_plan else {}),
+    })
     roles=_scenario_roles_for_run(run_id,parent)
     if parent:
         allowed={v for d in state.get('deliveries',[]) for v in d['versions']}

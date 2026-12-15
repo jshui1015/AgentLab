@@ -22,6 +22,7 @@ def add_run_commands(subparsers):
     for name, help_text, handler in (
         ("status", "Show run status", handle_status),
         ("resume", "Resume an existing run", handle_resume),
+        ("pause", "Request a safe boundary pause for a running task", handle_pause),
     ):
         command = subparsers.add_parser(name, help=help_text)
         command.add_argument("--run-id", required=True, help="32-character run ID")
@@ -48,6 +49,14 @@ def handle_resume(args):
     result = resume_run(args.run_id)
     show_run_result(result)
     return result_exit_code(result["status"])
+
+
+def handle_pause(args):
+    from src.application.conversation_service import request_pause_run
+    info = request_pause_run(args.run_id)
+    print(f"Pause requested for run {info['run_id']} (message {info['message_id']}).")
+    print(f"The task will pause safely at the next step boundary. Resume later with: python -m src.cli.app resume --run-id {info['run_id']}")
+    return 0
 
 
 def handle_metrics(args):

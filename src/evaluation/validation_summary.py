@@ -1,7 +1,20 @@
-"""Report objective validation separately from workflow state; absence is not a pass."""
-def summarize(results, workflow_status):
+"""Report objective 4-layer validation separately from workflow state; absence is not a pass."""
+from src.evaluation.layered_verification import evaluate_layers
+
+
+def summarize(
+    results,
+    workflow_status,
+    *,
+    output_files=(),
+    goal="",
+    workspace=None,
+    delivery_integrity=None,
+    artifacts=None,
+    objective_grade=None,
+):
     checks=[]
-    for node, result in results.items():
+    for node, result in (results or {}).items():
         if not isinstance(result,dict): continue
         for key in ('external_acceptance','browser_acceptance','behavior_check'):
             evidence=result.get(key)
@@ -14,5 +27,23 @@ def summarize(results, workflow_status):
                 'passed':sum(c.get('passed') is True for c in cases), 'total':len(cases)})
     status=('FAILED' if any(c['status']=='FAILED' for c in checks) else
             'UNVERIFIED' if not checks or any(c['status']=='UNVERIFIED' for c in checks) else 'PASSED')
-    return {'workflow_status':workflow_status,'artifact_validation':status,'checks':checks,
-            'scope':'Configured independent checks only; not proof of all user requirements'}
+    layered = evaluate_layers(
+        results,
+        workflow_status,
+        output_files=output_files,
+        goal=goal,
+        workspace=workspace,
+        delivery_integrity=delivery_integrity,
+        artifacts=artifacts,
+        objective_grade=objective_grade,
+    )
+    return {
+        'workflow_status': workflow_status,
+        'artifact_validation': status,
+        'checks': checks,
+        'scope': 'Configured independent checks only; not proof of all user requirements',
+        'task_type': layered['task_type'],
+        'delivery_status': layered['delivery_status'],
+        'layers': layered['layers'],
+        'verification_gaps': layered['verification_gaps'],
+    }

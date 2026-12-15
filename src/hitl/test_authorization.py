@@ -1,8 +1,11 @@
-"""Explicit run/agent-scoped grants for read-only test snapshots."""
+"""Explicit run/agent-scoped structured grants for read-only test snapshots."""
 import hashlib
 import json
 import os
 import re
+
+GRANT_PREFIX = "grant:"
+DEFAULT_MAX_TIMEOUT = 30
 
 
 def _is_strict_readonly_sandbox(binding):
@@ -34,13 +37,87 @@ def _safe_retest_key(binding):
     if not isinstance(entry, str) or not is_test_entry(entry):
         return None
     identity = binding.get('identity', {})
+    sandbox = binding.get('sandbox', {})
     return {
         'task_id': identity.get('task_id'),
         'agent_id': identity.get('agent_id'),
         'entry': entry,
         'phase': binding.get('phase'),
-        'sandbox': binding.get('sandbox', {}),
+        'sandbox': {
+            'network': sandbox.get('network'),
+            'root_readonly': sandbox.get('root_readonly'),
+            'cap_drop': sandbox.get('cap_drop'),
+            'no_new_privileges': sandbox.get('no_new_privileges'),
+        },
     }
+
+
+def build_structured_grant(*, task_id=None, agent_id=None, entry=None, max_timeout=DEFAULT_MAX_TIMEOUT):
+    """Build a structured, auditable approval grant scoped to safe read-only test re-runs."""
+    grant = {
+        "version": 1,
+        "scope": "current_run",
+        "tool": "run_python",
+        "network": "none",
+        "filesystem": "readonly_temp_only",
+        "max_timeout": int(max_timeout) if isinstance(max_timeout, int) and max_timeout > 0 else DEFAULT_MAX_TIMEOUT,
+        "allow_reuse": True,
+        "expires": "task_finished",
+    }
+    if task_id:
+        grant["task_id"] = task_id
+    if agent_id:
+        grant["agent_id"] = agent_id
+    if entry:
+        grant["entry"] = entry
+    return grant
+
+
+def serialize_structured_grant(grant):
+    return GRANT_PREFIX + json.dumps(grant, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def parse_structured_grant(reason):
+    """Parse a structured grant from a persisted approval reason (with legacy tag compatibility)."""
+    if not isinstance(reason, str) or not reason.strip():
+        return None
+    idx = reason.find(GRANT_PREFIX)
+    if idx != -1:
+        raw = reason[idx + len(GRANT_PREFIX):].strip()
+        try:
+            obj, _ = json.JSONDecoder().raw_decode(raw)
+            if isinstance(obj, dict) and obj.get("version") == 1:
+                return obj
+        except ValueError:
+            return None
+    if "[reuse_safe_tests]" in reason:
+        return build_structured_grant()
+    return None
+
+
+def validate_structured_grant(grant, context, binding, *, findings=(), prior_findings=()):
+    """Verify all security boundaries (scope, tool, network, filesystem, timeout, AST findings)."""
+    if not isinstance(grant, dict) or grant.get("allow_reuse") is not True:
+        return False
+    if grant.get("scope") != "current_run" or grant.get("expires") != "task_finished":
+        return False
+    if grant.get("tool") != "run_python":
+        return False
+    if grant.get("network") != "none" or grant.get("filesystem") != "readonly_temp_only":
+        return False
+    if not _is_strict_readonly_sandbox(binding):
+        return False
+    if grant.get("task_id") and grant["task_id"] != context.task_id:
+        return False
+    if grant.get("agent_id") and grant["agent_id"] != context.agent_id:
+        return False
+    if grant.get("entry") and grant["entry"] != binding.get("entry"):
+        return False
+    max_timeout = grant.get("max_timeout")
+    actual_timeout = (binding.get("sandbox") or {}).get("timeout_seconds")
+    if isinstance(max_timeout, int) and isinstance(actual_timeout, (int, float)) and actual_timeout > max_timeout:
+        return False
+    return _normalize_findings(findings) <= _normalize_findings(prior_findings)
 
 
 def fingerprint(binding):
@@ -69,17 +146,22 @@ def find_grant(human,context,binding,*,findings=()):
     retest_key = _safe_retest_key(binding)
     if not retest_key:
         return None
-    current_findings = _normalize_findings(findings)
     for request in requests:
         if request.get('action_name')!='run_python' or request.get('requesting_agent_id')!=context.agent_id:continue
         if request.get('status') not in {'APPROVED','REJECTED'}:continue
         prior=json.loads((request.get('action') or {}).get('runtime_binding','{}'))
         if _safe_retest_key(prior)!=retest_key:continue
         if request['status']=='REJECTED':return None
-        opted_in = env_reuse or (isinstance(request.get('reason'), str) and '[reuse_safe_tests]' in request['reason'])
-        if not opted_in:
+        grant = parse_structured_grant(request.get('reason'))
+        if grant is None and env_reuse:
+            grant = build_structured_grant(
+                task_id=context.task_id,
+                agent_id=context.agent_id,
+                entry=prior.get('entry'),
+            )
+        if grant is None:
             continue
         prior_findings = _question_findings(request.get('question',''))
-        if current_findings <= prior_findings:
+        if validate_structured_grant(grant, context, binding, findings=findings, prior_findings=prior_findings):
             return request['id']
     return None
