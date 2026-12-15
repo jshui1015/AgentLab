@@ -271,6 +271,27 @@ class ConversationAdvancedFeaturesTests(unittest.TestCase):
         self.assertEqual(reply3, "blocking-reply")
         self.assertEqual(stub.complete_calls, 1)
 
+    def test_live_collaboration_progress_markdown_and_verified_summary_stream(self):
+        from src.application.conversation_facts import Fact
+        from src.application.natural_reply import runtime_compose
+        from src.orchestration.activity import ActivityEvent
+        from src.ui.live_activity import LiveActivity
+
+        feed = LiveActivity()
+        feed.add(ActivityEvent("Planning subtasks", key="plan", state="succeeded", elapsed=2.4))
+        feed.add(ActivityEvent("dev running unit tests", key="test", state="running"))
+        md = feed.chat_progress_markdown("已收到，正在规划执行…")
+        self.assertIn("已收到，正在规划执行…", md)
+        self.assertIn("✅ Planning subtasks (2.4s)", md)
+        self.assertIn("⏳ dev running unit tests…", md)
+
+        streamed = []
+        facts = [Fact("done", "The application passed all verification checks cleanly.", "应用已通过全部独立验收。", "verdict")]
+        with conversation_service.observe_stream(streamed.append):
+            text = runtime_compose(facts, "zh", run_id=None, client=None)
+        self.assertEqual("".join(streamed), text)
+        self.assertGreaterEqual(len(streamed), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

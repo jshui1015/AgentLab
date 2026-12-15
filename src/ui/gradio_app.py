@@ -898,13 +898,15 @@ def build_app():
         approval = bool(request and request["kind"] == "approval")
         labels = [(f"{r['requesting_agent_id']} · {r.get('action_name') or 'Clarification'}", r["id"])
                   for r in records]
+        can_reuse_tests = bool(approval and request and request.get("action_name") == "run_python")
         return (request or {}, gr.Dropdown(choices=labels, value=selected, visible=len(labels) > 1),
                 gr.Textbox(value=_request_description(request) if request else "", visible=bool(request)),
                 gr.Accordion(visible=bool(choices), open=False),
                 gr.Dropdown(choices=choices, value=entry, visible=bool(choices)),
                 gr.Code(value=""), gr.Group(visible=bool(records)),
                 gr.Textbox(value="", visible=asking), gr.Accordion(visible=approval, open=False),
-                "", gr.Row(visible=approval), gr.Button(visible=asking))
+                "", gr.Row(visible=approval),
+                gr.Checkbox(value=False, visible=can_reuse_tests), gr.Button(visible=asking))
 
     def select_request(run_id, selected):
         run_id = (run_id or "").strip()
@@ -1020,7 +1022,7 @@ def build_app():
                 gr.Markdown(visible=False), gr.Column(visible=True),
                 gr.Button(visible=can_resume), receipt_update, gr.Row(visible=True), heading, *fields)
 
-    def decide(run_id, request_id, text, reason, session_id, history, *, decision, notify):
+    def decide(run_id, request_id, text, reason, reuse_safe_tests_flag, session_id, history, *, decision, notify):
         if not request_id:
             raise ValueError("Select a request first.")
         run_id = run_id.strip()
@@ -1031,10 +1033,13 @@ def build_app():
         elif decision in {"Approve", "Reject"}:
             record = human_requests.decide_approval(
                 run_id, request_id, "approve" if decision == "Approve" else "reject",
-                (reason or "").strip() or None if decision == "Reject" else None)
+                (reason or "").strip() or None if decision == "Reject" else None,
+                reuse_safe_tests=bool(reuse_safe_tests_flag) if decision == "Approve" else False)
         else:
             raise ValueError("Select a valid action.")
         label = {"APPROVED": "Approved", "REJECTED": "Rejected", "ANSWERED": "Answer saved"}[record["status"]]
+        if decision == "Approve" and reuse_safe_tests_flag:
+            label += " (safe read-only re-runs enabled for this task)"
         notify(f"{label}. Resuming task…")
         receipt = f"{label}. Execution resumed."
         try:
@@ -1093,16 +1098,18 @@ def build_app():
 
             def execute():
                 with observe_activity(updates.put):
-                    if show_chat:
-                        from src.application.conversation_service import observe_stream
-                        with observe_stream(lambda chunk: updates.put(("chunk", chunk))):
+                    from src.application.conversation_service import observe_stream
+                    with observe_stream(lambda chunk: updates.put(("chunk", chunk))):
+                        if show_chat:
                             return callback(*args, lambda new_id: updates.put(("run", new_id)))
-                    if decision_progress:
-                        return callback(*args, notify=lambda message: updates.put(("receipt", message)))
-                    return callback(*args)
+                        if decision_progress:
+                            return callback(*args, notify=lambda message: updates.put(("receipt", message)))
+                        return callback(*args)
 
             unchanged = [gr.skip()] * output_count
             initial = unchanged.copy()
+            run_history = [] if show_chat else (args[-1] if args and isinstance(args[-1], list) else [])
+            resume_header = "Decision saved. Resuming execution…" if decision_progress else "Resuming execution…"
             if show_chat:
                 initial[1] = session_id
                 initial[3] = ""
@@ -1110,9 +1117,13 @@ def build_app():
                 if group:
                     initial[2] = ""
             elif decision_progress:
+                initial[run_outputs.index(chat)] = _present_run(run_history, active_run, resume_header)
                 initial[run_outputs.index(receipt)] = gr.HTML(
                     value='<span role="status">Saving decision…</span>', visible=True)
                 initial[run_outputs.index(pending_panel)] = gr.Group(visible=False)
+                initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
+            elif active_run:
+                initial[run_outputs.index(chat)] = _present_run(run_history, active_run, resume_header)
                 initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
             yield (*initial, feed.render(running=True, fallback=loading_text), gr.Timer(active=bool(active_run)), loading(),*submission_status())
             streamed_chunks = []
@@ -1129,17 +1140,42 @@ def build_app():
                         if kind == "run":
                             active_run = value
                             bound[2] = active_run
-                        elif kind == "chunk" and show_chat:
+                        elif kind == "chunk":
                             streamed_chunks.append(value)
-                            live_history = [*pending[:-1], {"role": "assistant", "content": "".join(streamed_chunks)}]
-                            bound[5] = _display_history(live_history)
+                            for _ in range(16):
+                                try:
+                                    nxt = updates.get_nowait()
+                                except Empty:
+                                    break
+                                if isinstance(nxt, tuple) and nxt[0] == "chunk":
+                                    streamed_chunks.append(nxt[1])
+                                else:
+                                    updates.put(nxt)
+                                    break
+                            if show_chat:
+                                live_history = [*pending[:-1], {"role": "assistant", "content": "".join(streamed_chunks)}]
+                                bound[5] = _display_history(live_history)
+                            elif active_run:
+                                bound[run_outputs.index(chat)] = _present_run(run_history, active_run, "".join(streamed_chunks))
                         else:
+                            resume_header = value
                             bound[run_outputs.index(receipt)] = gr.HTML(
                                 value=f'<span role="status">{escape(value)}</span>', visible=True)
+                            if active_run and not streamed_chunks:
+                                bound[run_outputs.index(chat)] = _present_run(
+                                    run_history, active_run, feed.chat_progress_markdown(resume_header))
                         yield (*bound, feed.render(running=True, fallback=loading_text),
                                gr.Timer(active=bool(active_run)), loading(),*submission_status())
                     elif feed.add(event):
-                        yield (*unchanged, feed.render(running=True, fallback=loading_text), gr.skip(), loading(),*submission_status())
+                        bound = [*unchanged]
+                        if show_chat and not streamed_chunks:
+                            progress_text = feed.chat_progress_markdown(_immediate_acknowledgement(text))
+                            live_history = [*pending[:-1], {"role": "assistant", "content": progress_text, "kind": "acknowledgement"}]
+                            bound[5] = _display_history(live_history)
+                        elif not show_chat and active_run and not streamed_chunks:
+                            bound[run_outputs.index(chat)] = _present_run(
+                                run_history, active_run, feed.chat_progress_markdown(resume_header))
+                        yield (*bound, feed.render(running=True, fallback=loading_text), gr.skip(), loading(),*submission_status())
                 try:
                     outputs = result.result()
                 except (OSError, ValueError) as exc:
@@ -1252,6 +1288,12 @@ def build_app():
                         with gr.Row(visible=False, elem_id="agentlab-approval-actions") as approval_actions:
                             approve_button = gr.Button("Approve", variant="primary")
                             reject_button = gr.Button("Reject", variant="secondary")
+                        reuse_safe_tests = gr.Checkbox(
+                            label="Allow safe read-only test re-runs in this task without re-approving (no network, no new AST risks)",
+                            value=False,
+                            visible=False,
+                            elem_id="agentlab-reuse-safe-tests",
+                        )
                         response = gr.Textbox(label="Your answer", visible=False)
                         save = gr.Button("Submit answer", variant="primary", visible=False)
                         with gr.Accordion("Add a reason (optional)", open=False, visible=False) as reason_panel:
@@ -1288,7 +1330,7 @@ def build_app():
         chat_inputs = [prompt, session_id, run_id, attachments, group_state, role_mode]
         chat_outputs = [history, session_id, run_id, prompt, recent]
         request_outputs = [requests, request_id, request_question, code_panel, pending_file, pending_preview, pending_panel,
-                           response, reason_panel, reason, approval_actions, save]
+                           response, reason_panel, reason, approval_actions, reuse_safe_tests, save]
         run_outputs = [chat, status, nodes, workspace, metrics, empty, active, resume_button, receipt,
                        chat_task_toolbar, conversation_heading, *request_outputs]
         file_inputs = [run_id, artifact]
@@ -1418,7 +1460,7 @@ def build_app():
         for button, decision in ((approve_button, "Approve"), (reject_button, "Reject"), (save, "Answer")):
             callback = partial(decide, decision=decision)
             button.click(stream_activity(callback, len(run_outputs), decision_progress=True),
-                         [run_id, request_id, response, reason, session_id, history],
+                         [run_id, request_id, response, reason, reuse_safe_tests, session_id, history],
                          [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden",
                          api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")

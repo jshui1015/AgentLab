@@ -65,8 +65,7 @@ def find_grant(human,context,binding,*,findings=()):
         if request['status']=='REJECTED':return None
         execution=human.store.find_execution_for_request(request['id'])
         if execution and execution['status']=='SUCCEEDED':return request['id']
-    if os.environ.get("AGENTLAB_REUSE_SAFE_TEST_APPROVAL","").strip().lower() not in {"1","true","yes","on"}:
-        return None
+    env_reuse = os.environ.get("AGENTLAB_REUSE_SAFE_TEST_APPROVAL","").strip().lower() in {"1","true","yes","on"}
     retest_key = _safe_retest_key(binding)
     if not retest_key:
         return None
@@ -77,6 +76,9 @@ def find_grant(human,context,binding,*,findings=()):
         prior=json.loads((request.get('action') or {}).get('runtime_binding','{}'))
         if _safe_retest_key(prior)!=retest_key:continue
         if request['status']=='REJECTED':return None
+        opted_in = env_reuse or (isinstance(request.get('reason'), str) and '[reuse_safe_tests]' in request['reason'])
+        if not opted_in:
+            continue
         prior_findings = _question_findings(request.get('question',''))
         if current_findings <= prior_findings:
             return request['id']

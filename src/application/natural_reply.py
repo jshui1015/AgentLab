@@ -45,6 +45,22 @@ def compose(facts,language,client,*,audit_dir=None):
         if len(_cache)>128:_cache.pop(next(iter(_cache)))
         return output
 
+def _emit_verified_stream(text):
+    """Stream an already-verified summary in small natural chunks when a live UI sink is active."""
+    if not isinstance(text, str) or not text:
+        return
+    try:
+        from src.application.conversation_service import _stream_sink
+        sink = _stream_sink.get()
+    except Exception:
+        return
+    if not callable(sink):
+        return
+    step = 24
+    for idx in range(0, len(text), step):
+        sink(text[idx:idx + step])
+
+
 def runtime_compose(facts,language,run_id=None,client=None):
     from src.application import runs
     from src.config import load_settings
@@ -54,11 +70,19 @@ def runtime_compose(facts,language,run_id=None,client=None):
         settings=load_settings(runs.PROJECT_ROOT)
         if run_id and client is None and not (runs.get_run_workspace(run_id)/'checkpoint.sqlite').exists():
             # Runtime checkpoints may use a different filename; require the run directory at minimum.
-            if not runs.get_run_workspace(run_id).is_dir():return fallback
+            if not runs.get_run_workspace(run_id).is_dir():
+                _emit_verified_stream(fallback)
+                return fallback
         if client is None:
-            if settings.provider not in {'deepseek','hkgai'}:return fallback
+            if settings.provider not in {'deepseek','hkgai'}:
+                _emit_verified_stream(fallback)
+                return fallback
             from src.orchestration.runtime import create_agent
             client=create_agent(settings.provider,settings).client
         directory=runs.get_run_workspace(run_id)/'.presentation' if run_id else runs.PROJECT_ROOT/'runs'/'presentation'
-        return compose(facts,language,client,audit_dir=directory)
-    except Exception:return fallback
+        rendered = compose(facts,language,client,audit_dir=directory)
+        _emit_verified_stream(rendered)
+        return rendered
+    except Exception:
+        _emit_verified_stream(fallback)
+        return fallback

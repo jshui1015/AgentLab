@@ -91,6 +91,31 @@ class SafeTestApprovalReuseTests(unittest.TestCase):
             rejected = {**self.prior_req, "id": "req-rej", "status": "REJECTED"}
             self.assertIsNone(find_grant(_human([self.prior_req, rejected]), self.ctx, _binding(file_hash="h2")))
 
+    def test_per_request_ui_checkbox_enables_reuse_without_global_env_var(self):
+        opted_in = {**self.prior_req, "id": "req-ui", "reason": "[reuse_safe_tests]"}
+        with patch.dict(os.environ, {"AGENTLAB_PYTHON_APPROVAL": "risk", "AGENTLAB_REUSE_SAFE_TEST_APPROVAL": "0"}):
+            self.assertEqual(
+                find_grant(
+                    _human([opted_in]),
+                    self.ctx,
+                    _binding(file_hash="h2"),
+                    findings=["app.py：Import requires review: flask (line 9)"],
+                ),
+                "req-ui",
+            )
+            # Still blocks if a new AST finding appears
+            self.assertIsNone(
+                find_grant(
+                    _human([opted_in]),
+                    self.ctx,
+                    _binding(file_hash="h2"),
+                    findings=[
+                        "app.py：Import requires review: flask (line 9)",
+                        "app.py：Import requires review: subprocess (line 12)",
+                    ],
+                )
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

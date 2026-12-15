@@ -30,6 +30,22 @@ class LiveActivity:
     def chat_label(self, fallback):
         return next((event.label for event in self.current()), fallback)
 
+    def chat_progress_markdown(self, header):
+        """Render a concise live collaboration progress feed for the in-flight chat bubble."""
+        icons = {"succeeded": "✅", "failed": "❌", "waiting": "⏸️", "cancelled": "⏹️"}
+        lines = [header]
+        recent = list(self.history)[-6:]
+        active = self.current()[:3]
+        if recent or active:
+            lines.append("")
+        for event in recent:
+            icon = icons.get(event.state, "•")
+            dur = f" ({event.elapsed:.1f}s)" if event.elapsed is not None else ""
+            lines.append(f"- {icon} {event.label}{dur}")
+        for event in active:
+            lines.append(f"- ⏳ {event.label}…")
+        return "\n".join(lines)
+
     def render(self, *, running=False, fallback="Preparing the request"):
         current = self.current() if running else []
         history = list(reversed(self.history))

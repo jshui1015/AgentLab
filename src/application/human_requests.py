@@ -57,14 +57,18 @@ def answer_request(run_id: str, request_id: str, answer: str) -> dict:
         raise ValueError("无法保存澄清回复：审批数据库损坏、结构不完整或被占用") from exc
 
 
-def decide_approval(run_id: str, request_id: str, decision: str, reason: str | None = None) -> dict:
+def decide_approval(run_id: str, request_id: str, decision: str, reason: str | None = None, *, reuse_safe_tests: bool = False) -> dict:
     _request_id(request_id)
     if not isinstance(decision, str) or decision.lower() not in {"approve", "reject"}:
         raise ValueError("decision 必须是 approve 或 reject")
     if reason is not None and not isinstance(reason, str):
         raise ValueError("reason 必须是字符串或 None")
+    effective_reason = reason
+    if decision.lower() == "approve" and reuse_safe_tests:
+        tag = "[reuse_safe_tests]"
+        effective_reason = (f"{reason.strip()} {tag}" if reason and reason.strip() else tag)
     path = approval_database_path(run_id)
     try:
-        return _service(path, read_only=False).decide_approval(run_id, request_id, decision, reason)
+        return _service(path, read_only=False).decide_approval(run_id, request_id, decision, effective_reason)
     except (sqlite3.Error, json.JSONDecodeError) as exc:
         raise ValueError("无法保存审批决定：审批数据库损坏、结构不完整或被占用") from exc
