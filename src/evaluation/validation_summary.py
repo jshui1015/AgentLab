@@ -20,7 +20,12 @@ def summarize(
             evidence=result.get(key)
             if not isinstance(evidence,dict): continue
             details=evidence.get('details',evidence)
-            cases=details.get('cases',details.get('steps',[]))
+            if not isinstance(details, dict):
+                checks.append({'node':node,'kind':key,'profile':evidence.get('profile'),
+                    'status':'UNVERIFIED','passed':0,'total':0})
+                continue
+            raw_cases=details.get('cases',details.get('steps',[]))
+            cases=[c for c in raw_cases if isinstance(c, dict)] if isinstance(raw_cases, (list, tuple)) else []
             checks.append({'node':node,'kind':key,'profile':evidence.get('profile'),
                 'status':'UNVERIFIED' if evidence.get('unverified') or evidence.get('infrastructure_error') else
                          'PASSED' if evidence.get('success') is True else 'FAILED',

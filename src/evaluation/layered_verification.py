@@ -79,7 +79,7 @@ def _load_artifacts(workspace, output_files, provided=None):
     return artifacts
 
 
-def _layer_structural(output_files, delivery_integrity, artifacts):
+def _layer_structural(output_files, delivery_integrity, artifacts, *, goal=""):
     checks = []
     defects = []
     if isinstance(delivery_integrity, dict):
@@ -119,6 +119,17 @@ def _layer_structural(output_files, delivery_integrity, artifacts):
             except (csv.Error, ValueError) as exc:
                 checks.append({"name": f"csv_schema:{rel}", "status": "FAILED", "detail": str(exc)})
                 defects.append(f"Invalid CSV in {rel}: {exc}")
+
+    # Contract JSON object parseability belongs to L1 structural format checking, NOT L4 objective scoring.
+    if "result.txt" in (artifacts or {}) and re.search(r"\bjson\s+object\b", goal or "", re.I):
+        try:
+            parsed = json.loads(artifacts["result.txt"])
+            if not isinstance(parsed, dict) or not parsed:
+                raise ValueError("result.txt must be a non-empty JSON object")
+            checks.append({"name": "contract_json_format", "status": "PASSED", "detail": f"{len(parsed)} top-level key(s)"})
+        except ValueError as exc:
+            checks.append({"name": "contract_json_format", "status": "FAILED", "detail": str(exc)})
+            defects.append(f"result.txt JSON format check failed: {exc}")
 
     if defects:
         status = "FAILED"
@@ -201,30 +212,52 @@ def _check_citations(artifacts):
     return {"name": "citation_consistency", "status": "PASSED", "detail": f"All {len(cited_ids)} inline citation(s) resolve in sources.md"}
 
 
+def _strict_case_verdict(evidence):
+    """Enforce non-empty valid cases, 100% assertion pass rate, and no malformed or contradictory evidence."""
+    if evidence.get("unverified") or evidence.get("infrastructure_error"):
+        return "UNVERIFIED", 0, 0, None
+    details = evidence.get("details", evidence)
+    if not isinstance(details, dict):
+        return "UNVERIFIED", 0, 0, "Malformed acceptance evidence: details is not an object"
+    raw_cases = details.get("cases", details.get("steps", []))
+    if not isinstance(raw_cases, (list, tuple)):
+        return "UNVERIFIED", 0, 0, "Malformed acceptance cases container; cannot verify"
+    if any(not isinstance(c, dict) or not isinstance(c.get("passed"), bool) for c in raw_cases):
+        return "UNVERIFIED", 0, len(raw_cases), "Malformed acceptance case entry (e.g. null or non-boolean passed); cannot verify"
+    total = len(raw_cases)
+    passed = sum(c["passed"] is True for c in raw_cases)
+    summary_ok = evidence.get("success") is True
+    if total == 0:
+        if summary_ok:
+            return "UNVERIFIED", 0, 0, "No executable assertion cases recorded"
+        return "FAILED", 0, 0, "Verification failed with 0 passed assertions"
+    if summary_ok and passed < total:
+        return "FAILED", passed, total, f"Contradictory acceptance evidence: success=True but only {passed}/{total} assertions passed"
+    if summary_ok and passed == total:
+        return "PASSED", passed, total, None
+    return "FAILED", passed, total, f"Only {passed}/{total} assertions passed"
+
+
 def _layer_behavioral(task_type, results, artifacts):
     checks = []
     defects = []
     for node, result in (results or {}).items():
         if not isinstance(result, dict):
             continue
-        for key in ("external_acceptance", "browser_acceptance", "behavior_check"):
+        for key in ("browser_acceptance", "behavior_check"):
             evidence = result.get(key)
             if not isinstance(evidence, dict):
                 continue
-            details = evidence.get("details", evidence)
-            cases = details.get("cases", details.get("steps", []))
-            st = (
-                "UNVERIFIED" if evidence.get("unverified") or evidence.get("infrastructure_error")
-                else "PASSED" if evidence.get("success") is True else "FAILED"
-            )
+            st, passed, total, reason = _strict_case_verdict(evidence)
             checks.append({
                 "node": node, "name": key, "kind": key, "profile": evidence.get("profile"),
                 "status": st,
-                "passed": sum(c.get("passed") is True for c in cases),
-                "total": len(cases),
+                "passed": passed,
+                "total": total,
+                **({"detail": reason} if reason else {}),
             })
             if st == "FAILED":
-                defects.append(f"{key} failed on node {node}")
+                defects.append(reason or f"{key} failed on node {node}")
         doc_rev = result.get("document_review")
         if isinstance(doc_rev, dict):
             st = "PASSED" if doc_rev.get("success") is True else "FAILED" if doc_rev.get("success") is False else "UNVERIFIED"
@@ -250,6 +283,7 @@ def _layer_behavioral(task_type, results, artifacts):
 
 
 def _layer_independent_scoring(task_type, goal, output_files, results, artifacts, objective_grade=None):
+    """Strictly independent objective/oracle scoring; rejects contradictory or zero-case evidence."""
     checks = []
     defects = []
     if isinstance(objective_grade, dict) and "exact_match" in objective_grade:
@@ -262,36 +296,28 @@ def _layer_independent_scoring(task_type, goal, output_files, results, artifacts
         if not ok:
             defects.append("Objective oracle exact_match failed")
 
-    # Check if goal explicitly demands a single JSON object in result.txt (benchmark / contract rule)
-    if "result.txt" in (artifacts or {}) and re.search(r"\bjson\s+object\b", goal or "", re.I):
-        try:
-            parsed = json.loads(artifacts["result.txt"])
-            if not isinstance(parsed, dict):
-                raise ValueError("result.txt is valid JSON but not a JSON object")
-            checks.append({"name": "contract_json_object", "status": "PASSED", "detail": f"{len(parsed)} top-level key(s)"})
-        except ValueError as exc:
-            checks.append({"name": "contract_json_object", "status": "FAILED", "detail": str(exc)})
-            defects.append(f"result.txt contract check failed: {exc}")
-
-    # External acceptance cases with >0 passed assertions count as independent behavioral/rule scoring
+    # Only dedicated external_acceptance rule suites with >0 cases and 100% pass rate satisfy L4.
     for node, result in (results or {}).items():
         if not isinstance(result, dict):
             continue
-        for key in ("external_acceptance", "browser_acceptance"):
-            ev = result.get(key)
-            if not isinstance(ev, dict) or ev.get("unverified") or ev.get("infrastructure_error"):
-                continue
-            details = ev.get("details", ev)
-            cases = details.get("cases", details.get("steps", []))
-            if cases:
-                ok = ev.get("success") is True
-                checks.append({
-                    "name": f"{key}_assertions:{node}",
-                    "status": "PASSED" if ok else "FAILED",
-                    "detail": f"{sum(c.get('passed') is True for c in cases)}/{len(cases)} assertions passed",
-                })
-                if not ok:
-                    defects.append(f"{key} assertions failed on {node}")
+        ev = result.get("external_acceptance")
+        if not isinstance(ev, dict):
+            continue
+        st, passed, total, reason = _strict_case_verdict(ev)
+        if st == "UNVERIFIED" and total == 0:
+            checks.append({
+                "name": f"external_acceptance:{node}",
+                "status": "UNVERIFIED",
+                "detail": reason or "No external acceptance cases recorded",
+            })
+            continue
+        checks.append({
+            "name": f"external_acceptance:{node}",
+            "status": st,
+            "detail": reason or f"{passed}/{total} assertions passed",
+        })
+        if st == "FAILED":
+            defects.append(reason or f"external_acceptance assertions failed on {node}")
 
     if defects or any(c["status"] == "FAILED" for c in checks):
         status = "FAILED"
@@ -347,7 +373,7 @@ def evaluate_layers(
     loaded = _load_artifacts(workspace, output_files, provided=artifacts)
     task_type = classify_task_type(output_files=output_files, goal=goal, results=results, artifacts=loaded)
     layers = {
-        "structural": _layer_structural(output_files, delivery_integrity, loaded),
+        "structural": _layer_structural(output_files, delivery_integrity, loaded, goal=goal),
         "execution": _layer_execution(task_type, output_files, results),
         "behavioral": _layer_behavioral(task_type, results, loaded),
         "independent_scoring": _layer_independent_scoring(task_type, goal, output_files, results, loaded, objective_grade=objective_grade),

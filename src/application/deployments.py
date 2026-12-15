@@ -350,7 +350,8 @@ def start(run_id):
                     return _save(directory,dict(state,status='FAILED',
                         error='Deployed feature-entry browser acceptance failed: '+reason,url=None))
             if upgrade:
-                from src.application.app_upgrades import finish as finish_upgrade
+                from src.application.app_upgrades import finish as finish_upgrade, verify_candidate_data
+                upgrade = verify_candidate_data(upgrade, run_id, image_id, _docker)
                 state['upgrade']=finish_upgrade(upgrade,True,_docker)
             return _save(directory, dict(state, status='RUNNING', url=url, initialized=True))
         except (ValueError, OSError, SyntaxError, subprocess.SubprocessError) as exc:

@@ -23,33 +23,57 @@ class LayeredVerificationTests(unittest.TestCase):
         self.assertEqual(classify_task_type(["metrics.csv", "summary.json"], "Monthly sales data analysis"), "data_analysis")
         self.assertEqual(classify_task_type(["result.txt"], "Normalize text input"), "file_processing")
 
-    def test_web_app_full_four_layers_reaches_delivery_ready(self):
-        results = {
+    def test_web_app_browser_only_is_verification_passed_and_requires_independent_l4_for_delivery_ready(self):
+        browser_only_results = {
             "impl": {
                 "execution": {"events": [{"action": "run_python", "success": True}]},
             },
             "qa": {
                 "browser_acceptance": {
                     "success": True,
-                    "steps": [{"name": "home", "passed": True}, {"name": "book", "passed": True}],
+                    "steps": [{"name": "home", "passed": True}],
                 }
             },
         }
-        summary = summarize(
-            results,
+        # L3 browser_acceptance alone MUST NOT satisfy L4 independent_scoring -> VERIFICATION_PASSED, not DELIVERY_READY
+        summary_no_l4 = summarize(
+            browser_only_results,
             "SUCCEEDED",
             output_files=["app.py", "test_app.py"],
             goal="Build a Flask booking web app",
             delivery_integrity={"success": True, "defects": [], "checked_files": ["app.py", "test_app.py"]},
             artifacts={"app.py": "print('ok')", "test_app.py": "assert True"},
         )
-        self.assertEqual(summary["task_type"], "web_app")
-        self.assertEqual(summary["delivery_status"], "DELIVERY_READY")
-        self.assertEqual(summary["layers"]["structural"]["status"], "PASSED")
-        self.assertEqual(summary["layers"]["execution"]["status"], "PASSED")
-        self.assertEqual(summary["layers"]["behavioral"]["status"], "PASSED")
-        self.assertEqual(summary["layers"]["independent_scoring"]["status"], "PASSED")
-        self.assertEqual(summary["verification_gaps"], [])
+        self.assertEqual(summary_no_l4["task_type"], "web_app")
+        self.assertEqual(summary_no_l4["layers"]["structural"]["status"], "PASSED")
+        self.assertEqual(summary_no_l4["layers"]["execution"]["status"], "PASSED")
+        self.assertEqual(summary_no_l4["layers"]["behavioral"]["status"], "PASSED")
+        self.assertEqual(summary_no_l4["layers"]["independent_scoring"]["status"], "UNVERIFIED")
+        self.assertEqual(summary_no_l4["delivery_status"], "VERIFICATION_PASSED")
+        self.assertEqual(summary_no_l4["verification_gaps"], ["independent_scoring:UNVERIFIED"])
+
+        # Adding an independent L4 external_acceptance suite promotes to DELIVERY_READY
+        full_results = {
+            **browser_only_results,
+            "qa": {
+                **browser_only_results["qa"],
+                "external_acceptance": {
+                    "success": True,
+                    "cases": [{"name": "waitlist_promote", "passed": True}, {"name": "restart_persist", "passed": True}],
+                },
+            },
+        }
+        summary_full = summarize(
+            full_results,
+            "SUCCEEDED",
+            output_files=["app.py", "test_app.py"],
+            goal="Build a Flask booking web app",
+            delivery_integrity={"success": True, "defects": [], "checked_files": ["app.py", "test_app.py"]},
+            artifacts={"app.py": "print('ok')", "test_app.py": "assert True"},
+        )
+        self.assertEqual(summary_full["layers"]["independent_scoring"]["status"], "PASSED")
+        self.assertEqual(summary_full["delivery_status"], "DELIVERY_READY")
+        self.assertEqual(summary_full["verification_gaps"], [])
 
     def test_document_with_review_but_no_external_oracle_is_verification_passed(self):
         results = {"qa": {"document_review": {"success": True}}}
@@ -166,6 +190,68 @@ class LayeredVerificationTests(unittest.TestCase):
         badge_partial = _status_badge("SUCCEEDED", False, "PARTIALLY_VERIFIED")
         self.assertIn("Partially verified", badge_partial)
         self.assertIn("task-state--warn", badge_partial)
+
+    def test_l4_rejects_contradictory_success_with_failed_cases_and_empty_json(self):
+        # Contradictory evidence: success=True while 0/1 cases passed -> MUST FAIL
+        contradictory = evaluate_layers(
+            {"qa": {"external_acceptance": {"success": True, "cases": [{"passed": False}]}}},
+            "SUCCEEDED",
+            output_files=["app.py"],
+            goal="Build app",
+            delivery_integrity={"success": True, "defects": [], "checked_files": ["app.py"]},
+            artifacts={"app.py": "print('ok')"},
+        )
+        self.assertEqual(contradictory["layers"]["independent_scoring"]["status"], "FAILED")
+        self.assertEqual(contradictory["delivery_status"], "FAILED")
+
+        # Empty JSON object '{}' MUST fail L1 structural and MUST NOT pass L4 independent_scoring
+        empty_json = evaluate_layers(
+            {},
+            "SUCCEEDED",
+            output_files=["result.txt"],
+            goal="Write exactly one JSON object in result.txt",
+            delivery_integrity={"success": True, "defects": [], "checked_files": ["result.txt"]},
+            artifacts={"result.txt": "{}"},
+        )
+        self.assertEqual(empty_json["layers"]["structural"]["status"], "FAILED")
+        self.assertEqual(empty_json["layers"]["independent_scoring"]["status"], "UNVERIFIED")
+        self.assertEqual(empty_json["delivery_status"], "FAILED")
+
+        # Non-empty valid JSON object passes L1 structural only, while L4 remains UNVERIFIED without an oracle
+        valid_json = evaluate_layers(
+            {},
+            "SUCCEEDED",
+            output_files=["result.txt"],
+            goal="Write exactly one JSON object in result.txt",
+            delivery_integrity={"success": True, "defects": [], "checked_files": ["result.txt"]},
+            artifacts={"result.txt": '{"total": 42}'},
+        )
+        self.assertEqual(valid_json["layers"]["structural"]["status"], "PASSED")
+        self.assertEqual(valid_json["layers"]["independent_scoring"]["status"], "UNVERIFIED")
+
+        # Malformed case entry (e.g. null inside cases) MUST be UNVERIFIED, never silently dropped to PASSED (1/1)
+        malformed = evaluate_layers(
+            {"qa": {"external_acceptance": {"success": True, "cases": [{"passed": True}, None]}}},
+            "SUCCEEDED",
+            output_files=["app.py"],
+            goal="Build app",
+            delivery_integrity={"success": True, "defects": [], "checked_files": ["app.py"]},
+            artifacts={"app.py": "print('ok')"},
+        )
+        self.assertEqual(malformed["layers"]["independent_scoring"]["status"], "UNVERIFIED")
+        self.assertNotEqual(malformed["delivery_status"], "DELIVERY_READY")
+
+        # Malformed details=None MUST NOT raise AttributeError; degrades cleanly to UNVERIFIED
+        null_details = summarize(
+            {"qa": {"external_acceptance": {"success": True, "details": None}}},
+            "SUCCEEDED",
+            output_files=["app.py"],
+            goal="Build app",
+            delivery_integrity={"success": True, "defects": [], "checked_files": ["app.py"]},
+            artifacts={"app.py": "print('ok')"},
+        )
+        self.assertEqual(null_details["layers"]["independent_scoring"]["status"], "UNVERIFIED")
+        self.assertEqual(null_details["artifact_validation"], "UNVERIFIED")
 
 
 if __name__ == "__main__":
