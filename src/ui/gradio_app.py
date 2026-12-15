@@ -406,12 +406,25 @@ _WORKSPACE_LINK_JS = """
 """
 
 
-def _status_badge(status, can_resume):
-    label, tone = _TASK_STATES.get(status, (status, "neutral"))
-    if can_resume and status in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
-        label = "Ready to resume"
+_DELIVERY_BADGES = {
+    "DELIVERY_READY": ("Delivery ready", "ok"),
+    "VERIFICATION_PASSED": ("Verification passed", "ok"),
+    "PARTIALLY_VERIFIED": ("Partially verified", "warn"),
+    "EXECUTION_SUCCEEDED": ("Execution succeeded (unverified)", "warn"),
+}
+
+
+def _status_badge(status, can_resume, delivery_status=None):
+    if status == "SUCCEEDED" and delivery_status in _DELIVERY_BADGES:
+        label, tone = _DELIVERY_BADGES[delivery_status]
+        title = f"{status} / {delivery_status}"
+    else:
+        label, tone = _TASK_STATES.get(status, (status, "neutral"))
+        if can_resume and status in {"WAITING_APPROVAL", "WAITING_HUMAN"}:
+            label = "Ready to resume"
+        title = status
     return (f'<span class="task-state task-state--{tone}" role="status" '
-            f'title="{escape(status)}">{escape(label)}</span>')
+            f'title="{escape(title)}">{escape(label)}</span>')
 
 
 def _present_run(history, run_id, message):
@@ -502,7 +515,7 @@ def _display_history(history):
                 view['content']+=('\n\n*历史版本：本对话中已有更新版本。*' if zh else '\n\n*Historical version — a newer source version is recorded in this chat.*')
                 if available and available!=run_id and (resolved or {}).get('kind')=='application':view['content']+='\n\n'+card(run_id,'zh' if zh else 'en',inspect_container=False)
                 view['content']+='<!-- /delivery-version-status -->'
-        if any(marker in str(message.get("content","")) for marker in ("<summary>Execution details</summary>","<summary>执行详情</summary>")):
+        if any(marker in str(view.get("content","")) for marker in ("<summary>Execution details</summary>","<summary>执行详情</summary>")):
             display.append(view)
             continue
         if run_id:
@@ -982,13 +995,13 @@ def build_app():
         receipt_update = gr.HTML(value=f'<span role="status">{escape(receipt)}</span>', visible=bool(receipt))
         if not run_id:
             return (_display_history(history), gr.HTML(value="", visible=False), [], "", {}, gr.Markdown(visible=True), gr.Column(visible=False),
-                    gr.Button(visible=False), receipt_update, gr.Row(visible=False), heading, *request_fields("", []))
+                    gr.Button(visible=False), gr.Button(visible=False), receipt_update, gr.Row(visible=False), heading, *request_fields("", []))
         try:snapshot = runs.get_run_status(run_id)
         except runs.RunPreparing:
             state='FAILED' if history and history[-1].get('_submission_error') else 'PREPARING'
             return (_display_history(history),gr.HTML(value=_status_badge(state,False),visible=True),
                     [],str(runs.get_run_workspace(run_id)),{},gr.Markdown(visible=False),gr.Column(visible=True),
-                    gr.Button(visible=False),receipt_update,gr.Row(visible=True),heading,*request_fields('',[]))
+                    gr.Button(visible=False),gr.Button(visible=(state=='PREPARING')),receipt_update,gr.Row(visible=True),heading,*request_fields('',[]))
         nodes = [[node["id"], node.get("assigned_agent_id"),
                   _TASK_STATES.get(node["status"], (node["status"].replace("_", " ").capitalize(), ""))[0],
                   node.get("attempt_count", 0)] for node in snapshot["subtasks"]]
@@ -1011,16 +1024,30 @@ def build_app():
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
             message += "\n\nDecision saved. Resume from the side panel."
         metrics = _attach_interaction_metrics(run_id, runs.get_run_metrics(run_id))
+        if isinstance(snapshot.get("validation_summary"), dict):
+            vs = snapshot["validation_summary"]
+            metrics = {
+                **metrics,
+                "delivery_status": vs.get("delivery_status"),
+                "task_type": vs.get("task_type"),
+                "verification_layers": {
+                    name: info.get("status")
+                    for name, info in (vs.get("layers") or {}).items()
+                    if isinstance(info, dict)
+                },
+                "verification_gaps": vs.get("verification_gaps") or [],
+            }
         message += _elapsed_label(metrics["total_elapsed_seconds"], task=True)
         if snapshot.get("error"):
             message += "\n\n" + snapshot["error"]
         can_resume = (snapshot["can_resume"] and not records
                       and snapshot["status"] not in {"SUCCEEDED", "FAILED", "CANCELLED"})
+        can_pause = snapshot["status"] in {"RUNNING", "PENDING", "PREPARING"}
         return (_present_run(history, run_id, message),
-                gr.HTML(value=_status_badge(status_text, can_resume), visible=True),
+                gr.HTML(value=_status_badge(status_text, can_resume, snapshot.get("delivery_status")), visible=True),
                 nodes, snapshot["workspace"], metrics,
                 gr.Markdown(visible=False), gr.Column(visible=True),
-                gr.Button(visible=can_resume), receipt_update, gr.Row(visible=True), heading, *fields)
+                gr.Button(visible=can_resume), gr.Button(visible=can_pause), receipt_update, gr.Row(visible=True), heading, *fields)
 
     def decide(run_id, request_id, text, reason, reuse_safe_tests_flag, session_id, history, *, decision, notify):
         if not request_id:
@@ -1051,6 +1078,17 @@ def build_app():
     def resume(run_id, history):
         runs.resume_run(run_id.strip())
         return refresh(run_id, history)
+
+    def pause_task(run_id):
+        run_id = (run_id or "").strip()
+        if not run_id:
+            return gr.HTML(value='<span role="status">No active run to pause.</span>', visible=True)
+        from src.application.conversation_service import request_pause_run
+        request_pause_run(run_id)
+        return gr.HTML(
+            value='<span role="status">Pause requested — task will stop safely at the next step boundary. Click Resume to continue later.</span>',
+            visible=True,
+        )
 
     def handle_errors(callback):
         def invoke(*args):
@@ -1092,9 +1130,12 @@ def build_app():
 
             def submission_status(*,failed=False,finished=False):
                 if not show_chat:return ()
-                if finished:return (gr.skip(),)
+                if finished:return (gr.skip(), gr.Button(visible=False), gr.skip())
                 state='FAILED' if failed else 'RUNNING' if active_run else 'PREPARING'
-                return (gr.HTML(value=_status_badge(state,False),visible=True),)
+                show_stop = (not failed) and bool(active_run)
+                return (gr.HTML(value=_status_badge(state,False),visible=True),
+                        gr.Button(visible=show_stop),
+                        gr.Row(visible=True))
 
             def execute():
                 with observe_activity(updates.put):
@@ -1122,9 +1163,13 @@ def build_app():
                     value='<span role="status">Saving decision…</span>', visible=True)
                 initial[run_outputs.index(pending_panel)] = gr.Group(visible=False)
                 initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
+                initial[run_outputs.index(resume_button)] = gr.Button(visible=False)
+                initial[run_outputs.index(stop_button)] = gr.Button(visible=bool(active_run))
             elif active_run:
                 initial[run_outputs.index(chat)] = _present_run(run_history, active_run, resume_header)
                 initial[run_outputs.index(status)] = gr.HTML(value=_status_badge("RUNNING", False), visible=True)
+                initial[run_outputs.index(resume_button)] = gr.Button(visible=False)
+                initial[run_outputs.index(stop_button)] = gr.Button(visible=True)
             yield (*initial, feed.render(running=True, fallback=loading_text), gr.Timer(active=bool(active_run)), loading(),*submission_status())
             streamed_chunks = []
             with ThreadPoolExecutor(max_workers=1) as worker:
@@ -1251,6 +1296,8 @@ def build_app():
                         load = gr.Button("Load chat", scale=0)
                 with gr.Row(elem_id="chat-task-toolbar", visible=False) as chat_task_toolbar:
                     status = gr.HTML(container=False, min_width=0, visible=False)
+                    stop_button = gr.Button("Stop / Pause", size="sm", variant="stop", scale=0,
+                                            visible=False, elem_id="task-stop")
                     refresh_button = gr.Button("Refresh", size="sm", variant="secondary", scale=0, elem_id="task-refresh")
                 chat = gr.Chatbot(label="Chat", height="clamp(340px, 58dvh, 740px)",
                                   sanitize_html=True, elem_id="task-chat")
@@ -1331,7 +1378,7 @@ def build_app():
         chat_outputs = [history, session_id, run_id, prompt, recent]
         request_outputs = [requests, request_id, request_question, code_panel, pending_file, pending_preview, pending_panel,
                            response, reason_panel, reason, approval_actions, reuse_safe_tests, save]
-        run_outputs = [chat, status, nodes, workspace, metrics, empty, active, resume_button, receipt,
+        run_outputs = [chat, status, nodes, workspace, metrics, empty, active, resume_button, stop_button, receipt,
                        chat_task_toolbar, conversation_heading, *request_outputs]
         file_inputs = [run_id, artifact]
         file_outputs = [workspace_panel, artifact, html_preview, source_panel, preview, workspace_note]
@@ -1356,7 +1403,7 @@ def build_app():
                              queue=False, api_visibility="private")
         for event in (send_button.click, prompt.submit):
             event(stream_activity(send, len(chat_outputs) + 1, show_chat=True), [*chat_inputs, history],
-                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading, status], show_progress="hidden", concurrency_limit=4, trigger_mode="multiple", api_visibility="private").success(
+                  [*chat_outputs, chat, activity_log, workspace_timer, chat_loading, status, stop_button, chat_task_toolbar], show_progress="hidden", concurrency_limit=4, trigger_mode="multiple", api_visibility="private").success(
                 lambda: gr.File(value=None, visible=False), outputs=attachments, api_visibility="private").success(
                 handle_errors(refresh), [run_id, history], run_outputs, api_visibility="private").then(
                 handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
@@ -1457,6 +1504,7 @@ def build_app():
         resume_button.click(stream_activity(resume, len(run_outputs)), [run_id, history],
                             [*run_outputs, activity_log, workspace_timer, chat_loading], show_progress="hidden", api_visibility="private").then(
             handle_errors(update_workspace), file_inputs, file_outputs, preprocess=False, api_visibility="private")
+        stop_button.click(handle_errors(pause_task), [run_id], [receipt], queue=False, api_visibility="private")
         for button, decision in ((approve_button, "Approve"), (reject_button, "Reject"), (save, "Answer")):
             callback = partial(decide, decision=decision)
             button.click(stream_activity(callback, len(run_outputs), decision_progress=True),

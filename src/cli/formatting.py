@@ -41,11 +41,27 @@ def show_error(message):
     print(f"Error: {_text(message)}", file=sys.stderr)
 
 
+def _format_layers_line(summary):
+    layers = (summary or {}).get("layers")
+    if not isinstance(layers, dict):
+        return ""
+    order = (("L1 structural", "structural"), ("L2 execution", "execution"),
+             ("L3 behavioral", "behavioral"), ("L4 scoring", "independent_scoring"))
+    parts = [f"{label}={layers[key]['status']}" for label, key in order if isinstance(layers.get(key), dict)]
+    return " · ".join(parts)
+
+
 def show_run_result(result):
     print(f"Run ID: {_text(result['run_id'])}")
     print(f"Task status: {_text(result['status'])}")
     if "validation_summary" in result:
-        print("Artifact validation: " + _text(result["validation_summary"]["artifact_validation"]))
+        summary = result["validation_summary"]
+        print("Artifact validation: " + _text(summary["artifact_validation"]))
+        if summary.get("delivery_status"):
+            print("Delivery status: " + _text(summary["delivery_status"]))
+        layer_line = _format_layers_line(summary)
+        if layer_line:
+            print("Verification layers: " + _text(layer_line))
     print(f"Output directory: {_text(result['workspace'])}")
     deployment = result.get("deployment") or {}
     if deployment:
@@ -64,6 +80,11 @@ def show_run_result(result):
 def print_status(snapshot):
     print(f"Run ID: {_text(snapshot['run_id'])}")
     print(f"Task status: {_text(snapshot['status'])}")
+    if snapshot.get("delivery_status"):
+        print(f"Delivery status: {_text(snapshot['delivery_status'])}")
+    layer_line = _format_layers_line(snapshot.get("validation_summary"))
+    if layer_line:
+        print(f"Verification layers: {_text(layer_line)}")
     print(f"Checkpoint phase: {_text(snapshot['checkpoint_phase'])}")
     print(f"Safe to resume: {'yes' if snapshot['can_resume'] else 'no'}")
     print(f"Output directory: {_text(snapshot['workspace'])}")

@@ -31,19 +31,44 @@ class LiveActivity:
         return next((event.label for event in self.current()), fallback)
 
     def chat_progress_markdown(self, header):
-        """Render a concise live collaboration progress feed for the in-flight chat bubble."""
+        """Render a clean, deduplicated live collaboration progress feed for the chat bubble."""
         icons = {"succeeded": "✅", "failed": "❌", "waiting": "⏸️", "cancelled": "⏹️"}
-        lines = [header]
-        recent = list(self.history)[-6:]
-        active = self.current()[:3]
+        clean_header = header.rstrip(".… ").strip()
+        lines = [f"**{clean_header}**"]
+
+        def _dedup(events):
+            # Collapse nested "Running in Docker · <file>" when a richer "<agent> · Running Python · <file>" is present.
+            specific_targets = set()
+            for ev in events:
+                if " · " in ev.label and not ev.label.startswith("Running in Docker"):
+                    specific_targets.add(ev.label.rsplit(" · ", 1)[-1].strip())
+            out = []
+            seen = set()
+            for ev in events:
+                label = ev.label.strip()
+                if label.startswith("Running in Docker · ") and label.split(" · ", 1)[1].strip() in specific_targets:
+                    continue
+                key = (ev.state, label)
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(ev)
+            return out
+
+        recent_all = _dedup(list(self.history))
+        older_count = max(0, len(recent_all) - 4)
+        recent = recent_all[-4:]
+        active = _dedup(self.current())[:3]
         if recent or active:
             lines.append("")
+        if older_count:
+            lines.append(f"*+{older_count} earlier step(s) completed*  ")
         for event in recent:
             icon = icons.get(event.state, "•")
-            dur = f" ({event.elapsed:.1f}s)" if event.elapsed is not None else ""
-            lines.append(f"- {icon} {event.label}{dur}")
+            dur = f" *({event.elapsed:.1f}s)*" if event.elapsed is not None else ""
+            lines.append(f"{icon} {event.label}{dur}  ")
         for event in active:
-            lines.append(f"- ⏳ {event.label}…")
+            lines.append(f"⏳ {event.label}  ")
         return "\n".join(lines)
 
     def render(self, *, running=False, fallback="Preparing the request"):

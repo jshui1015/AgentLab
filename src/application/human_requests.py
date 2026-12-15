@@ -63,12 +63,21 @@ def decide_approval(run_id: str, request_id: str, decision: str, reason: str | N
         raise ValueError("decision 必须是 approve 或 reject")
     if reason is not None and not isinstance(reason, str):
         raise ValueError("reason 必须是字符串或 None")
-    effective_reason = reason
-    if decision.lower() == "approve" and reuse_safe_tests:
-        tag = "[reuse_safe_tests]"
-        effective_reason = (f"{reason.strip()} {tag}" if reason and reason.strip() else tag)
     path = approval_database_path(run_id)
+    effective_reason = reason
     try:
-        return _service(path, read_only=False).decide_approval(run_id, request_id, decision, effective_reason)
+        svc = _service(path, read_only=False)
+        if decision.lower() == "approve" and reuse_safe_tests:
+            from src.hitl.test_authorization import build_structured_grant, serialize_structured_grant
+            req = svc.get_request(run_id, request_id)
+            binding = json.loads((req.get("action") or {}).get("runtime_binding") or "{}")
+            grant = build_structured_grant(
+                task_id=run_id,
+                agent_id=req.get("requesting_agent_id"),
+                entry=binding.get("entry"),
+            )
+            encoded = serialize_structured_grant(grant)
+            effective_reason = (f"{reason.strip()} {encoded}" if reason and reason.strip() else encoded)
+        return svc.decide_approval(run_id, request_id, decision, effective_reason)
     except (sqlite3.Error, json.JSONDecodeError) as exc:
         raise ValueError("无法保存审批决定：审批数据库损坏、结构不完整或被占用") from exc

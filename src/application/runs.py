@@ -935,7 +935,16 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
                             browser_planning={'status':'UNVERIFIED','qa_verdict_preserved':True,'error':str(exc)})
                 config=reviewed_task.browser_checks or review.get('browser_checks')
                 feature_entries=list(reviewed_task.feature_entries or ())
-                if stage=='final_verifier' and (config or feature_entries) and review.get('success'):
+                auto_frontend_browser = False
+                if (stage == 'final_verifier' and review.get('success')
+                        and not (config or feature_entries)
+                        and getattr(settings, 'provider', 'mock') in {'deepseek', 'hkgai'}
+                        and any(str(p).lower().endswith(('.html', '.htm')) for p in reviewed_task.output_files)):
+                    from src.application.deployments import _application_from_contents
+                    candidate_pkg = {path: source_files[path] for path in reviewed_task.output_files if path in source_files}
+                    auto_kind, _ = _application_from_contents(candidate_pkg)
+                    auto_frontend_browser = bool(auto_kind)
+                if stage=='final_verifier' and (config or feature_entries or auto_frontend_browser) and review.get('success'):
                     from src.application.deployments import _application_from_contents
                     from src.evaluation.browser_acceptance import check_browser
                     from src.evaluation.browser_contract import requires_producer_rework,validate as validate_browser_contract
@@ -1319,7 +1328,15 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
     if conversation_parent:result["conversation_parent"]=conversation_parent
     result["negotiation_events"] = negotiator.events
     from src.evaluation.validation_summary import summarize
-    result["validation_summary"] = summarize(result.get("results",{}),result["status"])
+    result["validation_summary"] = summarize(
+        result.get("results", {}),
+        result["status"],
+        output_files=task.output_files,
+        goal=task.goal,
+        workspace=task.workspace,
+        delivery_integrity=result.get("delivery_integrity"),
+    )
+    result["delivery_status"] = result["validation_summary"]["delivery_status"]
     report = task.workspace / "graph.json.tmp"
     report.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(report, task.workspace / "graph.json")
@@ -1636,8 +1653,36 @@ def get_run_status(run_id: str) -> dict:
                 detail = review.get("feedback")
             if detail:
                 node_errors[node_id] = str(detail)
+    validation_summary = graph.get("validation_summary") if matches and isinstance(graph, dict) else None
+    if not isinstance(validation_summary, dict) or "delivery_status" not in validation_summary:
+        from src.evaluation.validation_summary import summarize
+        task_meta = ((saved or {}).get("metadata") or {}).get("task") or {}
+        validation_summary = summarize(
+            results,
+            status,
+            output_files=task_meta.get("output_files") or (),
+            goal=task_meta.get("goal") or "",
+            workspace=workspace,
+            delivery_integrity=(graph or {}).get("delivery_integrity") if matches else None,
+        )
+    recovery_plan = None
+    if status in {"FAILED", "CANCELLED"}:
+        from src.orchestration.recovery_policy import decide_recovery
+        recovery_plan = decide_recovery(
+            {
+                "status": status,
+                "error": graph.get("error") if matches else None,
+                "node_errors": node_errors,
+                "defect_ledger": (saved or graph or {}).get("defect_ledger", {}),
+                "checkpoint_phase": phase,
+                "requires_review": phase is not None and phase != "safe",
+                "validation_summary": validation_summary,
+            }
+        )
     return {"run_id": run_id, "task_id": run_id, "workspace": str(workspace),
-        "status": status, "subtasks": nodes, "revision_count": revisions,
+        "status": status, "delivery_status": validation_summary["delivery_status"],
+        "validation_summary": validation_summary, "recovery_plan": recovery_plan,
+        "subtasks": nodes, "revision_count": revisions,
         "defect_ledger": (saved or graph or {}).get("defect_ledger", {}),
         "checkpoint_phase": phase, "can_resume": phase == "safe",
         "recovery_action": ("resume" if phase == "safe" and status in {"WAITING_HUMAN","WAITING_APPROVAL","UNKNOWN"}
