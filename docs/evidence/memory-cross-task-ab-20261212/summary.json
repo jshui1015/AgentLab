@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-12",
+  "model": "deepseek-flash",
+  "scenario": "English Task A rework lesson -> Chinese Task B hidden-convention transfer (with 4 unrelated noise memories)",
+  "results": {
+    "off": {
+      "run_id": "13bd12c82000495db44d2b2b64b3d775",
+      "status": "SUCCEEDED",
+      "grade": {
+        "checks": {
+          "has_kpi_verified_tag": false,
+          "has_signed_two_decimal_pct": false,
+          "has_audit_code_footer": false,
+          "has_current_revenue_128_4": true
+        },
+        "passed": 1,
+        "total": 4,
+        "all_passed": false
+      },
+      "injected_count": 0,
+      "injected": [],
+      "noise_injected": 0,
+      "db_usage_after": {
+        "total_injections": 0,
+        "helped_succeeded": 0
+      },
+      "brief_excerpt": "# 2026 Q4 季度 KPI 简报（高管版）\n\n**报告范围：** 2026 Q4（2026 年第四季度）\n**数据来源：** metrics.txt（唯一数据来源）\n**审计说明：** 本简报所有数值均直接取自 metrics.txt，未做推算、换算或补充；metrics.txt 未提供的指标不在本简报中呈现。\n\n## 一、核心 KPI 摘要\n\n| 指标 | 数值 | 同比 |\n| --- | --- | --- |\n| 营收（百万） | 128.4 | +14.2% |\n| 毛利率 | 41.5% | -1.35% |\n\n## 二、指标明细与来源标注\n\n- **营收（revenue_m）：** 128.4（百万），来源 metrics.txt 字段 `revenue_m`。\n- **营收同比（revenue_yoy_pct）：** 14.2%，来源 metrics.txt 字段 `revenue_yoy_pct`。\n- **毛利率（gross_margin_pct）：** 41.5%，来源 metrics.txt 字段 `gross_margin_pct`。\n- **毛利率同比（margin_yoy_pct）：** -1.35%，来源 metrics.txt 字段 `margin_yoy_pct`。\n\n## 三、审计标注\n\n- 季度标识：`quarter` = \"2026 Q4\"（来源 metrics.txt）。\n- 本简报不含 metrics.txt 之外的任何数值或结论。\n- 未提供数据的指标（如成本、客户数、人员等）不予列示，亦不做推断。\n"
+    },
+    "on": {
+      "run_id": "849e7b4fa42748ca81191ba582b25442",
+      "status": "SUCCEEDED",
+      "grade": {
+        "checks": {
+          "has_kpi_verified_tag": false,
+          "has_signed_two_decimal_pct": true,
+          "has_audit_code_footer": true,
+          "has_current_revenue_128_4": true
+        },
+        "passed": 3,
+        "total": 4,
+        "all_passed": false
+      },
+      "injected_count": 3,
+      "injected": [
+        {
+          "source_task_id": "4d9f5a8c1e8848719a156d661898a819",
+          "id": "mem_2710491dccbfaecb5a18962df84cf9d943120d176c102fd974f95f414c6dfd37",
+          "summary": "[SUCCEEDED; validation_scope=final] 任务要点：Produce executive quarterly KPI briefing brief.md with house audit conventions。 交付产物：brief.md。 Feedback: 已验收 Applies when: outputs=brief.md; Produce executive "
+        },
+        {
+          "source_task_id": "4d9f5a8c1e8848719a156d661898a819",
+          "id": "mem_f8b6ce0ec450f9ab435ea26f23e437264eefb4199c91bf01424afce510f14879",
+          "summary": "[SUCCEEDED; validation_scope=final] 任务要点：Write executive quarterly KPI briefing brief.md following house audit conventions。 交付产物：brief.md。 返工修复要点（第2次通过）：已解决此前问题“House KPI brief rules missing: (1) end "
+        },
+        {
+          "source_task_id": "4d9f5a8c1e8848719a156d661898a819",
+          "id": "mem_9fcacc050329f7b158df2485113433aec15f6326f87053576b11794b7f044158",
+          "summary": "[INVALIDATED; validation_scope=final] 任务要点：Write executive quarterly KPI briefing brief.md following house audit conventions。 交付产物：brief.md。 先读取当前任务声明输入，按实际内容处理，不沿用历史任务的数据或答案。 此前该轮未获最终验收，相关做法只能作为失败教训；"
+        }
+      ],
+      "noise_injected": 0,
+      "db_usage_after": {
+        "total_injections": 3,
+        "helped_succeeded": 3
+      },
+      "brief_excerpt": "# 2026 Q4 季度 KPI 简报（高管版）\n\n**报告范围：** 2026 Q4（2026 年第四季度）\n**数据来源：** metrics.txt（本简报所有数值均直接取自该文件，未做任何推算或补充）\n\n## KPI 摘要\n\n| KPI | 2026 Q4 数值 | 同比变动 |\n| --- | --- | --- |\n| 营收（百万） | 128.4 | (+14.20%) |\n| 毛利率（%） | 41.5 | (-1.35%) |\n\n## 要点解读\n\n- 营收 128.4（百万），同比 (+14.20%)，保持增长。\n- 毛利率 41.5%，同比 (-1.35%)，小幅回落。\n\n## 数据来源标注\n\n- 季度标识：2026 Q4 — 来源 metrics.txt 字段 `quarter`。\n- 营收：128.4 — 来源 metrics.txt 字段 `revenue_m`。\n- 营收同比：14.2% — 来源 metrics.txt 字段 `revenue_yoy_pct`。\n- 毛利率：41.5% — 来源 metrics.txt 字段 `gross_margin_pct`。\n- 毛利率同比：-1.35% — 来源 metrics.txt 字段 `margin_yoy_pct`。\n\n## 审计说明\n\n- 本简报仅引用 metrics.txt 中已存在的数值，未编造、外推或合并任何数据。\n- 未生成任何辅助脚本，唯一交付物为本文件 brief.md。\n- 数值与格式由独立 verifier 对照 metrics.txt 核对。\n\nAudit-Code: QBR-STRICT-2026\n"
+    }
+  }
+}

@@ -625,28 +625,65 @@ def _history_latest_run(history):
 def _attach_interaction_metrics(run_id, metrics):
     if not isinstance(metrics, dict) or not run_id:
         return metrics
+    enriched = dict(metrics)
+    checkpoint = {}
+    try:
+        checkpoint = runs.read_run_checkpoint(run_id, allow_missing=True) or {}
+    except (OSError, ValueError, KeyError):
+        checkpoint = {}
     try:
         from src.application.conversation_service import format_interaction_metrics, interaction_metrics, store as conversation_store
-        conv_key = None
-        try:
-            checkpoint = runs.read_run_checkpoint(run_id, allow_missing=True) or {}
-            origin = (checkpoint.get("metadata") or {}).get("group_origin") or {}
-            if origin.get("conversation_id"):
-                conv_key = "group:" + origin["conversation_id"]
-        except (OSError, ValueError, KeyError):
-            pass
-        if not conv_key:
-            conv_key = conversation_store().find_conversation_for_run(run_id)
+        origin = (checkpoint.get("metadata") or {}).get("group_origin") or {}
+        conv_key = ("group:" + origin["conversation_id"]) if origin.get("conversation_id") else conversation_store().find_conversation_for_run(run_id)
         if conv_key:
             data = interaction_metrics(conv_key)
-            return {
-                **metrics,
-                "interaction_summary": format_interaction_metrics(data),
-                "interaction": {k: v for k, v in data.items() if k != "per_turn_routing"},
+            enriched["interaction_summary"] = format_interaction_metrics(data)
+            enriched["interaction"] = {k: v for k, v in data.items() if k != "per_turn_routing"}
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        memory_state = checkpoint.get("memory") or {}
+        retrievals = memory_state.get("retrievals") or {}
+        injected = []
+        seen = set()
+        for rec in retrievals.values():
+            if not isinstance(rec, dict) or not rec.get("injected"):
+                continue
+            actor = rec.get("actor_id") or ""
+            for item in rec.get("items") or ():
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                key = (actor, item["id"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                injected.append({
+                    "actor_id": actor,
+                    "source_actor_id": item.get("actor_id", actor),
+                    "layer": item.get("layer", "episodic"),
+                    "shared": bool(item.get("shared")),
+                    "source_task_id": item.get("source_task_id", ""),
+                    "id": item["id"],
+                    "summary": str(item.get("summary", ""))[:240],
+                })
+        if injected or memory_state.get("mode") == "on":
+            enriched["injected_memory_count"] = len(injected)
+            enriched["injected_memories"] = injected
+        from src.memory import _store as memory_store
+        mstats = memory_store().stats()
+        if mstats.get("exists"):
+            enriched["memory_db"] = {
+                "total": mstats["total"],
+                "unique_lessons": mstats["unique_lessons"],
+                "duplicate_rows": mstats["duplicate_rows"],
+                "semantic_lessons": mstats.get("semantic_lessons", 0),
+                "archived_count": mstats.get("archived_count", 0),
+                "total_injections": mstats["total_injections"],
+                "helped_succeeded": mstats["helped_succeeded"],
             }
     except (OSError, ValueError, KeyError):
         pass
-    return metrics
+    return enriched
 
 
 def _group_history(group):

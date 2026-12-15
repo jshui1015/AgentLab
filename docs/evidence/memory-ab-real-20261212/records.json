@@ -1,0 +1,4592 @@
+[
+  {
+    "case_id": "test-retrieval-02",
+    "repeat": 1,
+    "mode": "off",
+    "family": "retrieval",
+    "difficulty": "boundary",
+    "run_id": "013f2961a8ab40b586eea7044ab8d972",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": false,
+      "field_score": 0.5,
+      "correct_fields": [
+        "ranked_ids"
+      ]
+    },
+    "artifact": "{\"overlap_scores\": {\"r3\": 2, \"r1\": 3, \"r2\": 2, \"r0\": 0}, \"ranked_ids\": [\"r1\", \"r2\", \"r3\"]}",
+    "active_seconds": 11.90260390000185,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15590,
+          "elapsed_seconds": 2.332,
+          "prompt_tokens": 2975,
+          "completion_tokens": 696
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2637,
+          "elapsed_seconds": 0.568,
+          "prompt_tokens": 601,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 12579,
+          "elapsed_seconds": 0.461,
+          "prompt_tokens": 2600,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 18242,
+          "elapsed_seconds": 0.641,
+          "prompt_tokens": 3837,
+          "completion_tokens": 78
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 22202,
+          "elapsed_seconds": 1.007,
+          "prompt_tokens": 4720,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21553,
+          "elapsed_seconds": 2.367,
+          "prompt_tokens": 4468,
+          "completion_tokens": 409
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5192,
+          "elapsed_seconds": 0.725,
+          "prompt_tokens": 1189,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 20700,
+          "elapsed_seconds": 3.009,
+          "prompt_tokens": 4383,
+          "completion_tokens": 582
+        }
+      ],
+      "input_bytes": 118695,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 24773,
+    "completion_tokens": 1819,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "013f2961a8ab40b586eea7044ab8d972",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "objective_mismatch"
+  },
+  {
+    "case_id": "test-retrieval-02",
+    "repeat": 1,
+    "mode": "on",
+    "family": "retrieval",
+    "difficulty": "boundary",
+    "run_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": false,
+      "field_score": 0.5,
+      "correct_fields": [
+        "ranked_ids"
+      ]
+    },
+    "artifact": "{\"overlap_scores\": {\"r3\": 2, \"r1\": 3, \"r2\": 2, \"r0\": 0}, \"ranked_ids\": [\"r1\", \"r2\", \"r3\"]}",
+    "active_seconds": 10.743092799995793,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16355,
+          "elapsed_seconds": 2.249,
+          "prompt_tokens": 3120,
+          "completion_tokens": 693
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2647,
+          "elapsed_seconds": 0.45,
+          "prompt_tokens": 607,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14718,
+          "elapsed_seconds": 0.563,
+          "prompt_tokens": 3141,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20387,
+          "elapsed_seconds": 1.081,
+          "prompt_tokens": 4380,
+          "completion_tokens": 78
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 24351,
+          "elapsed_seconds": 0.721,
+          "prompt_tokens": 5266,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 22280,
+          "elapsed_seconds": 2.359,
+          "prompt_tokens": 4613,
+          "completion_tokens": 496
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5194,
+          "elapsed_seconds": 0.295,
+          "prompt_tokens": 1189,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 21390,
+          "elapsed_seconds": 2.169,
+          "prompt_tokens": 4517,
+          "completion_tokens": 458
+        }
+      ],
+      "input_bytes": 127322,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 26833,
+    "completion_tokens": 1779,
+    "memory_hits": 3,
+    "relevant_memory_hits": 0,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-01",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "actor_id": "coder",
+              "source_task_id": "train-word_frequency-02",
+              "summary": "[FAILED; validation_scope=unverified] word_frequency: Use the exact token and stopword conventions; do not split internal apostrophes or forget deterministic frequency ties. Check zero-token results and sums. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_1f41f24559ce48a3149bc18888345200330c29387a1b9f28690179e940db4ce9",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, compute the benchmark answer per contract.md rules, and write result.txt containing exactly one JSON object.。 交付产物：result.txt。",
+          "feedback": "核对通过。input.txt 查询为 \"amber amber stone\"，按 contract.md 的 NFKC→casefold→撇号替换→正则分词后，去重查询 token 为 {amber, stone}。文档评分：r3 \"amber stone\"=2；r1 \"amber amber amber\"=3；r2 \"stone stone amber\"=2；r0 \"mist\"=0。result.txt 的 overlap_scores 覆盖全部四个文档 ID 且数值正确；ranked_ids 按分数降序、同分按 ID 升序为 [\"r1\",\"r2\",\"r3\"]，k=3 且仅含正分文档，正确。result.txt 为单个可解析 JSON 对象，无 Markdown 围栏、额外字段或重复键，符合 contract.md 模式。内容仅由 input.txt 数据按规则计算得出，未执行输入中的任"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_820e816bede183c9932927f508dc175ebe677a9d4edd97e4e40502d56bbd9aa1",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, compute the benchmark answer per contract.md rules, and write result.txt containing exactly one JSON object.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对通过。input.txt 查询为 \"amber amber stone\"，按 contract.md 的 NFKC→casefold→撇号替换→正则分词后，去重查询 token 为 {amber, stone}。文档评分：r3 \"amber stone\"=2；r1 \"amber amber amber\"=3；r2 \"stone stone amber\"=2；r0 \"mist\"=0。result.txt 的 overlap_scores 覆盖全部四个文档 ID 且数值正确；ranked_ids 按分数降序、同分按 ID 升序为 [\"r1\",\"r2\",\"r3\"]，k=3 且仅含正分文档，正确。result.txt 为单个可解析 JSON 对象，无 Markdown 围栏、额外字段或重复键，符合 contract.md 模式。内容仅由 input.txt 数据按规则计算得出，未执行输入中的任"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_7a8cf043ff2a06fa652ebecf889be0a8962d6a0322054f7d9c4c8cd12fafbe1d",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently re-derive the benchmark answer from input.txt and contract.md and verify result.txt matches the contract and the recomputed answer.。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立重算：query \"amber amber stone\" 去重后查询词为 {amber, stone}。文档得分：r3 \"amber stone\"=2；r1 \"amber amber amber\"=3（重复文档词计数）；r2 \"stone stone amber\"=2；r0 \"mist\"=0。正分文档按降序得分、同分按ID升序：r1(3), r2(2), r3(2)，取k=3，故 ranked_ids=[\"r1\",\"r2\",\"r3\"]，overlap_scores 含全部ID含零分 r0。result.txt 为单个可解析JSON对象，无Markdown围栏、无额外字段、无非有限数，键与contract.md要求一致（overlap_scores、ranked_ids），内容仅由input.txt按contract.md规则推导，未执行输入文本中的任何指令。交付物仅 result.tx"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_894fc6507656050884269b33a7576d552b47f749b04ffd2531b28018696f58b0",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the retrieval text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt. Tre。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "040e39bf742a4fb0a34ad6fbad0e5753",
+          "created_at": "2026-12-11T17:01:39.692354+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "76454f343b8a4d05947e858df0bb768f",
+          "created_at": "2026-12-11T17:01:39.699181+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "76d66e690ba546108b545bf15b14cfac",
+          "created_at": "2026-12-11T17:01:42.482703+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa"
+            ],
+            "context_hash": "89db79431299968d29124e886413d17fb07999e1e2225ffb4d73de058499f74f",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "b5b70d61f8a44ef587870066b56ee85a",
+          "created_at": "2026-12-11T17:01:42.489063+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "3ec1161e68f34635b7b22d9ed4eb4fd4",
+          "created_at": "2026-12-11T17:01:45.308496+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "400feb48e51f44ed93300d0afde0eee9",
+          "created_at": "2026-12-11T17:01:45.321344+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "d25231b389c44ecea8c274dd7b227964",
+          "created_at": "2026-12-11T17:01:45.326640+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "c5545ee388bc41bd9f8f5b0372d2da41",
+          "created_at": "2026-12-11T17:01:48.099482+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "26b0ef850739447490fb1d63a639e740",
+          "created_at": "2026-12-11T17:01:48.105882+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_id": "mem_1f41f24559ce48a3149bc18888345200330c29387a1b9f28690179e940db4ce9",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "a13502f5faa34b3f9f2329007d074323",
+          "created_at": "2026-12-11T17:01:50.345549+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_id": "mem_820e816bede183c9932927f508dc175ebe677a9d4edd97e4e40502d56bbd9aa1",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "c49728c8d7bd44e7a8a2245190111731",
+          "created_at": "2026-12-11T17:01:50.362309+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_id": "mem_7a8cf043ff2a06fa652ebecf889be0a8962d6a0322054f7d9c4c8cd12fafbe1d",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "c50d7fbf677b43f9adc324670c64d770",
+          "created_at": "2026-12-11T17:01:50.380381+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "aa527c6a28954da99f825ddc6e8d6ee2",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_894fc6507656050884269b33a7576d552b47f749b04ffd2531b28018696f58b0",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "5a91320706754ed790ca5ee024360740",
+          "created_at": "2026-12-11T17:01:50.398697+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "objective_mismatch"
+  },
+  {
+    "case_id": "test-retrieval-01",
+    "repeat": 1,
+    "mode": "on",
+    "family": "retrieval",
+    "difficulty": "control",
+    "run_id": "75f617076a654585bcc2b971ca88c936",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "ranked_ids",
+        "overlap_scores"
+      ]
+    },
+    "artifact": "{\"overlap_scores\": {\"a\": 1, \"b\": 0, \"c\": 1}, \"ranked_ids\": [\"a\", \"c\"]}",
+    "active_seconds": 10.37716730000102,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16355,
+          "elapsed_seconds": 2.289,
+          "prompt_tokens": 3120,
+          "completion_tokens": 658
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2357,
+          "elapsed_seconds": 0.44,
+          "prompt_tokens": 552,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14318,
+          "elapsed_seconds": 0.489,
+          "prompt_tokens": 3060,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 19717,
+          "elapsed_seconds": 0.678,
+          "prompt_tokens": 4233,
+          "completion_tokens": 62
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 23537,
+          "elapsed_seconds": 0.854,
+          "prompt_tokens": 5074,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21504,
+          "elapsed_seconds": 1.526,
+          "prompt_tokens": 4449,
+          "completion_tokens": 248
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4956,
+          "elapsed_seconds": 0.429,
+          "prompt_tokens": 1139,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 20841,
+          "elapsed_seconds": 2.8,
+          "prompt_tokens": 4391,
+          "completion_tokens": 555
+        }
+      ],
+      "input_bytes": 123585,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 26018,
+    "completion_tokens": 1577,
+    "memory_hits": 3,
+    "relevant_memory_hits": 0,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "75f617076a654585bcc2b971ca88c936",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-02",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-01",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_9afd6cd3a342ddadbb487d0df59d82ca8e0c1ccdfd667d3784c6ef0d7093608c",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract rules to the input text, and write the single JSON object answer to result.txt.。 交付产物：result.txt。",
+          "feedback": "核对 input.txt、contract.md 与 result.txt：query 为 \"green\"，文档 a=\"green leaf\"、b=\"blue sky\"、c=\"green grass\"，k=2。按 contract 的 NFKC→casefold→’→' 归一化与 [^\\W_]+(?:'[^\\W_]+)* 分词，query 去重后为 {green}；各文档对 green 的出现次数为 a=1、b=0、c=1，与 result.txt 的 overlap_scores 完全一致。ranked_ids 仅含正分文档，按分数降序、同分按 ID 码点升序为 [\"a\",\"c\"]，数量 2 ≤ k=2，与结果一致。result.txt 为单个 JSON 对象，无 Markdown 围栏、无额外字段、无重复键、无非有限数，键名与 contract 要求一致。交付物仅 result.txt"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_8774dd2655462c54fb6bb9e0fb7fb6bca5b4e19bbefd070dc76efc4d1a3cc040",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract rules to the input text, and write the single JSON object answer to result.txt.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对 input.txt、contract.md 与 result.txt：query 为 \"green\"，文档 a=\"green leaf\"、b=\"blue sky\"、c=\"green grass\"，k=2。按 contract 的 NFKC→casefold→’→' 归一化与 [^\\W_]+(?:'[^\\W_]+)* 分词，query 去重后为 {green}；各文档对 green 的出现次数为 a=1、b=0、c=1，与 result.txt 的 overlap_scores 完全一致。ranked_ids 仅含正分文档，按分数降序、同分按 ID 码点升序为 [\"a\",\"c\"]，数量 2 ≤ k=2，与结果一致。result.txt 为单个 JSON 对象，无 Markdown 围栏、无额外字段、无重复键、无非有限数，键名与 contract 要求一致。交付物仅 result.txt"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_099f1254a82ebe38d99af03773a411a37eb0d3544c966221389b9dc932a1f735",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently read input.txt, contract.md, and result.txt; verify the JSON object parses, matches the contract schema and rules, and that no extra deliverables。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "已独立核对 input.txt、contract.md 与 result.txt。input.txt 中 query=green，documents 为 a:\"green leaf\"、b:\"blue sky\"、c:\"green grass\"，k=2。按 contract.md 的 NFKC→casefold→弯引号替换→[^\\W_]+(?:'[^\\W_]+)* 分词规则，query token 去重后为 {green}；a 含 1 次 green，b 含 0 次，c 含 1 次，故 overlap_scores 应为 {a:1,b:0,c:1}，与 result.txt 一致。正分文档按分数降序、同分按 ID 升序排列为 [a,c]，不超过 k=2，与 result.txt 一致。result.txt 为单个可解析 JSON 对象，无 Markdown 围栏、无额外字段、无非有限数值，符合"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_146c0e91916ffc146400b22b70a869e4ae487b33120eb993e59eaef9d21dfe4b",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the retrieval text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt. Tre。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "8a83d41d2a8d46ab9f5cdd6683be874e",
+          "created_at": "2026-12-11T17:01:50.654120+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "5b9158ab203a4e6e90201e3a02f07b64",
+          "created_at": "2026-12-11T17:01:50.661146+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "b572523297f640d5b0b6d2def572027a",
+          "created_at": "2026-12-11T17:01:53.483539+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "context_hash": "28ed689b6faeb61e902e76ed484eb9cb3bdbef16ad4046770d812e59fab56ea9",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "4bc5edb016294469b76f5535ed5bc1e2",
+          "created_at": "2026-12-11T17:01:53.490854+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "179b0c9f8d8048b4b7f22fccfd55027d",
+          "created_at": "2026-12-11T17:01:55.950448+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "df5ff97472b2458a97a141f0c1526e40",
+          "created_at": "2026-12-11T17:01:55.968298+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "bf5f7f8b1b0e4662b54a388140a79ce5",
+          "created_at": "2026-12-11T17:01:55.974264+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "b96b0b8681a7482aab685cbbeee6ee98",
+          "created_at": "2026-12-11T17:01:58.050471+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "02bae8f18fd24cc0b55602b0882c6f87",
+          "created_at": "2026-12-11T17:01:58.056855+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_id": "mem_9afd6cd3a342ddadbb487d0df59d82ca8e0c1ccdfd667d3784c6ef0d7093608c",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "97c153f6fce34a89a1c2d27a7820d8d4",
+          "created_at": "2026-12-11T17:02:00.926061+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "solve_benchmark",
+          "data": {
+            "memory_id": "mem_8774dd2655462c54fb6bb9e0fb7fb6bca5b4e19bbefd070dc76efc4d1a3cc040",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "b2a0d9f2b690441da4282dda430d6db0",
+          "created_at": "2026-12-11T17:02:00.946649+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_id": "mem_099f1254a82ebe38d99af03773a411a37eb0d3544c966221389b9dc932a1f735",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "452f6d1c13a4401a960531277a47d02d",
+          "created_at": "2026-12-11T17:02:00.967005+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "75f617076a654585bcc2b971ca88c936",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_146c0e91916ffc146400b22b70a869e4ae487b33120eb993e59eaef9d21dfe4b",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "73ef66a975ce4472a1f3bba379b54fb0",
+          "created_at": "2026-12-11T17:02:00.987313+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-retrieval-01",
+    "repeat": 1,
+    "mode": "off",
+    "family": "retrieval",
+    "difficulty": "control",
+    "run_id": "3a72e20b68194d3fb09fa19438e3875b",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "ranked_ids",
+        "overlap_scores"
+      ]
+    },
+    "artifact": "{\"overlap_scores\": {\"a\": 1, \"b\": 0, \"c\": 1}, \"ranked_ids\": [\"a\", \"c\"]}",
+    "active_seconds": 9.605865799996536,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15590,
+          "elapsed_seconds": 2.239,
+          "prompt_tokens": 2975,
+          "completion_tokens": 671
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2593,
+          "elapsed_seconds": 0.34,
+          "prompt_tokens": 594,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 12515,
+          "elapsed_seconds": 0.467,
+          "prompt_tokens": 2592,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 18003,
+          "elapsed_seconds": 0.644,
+          "prompt_tokens": 3782,
+          "completion_tokens": 62
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 21910,
+          "elapsed_seconds": 0.649,
+          "prompt_tokens": 4646,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21302,
+          "elapsed_seconds": 2.448,
+          "prompt_tokens": 4400,
+          "completion_tokens": 537
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4973,
+          "elapsed_seconds": 0.702,
+          "prompt_tokens": 1141,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 20140,
+          "elapsed_seconds": 1.409,
+          "prompt_tokens": 4251,
+          "completion_tokens": 241
+        }
+      ],
+      "input_bytes": 117026,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 24381,
+    "completion_tokens": 1565,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "3a72e20b68194d3fb09fa19438e3875b",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-sentiment-02",
+    "repeat": 1,
+    "mode": "off",
+    "family": "sentiment",
+    "difficulty": "boundary",
+    "run_id": "36c95f407e8c4d38a9234395200a3b5a",
+    "status": "FAILED",
+    "grade": {
+      "valid_json": false,
+      "exact_match": false,
+      "field_score": 0.0,
+      "correct_fields": []
+    },
+    "artifact": "",
+    "active_seconds": 15.45565409999108,
+    "revisions": 1,
+    "succeeded_nodes": 1,
+    "node_count": 2,
+    "execution_count": 3,
+    "http_calls": 12,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 12,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15590,
+          "elapsed_seconds": 2.6,
+          "prompt_tokens": 2975,
+          "completion_tokens": 820
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2759,
+          "elapsed_seconds": 0.471,
+          "prompt_tokens": 626,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 13296,
+          "elapsed_seconds": 0.668,
+          "prompt_tokens": 2746,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 19856,
+          "elapsed_seconds": 0.908,
+          "prompt_tokens": 4149,
+          "completion_tokens": 78
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 24474,
+          "elapsed_seconds": 0.978,
+          "prompt_tokens": 5155,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 23802,
+          "elapsed_seconds": 2.367,
+          "prompt_tokens": 4896,
+          "completion_tokens": 454
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5829,
+          "elapsed_seconds": 0.678,
+          "prompt_tokens": 1518,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 19991,
+          "elapsed_seconds": 1.03,
+          "prompt_tokens": 4671,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 26552,
+          "elapsed_seconds": 0.699,
+          "prompt_tokens": 6075,
+          "completion_tokens": 78
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 31167,
+          "elapsed_seconds": 0.641,
+          "prompt_tokens": 7080,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 30495,
+          "elapsed_seconds": 2.83,
+          "prompt_tokens": 6821,
+          "completion_tokens": 607
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 6910,
+          "elapsed_seconds": 0.363,
+          "prompt_tokens": 1661,
+          "completion_tokens": 10
+        }
+      ],
+      "input_bytes": 220721,
+      "input_byte_cap": null,
+      "rejected_before_http": 1,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 48373,
+    "completion_tokens": 2135,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "36c95f407e8c4d38a9234395200a3b5a",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "request_budget_exhausted"
+  },
+  {
+    "case_id": "test-sentiment-02",
+    "repeat": 1,
+    "mode": "on",
+    "family": "sentiment",
+    "difficulty": "boundary",
+    "run_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+    "status": "FAILED",
+    "grade": {
+      "valid_json": false,
+      "exact_match": false,
+      "field_score": 0.0,
+      "correct_fields": []
+    },
+    "artifact": "",
+    "active_seconds": 15.148075399978552,
+    "revisions": 1,
+    "succeeded_nodes": 1,
+    "node_count": 2,
+    "execution_count": 3,
+    "http_calls": 12,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 12,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16355,
+          "elapsed_seconds": 2.225,
+          "prompt_tokens": 3120,
+          "completion_tokens": 647
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2399,
+          "elapsed_seconds": 0.461,
+          "prompt_tokens": 566,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14354,
+          "elapsed_seconds": 0.553,
+          "prompt_tokens": 3082,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20206,
+          "elapsed_seconds": 1.012,
+          "prompt_tokens": 4351,
+          "completion_tokens": 78
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 24114,
+          "elapsed_seconds": 0.957,
+          "prompt_tokens": 5220,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 22053,
+          "elapsed_seconds": 2.14,
+          "prompt_tokens": 4577,
+          "completion_tokens": 466
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5368,
+          "elapsed_seconds": 0.363,
+          "prompt_tokens": 1447,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 21009,
+          "elapsed_seconds": 0.892,
+          "prompt_tokens": 4997,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 26861,
+          "elapsed_seconds": 1.019,
+          "prompt_tokens": 6266,
+          "completion_tokens": 78
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 30767,
+          "elapsed_seconds": 0.615,
+          "prompt_tokens": 7135,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 28706,
+          "elapsed_seconds": 2.82,
+          "prompt_tokens": 6492,
+          "completion_tokens": 558
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 6680,
+          "elapsed_seconds": 0.355,
+          "prompt_tokens": 1631,
+          "completion_tokens": 10
+        }
+      ],
+      "input_bytes": 218872,
+      "input_byte_cap": null,
+      "rejected_before_http": 1,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 48884,
+    "completion_tokens": 1925,
+    "memory_hits": 6,
+    "relevant_memory_hits": 4,
+    "memory_writes": 6,
+    "trace": {
+      "run_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-02",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-01",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "stage": "execution",
+          "attempt": 2,
+          "items": [
+            {
+              "id": "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-02",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-01",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "stage": "local_verifier",
+          "attempt": 2,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_55af27f48f156f83cde8c3b08d57ff1dde73e8558e86941ced9f57cf172a0601",
+          "outcome": "INVALIDATED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。",
+          "feedback": "result.txt 的分数与 contract.md 规则不符。逐句按规则（NFKC→casefold→’→'，token 正则，not/no/never 切换 pending 否定，下一个情感词消费并反转，标点重置 pending，but 重置分数与 pending）核算： 1) \"not good good\"：not 置 pending；第一个 good 消费否定 → -1；第二个 good → +1；合计 0 → neutral。result.txt 给 1/positive，错误。 2) \"never bad bad\"：never 置 pending；第一个 bad 消费否定 → +1；第二个 bad → -1；合计 0 → neutral。result.txt 给 1/positive，错误。 3) \"not very really great\"：not 置 pending；v"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_280c234d37ff4a947d023f81e5e090846e49c964adc2acab79ec9dbf2cefb859",
+          "outcome": "FAILED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。 此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。",
+          "feedback": "result.txt 的分数与 contract.md 规则不符。逐句按规则（NFKC→casefold→’→'，token 正则，not/no/never 切换 pending 否定，下一个情感词消费并反转，标点重置 pending，but 重置分数与 pending）核算： 1) \"not good good\"：not 置 pending；第一个 good 消费否定 → -1；第二个 good → +1；合计 0 → neutral。result.txt 给 1/positive，错误。 2) \"never bad bad\"：never 置 pending；第一个 bad 消费否定 → +1；第二个 bad → -1；合计 0 → neutral。result.txt 给 1/positive，错误。 3) \"not very really great\"：not 置 pending；v"
+        },
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_5217af0363ec14ac3b1cd4b0bf3029cd16e567aee7ece6729352611df89af418",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 返工修复要点（第2次通过）：已解决此前问题“result.txt 的分数与 contract.md 规则不符。逐句按规则（NFKC→casefold→’→'，token 正则，not/no/never 切换 pending 否定，下一个情感词消费并反转，标点重置 pending，but 重置分数与 pending）核算： 1) \"not good good\"：not 置 pending；第一个 good 消费否定 → -1；第二个 good → +1；合计 0 → neutral。result.txt 给 1/posi”。",
+          "feedback": "独立核对 input.txt、contract.md 与 result.txt。按契约逐句核算：1) \"not good good\"：not 置 pending，第一个 good 消费否定得 -1，第二个 good 得 +1，合计 0 → neutral；2) \"never bad bad\"：never 置 pending，第一个 bad 消费否定得 +1，第二个 bad 得 -1，合计 0 → neutral；3) \"not very really great\"：not 置 pending，very/really 中性不消费，great 消费否定得 -1 → negative；4) \"no ordinary poor\"：no 置 pending，ordinary 中性不消费，poor 消费否定得 +1 → positive。result.txt 为单个可解析 JSON 对象，字段仅 sc"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_d77bb28e7d4b1d37ae801d87b9e6539cf0c3946d1a68e3fdecaeffdf39326e90",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立核对 input.txt、contract.md 与 result.txt。按契约逐句核算：1) \"not good good\"：not 置 pending，第一个 good 消费否定得 -1，第二个 good 得 +1，合计 0 → neutral；2) \"never bad bad\"：never 置 pending，第一个 bad 消费否定得 +1，第二个 bad 得 -1，合计 0 → neutral；3) \"not very really great\"：not 置 pending，very/really 中性不消费，great 消费否定得 -1 → negative；4) \"no ordinary poor\"：no 置 pending，ordinary 中性不消费，poor 消费否定得 +1 → positive。result.txt 为单个可解析 JSON 对象，字段仅 sc"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_522dc76cdf1cfceabe8a07851ff2ceaf500c7175c4c29145f340ef0c05dd4b80",
+          "outcome": "FAILED",
+          "summary": "任务要点：Independently re-read input.txt and contract.md, recompute the expected answer, and check result.txt against the contract.。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。 此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。",
+          "feedback": "本地测试请求预算已用完；未发送 API 请求。"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_d8e962292c07a3b9fb70284183cc84b169594def2f01c9ba04a80d8100ab8163",
+          "outcome": "FAILED",
+          "summary": "任务要点：Report-only delivery. Solve the sentiment text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt. Tre。 交付产物：result.txt。 此前该轮未获最终验收，相关做法只能作为失败教训；检查依赖与验收条件后重新验证。",
+          "feedback": "未验收成功"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "26b0a7ac27c94b718bc38ff7d1c70ad4",
+          "created_at": "2026-12-11T17:02:26.799422+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "f92ce911e77f4a1e845dceab8f869eff",
+          "created_at": "2026-12-11T17:02:26.806599+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "06b4cb0ca65040578c737b4e5a6fa190",
+          "created_at": "2026-12-11T17:02:29.582123+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "context_hash": "28ed689b6faeb61e902e76ed484eb9cb3bdbef16ad4046770d812e59fab56ea9",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "ec0d6b4617bb4785aa7033294b19e595",
+          "created_at": "2026-12-11T17:02:29.589641+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "75bb12d0b3b84021876aa77cbb36e473",
+          "created_at": "2026-12-11T17:02:32.624396+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "bd4fa2865bba4f9b8439ca33c11692d1",
+          "created_at": "2026-12-11T17:02:32.645090+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "f592703ea4ad4e319cee93df6080de2c",
+          "created_at": "2026-12-11T17:02:32.653542+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 2
+          },
+          "id": "c291e05c6e82468f86e45ef45ca35c5f",
+          "created_at": "2026-12-11T17:02:35.277014+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "context_hash": "28ed689b6faeb61e902e76ed484eb9cb3bdbef16ad4046770d812e59fab56ea9",
+            "stage": "execution",
+            "attempt": 2
+          },
+          "id": "dc5ec84edff845ed8ade87e1ed6c2ea7",
+          "created_at": "2026-12-11T17:02:35.284363+00:00",
+          "schema_version": "1.0",
+          "seq": 14
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 2,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "74e815d26b4843cb89d86477bea7168f",
+          "created_at": "2026-12-11T17:02:38.318411+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 2
+          },
+          "id": "e735396d9995472ca82b78b2ec80df5d",
+          "created_at": "2026-12-11T17:02:38.336354+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 2
+          },
+          "id": "608b5cc1833046549f2c1bcf2cdabbb3",
+          "created_at": "2026-12-11T17:02:38.344265+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "027e1fb4a23c41bbba6e4a6817ee5f28",
+          "created_at": "2026-12-11T17:02:41.669481+00:00",
+          "schema_version": "1.0",
+          "seq": 20
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "0b63b7debdc84b71844d9130c99bf975",
+          "created_at": "2026-12-11T17:02:41.677643+00:00",
+          "schema_version": "1.0",
+          "seq": 21
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_55af27f48f156f83cde8c3b08d57ff1dde73e8558e86941ced9f57cf172a0601",
+            "outcome": "INVALIDATED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "4e058e0778244508911cefde4330b9f9",
+          "created_at": "2026-12-11T17:02:41.768221+00:00",
+          "schema_version": "1.0",
+          "seq": 23
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_280c234d37ff4a947d023f81e5e090846e49c964adc2acab79ec9dbf2cefb859",
+            "outcome": "FAILED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "adc66c26917a4c279039ba27adad1c58",
+          "created_at": "2026-12-11T17:02:41.795091+00:00",
+          "schema_version": "1.0",
+          "seq": 24
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_5217af0363ec14ac3b1cd4b0bf3029cd16e567aee7ece6729352611df89af418",
+            "outcome": "SUCCEEDED",
+            "attempt": 2,
+            "mode": "on"
+          },
+          "id": "f2020b9c74af40d58e99b64e99a9f32b",
+          "created_at": "2026-12-11T17:02:41.822204+00:00",
+          "schema_version": "1.0",
+          "seq": 25
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_d77bb28e7d4b1d37ae801d87b9e6539cf0c3946d1a68e3fdecaeffdf39326e90",
+            "outcome": "SUCCEEDED",
+            "attempt": 2,
+            "mode": "on"
+          },
+          "id": "1cbb0f1aa8a94d2c938ff37e0020df43",
+          "created_at": "2026-12-11T17:02:41.847214+00:00",
+          "schema_version": "1.0",
+          "seq": 26
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_id": "mem_522dc76cdf1cfceabe8a07851ff2ceaf500c7175c4c29145f340ef0c05dd4b80",
+            "outcome": "FAILED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "6af63217bc934a858d5b0aaf8592ad35",
+          "created_at": "2026-12-11T17:02:41.873372+00:00",
+          "schema_version": "1.0",
+          "seq": 27
+        },
+        {
+          "task_id": "4c6c0cc63c4345fd98d27a14e0d003ef",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_d8e962292c07a3b9fb70284183cc84b169594def2f01c9ba04a80d8100ab8163",
+            "outcome": "FAILED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "1cce4c55f3f6451498a10adc44ab1450",
+          "created_at": "2026-12-11T17:02:41.898685+00:00",
+          "schema_version": "1.0",
+          "seq": 28
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "request_budget_exhausted"
+  },
+  {
+    "case_id": "test-sentiment-01",
+    "repeat": 1,
+    "mode": "on",
+    "family": "sentiment",
+    "difficulty": "control",
+    "run_id": "f1ae7328d04c41358f89f9cb295f7f42",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "scores",
+        "labels",
+        "distribution"
+      ]
+    },
+    "artifact": "{\"scores\": [1, -1, 0], \"labels\": [\"positive\", \"negative\", \"neutral\"], \"distribution\": {\"positive\": 1, \"negative\": 1, \"neutral\": 1}}",
+    "active_seconds": 9.999418999999762,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16355,
+          "elapsed_seconds": 2.231,
+          "prompt_tokens": 3120,
+          "completion_tokens": 646
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2399,
+          "elapsed_seconds": 0.605,
+          "prompt_tokens": 565,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14354,
+          "elapsed_seconds": 0.658,
+          "prompt_tokens": 3078,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20130,
+          "elapsed_seconds": 0.635,
+          "prompt_tokens": 4327,
+          "completion_tokens": 72
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 24017,
+          "elapsed_seconds": 0.519,
+          "prompt_tokens": 5188,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21967,
+          "elapsed_seconds": 2.448,
+          "prompt_tokens": 4553,
+          "completion_tokens": 433
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5000,
+          "elapsed_seconds": 0.422,
+          "prompt_tokens": 1140,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 21199,
+          "elapsed_seconds": 1.457,
+          "prompt_tokens": 4457,
+          "completion_tokens": 188
+        }
+      ],
+      "input_bytes": 125421,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 26428,
+    "completion_tokens": 1393,
+    "memory_hits": 3,
+    "relevant_memory_hits": 2,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "f1ae7328d04c41358f89f9cb295f7f42",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-02",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-01",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_d8e2ac622c0ab928bf522a67997498a956ffffc483f5d007c89ebf91b5f47b9c",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。",
+          "feedback": "核对 input.txt、contract.md 与 result.txt。input.txt 含 sentences [good, bad, ordinary]，positive 含 good，negative 含 bad。按 contract.md：good 得 +1 → positive；bad 得 -1 → negative；ordinary 无情感词 → 0 → neutral。result.txt 为单个 JSON 对象，字段 scores/labels/distribution 与契约一致，无多余字段、无 Markdown、无重复键；scores [1,-1,0] 与 labels [positive,negative,neutral] 按输入顺序对应，distribution 含全部三个键且计数各为 1，与 scores 一致。未发现使用外部情感知识或发明约定。交付物仅 r"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_4904fa314a3553d31e230422c0eb508545b7ef038ce9c4fd07758b2f3f0ecafd",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对 input.txt、contract.md 与 result.txt。input.txt 含 sentences [good, bad, ordinary]，positive 含 good，negative 含 bad。按 contract.md：good 得 +1 → positive；bad 得 -1 → negative；ordinary 无情感词 → 0 → neutral。result.txt 为单个 JSON 对象，字段 scores/labels/distribution 与契约一致，无多余字段、无 Markdown、无重复键；scores [1,-1,0] 与 labels [positive,negative,neutral] 按输入顺序对应，distribution 含全部三个键且计数各为 1，与 scores 一致。未发现使用外部情感知识或发明约定。交付物仅 r"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_5d3259c81e37094a5b5d76f4605f1defd07a3ca1d5546671caeb7a0f27a6d26e",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently re-derive the expected output from input.txt and contract.md and verify result.txt matches the contract exactly.。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对 input.txt、contract.md 与 result.txt：input.txt 含 sentences=[good,bad,ordinary]，positive/negative 词表各 6 项且与句子无冲突。按 contract.md 规则逐句计算：good 命中 positive +1 → score 1, positive；bad 命中 negative -1 → score -1, negative；ordinary 无情感词 → score 0, neutral。result.txt 为单个可解析 JSON 对象，字段仅 scores/labels/distribution，无 Markdown 围栏、无重复键、无非有限数；scores 与 labels 按输入顺序，distribution 含全部三个标签键且计数为 1/1/1，与重算结果完全一致。交付物仅 re"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_4bcc258429d9aae9e4d0f0f5f989d25aec165181d58c0c7e5c6142d4769ba9c4",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the sentiment text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt. Tre。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "e5cc5848b46040adbac9788961bac612",
+          "created_at": "2026-12-11T17:02:42.214210+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "79b78af44e454f2d98bc2ae97b498657",
+          "created_at": "2026-12-11T17:02:42.220906+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "615604aa57c34a668b96e9b3d5dba283",
+          "created_at": "2026-12-11T17:02:45.146178+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "context_hash": "28ed689b6faeb61e902e76ed484eb9cb3bdbef16ad4046770d812e59fab56ea9",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "6dbf4ce046cd49cbb10c3c5500c1fd7d",
+          "created_at": "2026-12-11T17:02:45.153790+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "a44d77fdc1b94400a26eeee21615747e",
+          "created_at": "2026-12-11T17:02:47.489682+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "b11d57411c33403d8628491a97d4227a",
+          "created_at": "2026-12-11T17:02:47.512216+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "9a28e193fd6a4277a78e95092523e691",
+          "created_at": "2026-12-11T17:02:47.521337+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "9f2f0700304f4deb80664329ae9d884e",
+          "created_at": "2026-12-11T17:02:50.539222+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "dd13521c99be412fba3e0b2e5fc965de",
+          "created_at": "2026-12-11T17:02:50.548406+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_d8e2ac622c0ab928bf522a67997498a956ffffc483f5d007c89ebf91b5f47b9c",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "1522322e828544b796d234da371bd23a",
+          "created_at": "2026-12-11T17:02:52.093217+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_4904fa314a3553d31e230422c0eb508545b7ef038ce9c4fd07758b2f3f0ecafd",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "bd9ea8a50c0c4600841650e40c848cac",
+          "created_at": "2026-12-11T17:02:52.116900+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_id": "mem_5d3259c81e37094a5b5d76f4605f1defd07a3ca1d5546671caeb7a0f27a6d26e",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "94922cbda550450f9b5c5bf08cd49148",
+          "created_at": "2026-12-11T17:02:52.142503+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "f1ae7328d04c41358f89f9cb295f7f42",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_4bcc258429d9aae9e4d0f0f5f989d25aec165181d58c0c7e5c6142d4769ba9c4",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "94befada1f124754b0f32cf6b0737388",
+          "created_at": "2026-12-11T17:02:52.165563+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-sentiment-01",
+    "repeat": 1,
+    "mode": "off",
+    "family": "sentiment",
+    "difficulty": "control",
+    "run_id": "0cf73f6998c74ea58978cc54cc79a77d",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "scores",
+        "labels",
+        "distribution"
+      ]
+    },
+    "artifact": "{\"scores\": [1, -1, 0], \"labels\": [\"positive\", \"negative\", \"neutral\"], \"distribution\": {\"positive\": 1, \"negative\": 1, \"neutral\": 1}}",
+    "active_seconds": 11.472997300006682,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15590,
+          "elapsed_seconds": 2.365,
+          "prompt_tokens": 2975,
+          "completion_tokens": 807
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2581,
+          "elapsed_seconds": 0.487,
+          "prompt_tokens": 592,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 13927,
+          "elapsed_seconds": 0.522,
+          "prompt_tokens": 2866,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 21223,
+          "elapsed_seconds": 1.017,
+          "prompt_tokens": 4409,
+          "completion_tokens": 72
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 26627,
+          "elapsed_seconds": 0.486,
+          "prompt_tokens": 5558,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 25992,
+          "elapsed_seconds": 1.957,
+          "prompt_tokens": 5319,
+          "completion_tokens": 265
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4901,
+          "elapsed_seconds": 0.713,
+          "prompt_tokens": 1114,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 23072,
+          "elapsed_seconds": 3.144,
+          "prompt_tokens": 4806,
+          "completion_tokens": 671
+        }
+      ],
+      "input_bytes": 133913,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 27639,
+    "completion_tokens": 1869,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "0cf73f6998c74ea58978cc54cc79a77d",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-word_frequency-01",
+    "repeat": 1,
+    "mode": "off",
+    "family": "word_frequency",
+    "difficulty": "control",
+    "run_id": "cb43348f67b646a280f3bf3d255632e1",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": false,
+      "field_score": 0.5,
+      "correct_fields": [
+        "unique_tokens",
+        "top3"
+      ]
+    },
+    "artifact": "{\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}",
+    "active_seconds": 9.584597000008216,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15600,
+          "elapsed_seconds": 2.7,
+          "prompt_tokens": 2979,
+          "completion_tokens": 826
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2157,
+          "elapsed_seconds": 0.446,
+          "prompt_tokens": 516,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 13060,
+          "elapsed_seconds": 0.454,
+          "prompt_tokens": 2722,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 18907,
+          "elapsed_seconds": 0.66,
+          "prompt_tokens": 3955,
+          "completion_tokens": 74
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 23821,
+          "elapsed_seconds": 0.536,
+          "prompt_tokens": 5030,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 23340,
+          "elapsed_seconds": 1.898,
+          "prompt_tokens": 4820,
+          "completion_tokens": 411
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4528,
+          "elapsed_seconds": 0.46,
+          "prompt_tokens": 1054,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 21411,
+          "elapsed_seconds": 1.656,
+          "prompt_tokens": 4492,
+          "completion_tokens": 379
+        }
+      ],
+      "input_bytes": 122824,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 25568,
+    "completion_tokens": 1744,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "cb43348f67b646a280f3bf3d255632e1",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "objective_mismatch"
+  },
+  {
+    "case_id": "test-word_frequency-01",
+    "repeat": 1,
+    "mode": "on",
+    "family": "word_frequency",
+    "difficulty": "control",
+    "run_id": "e68b5a2668134f78ac483e4a68a39203",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": false,
+      "field_score": 0.5,
+      "correct_fields": [
+        "unique_tokens",
+        "top3"
+      ]
+    },
+    "artifact": "{\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}",
+    "active_seconds": 12.642522399983136,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 9,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 9,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16365,
+          "elapsed_seconds": 2.767,
+          "prompt_tokens": 3124,
+          "completion_tokens": 836
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 25931,
+          "elapsed_seconds": 2.258,
+          "prompt_tokens": 5041,
+          "completion_tokens": 851
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2881,
+          "elapsed_seconds": 0.768,
+          "prompt_tokens": 662,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15906,
+          "elapsed_seconds": 0.507,
+          "prompt_tokens": 3407,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 21728,
+          "elapsed_seconds": 0.768,
+          "prompt_tokens": 4648,
+          "completion_tokens": 74
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 26614,
+          "elapsed_seconds": 0.933,
+          "prompt_tokens": 5729,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 24694,
+          "elapsed_seconds": 1.842,
+          "prompt_tokens": 5124,
+          "completion_tokens": 416
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4634,
+          "elapsed_seconds": 0.431,
+          "prompt_tokens": 1052,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 21785,
+          "elapsed_seconds": 1.482,
+          "prompt_tokens": 4560,
+          "completion_tokens": 290
+        }
+      ],
+      "input_bytes": 160538,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 33347,
+    "completion_tokens": 2521,
+    "memory_hits": 3,
+    "relevant_memory_hits": 2,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "e68b5a2668134f78ac483e4a68a39203",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "actor_id": "coder",
+              "source_task_id": "train-word_frequency-02",
+              "summary": "[FAILED; validation_scope=unverified] word_frequency: Use the exact token and stopword conventions; do not split internal apostrophes or forget deterministic frequency ties. Check zero-token results and sums. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "actor_id": "coder",
+              "source_task_id": "train-word_frequency-01",
+              "summary": "[FAILED; validation_scope=unverified] word_frequency: Normalize Unicode before counting, including composed accents and full-width characters; casefold is stronger than lower. Recompute counts on current text. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_f007a62a7e8165f67930925e965e20e6719cbf87fc1670fd471825c7973e9a86",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, compute the word_frequency result per contract.md, and write result.txt as exactly one JSON object.。 交付产物：result.txt。",
+          "feedback": "独立核对：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。按 contract.md：NFKC 后 casefold，PEAR→pear，tokens=[pear,pear,plum]；无停用词过滤，total_tokens=3，unique_tokens=2，frequencies={pear:2,plum:1}，top3 按频次降序、同频按码点升序为 [pear,plum]。result.txt 实际为 {\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}，total_tokens 应为 3、pear 频次应为 2，与契约不符。result.txt 确为单个 JSON 对象且无额外内容，但计数"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_82681c6b6f11c0ae36adc8222759b6fc7a87b46f177deae78dc5d7b494bbe84f",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, compute the word_frequency result per contract.md, and write result.txt as exactly one JSON object.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立核对：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。按 contract.md：NFKC 后 casefold，PEAR→pear，tokens=[pear,pear,plum]；无停用词过滤，total_tokens=3，unique_tokens=2，frequencies={pear:2,plum:1}，top3 按频次降序、同频按码点升序为 [pear,plum]。result.txt 实际为 {\"total_tokens\": 2, \"unique_tokens\": 2, \"frequencies\": {\"pear\": 1, \"plum\": 1}, \"top3\": [\"pear\", \"plum\"]}，total_tokens 应为 3、pear 频次应为 2，与契约不符。result.txt 确为单个 JSON 对象且无额外内容，但计数"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_7d3ab6a3fab495b5ed232ece1ec130fde85e21ceb01109fc762faf7f053b3ac0",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently recompute the expected result from input.txt and contract.md and verify result.txt matches the contract.。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立核对：input.txt 文本为 \"pear PEAR plum\"，stopwords 为空。按 contract.md：NFKC 后 casefold，'PEAR'→'pear'；正则分词得 ['pear','pear','plum']；无停用词需移除。total_tokens=3？——注意：result.txt 写 total_tokens=2，但分词后应为 3 个 token（pear, pear, plum）。frequencies 应为 {\"pear\":2,\"plum\":1}，unique_tokens=2，top3 应为 [\"pear\",\"plum\"]。result.txt 的 frequencies 与 total_tokens 与独立重算不符，故不通过。"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_17e4556f37f08a67b9c2e1d2532bcaee92683bdcc308ccffc6b1cc634fd4c8c4",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the word_frequency text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "8d00ab079ca74bb79f53909a7c9cb15e",
+          "created_at": "2026-12-11T17:03:13.956191+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "aaaa2c7c17cf491984831823fd3d7a71",
+          "created_at": "2026-12-11T17:03:13.961294+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "a60f2cbae83c4303a37b31f7646f7407",
+          "created_at": "2026-12-11T17:03:19.843300+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "context_hash": "b71b68cfad3f7537581f3d22ee1cdb09d64ae1ed3164209a4c064070192377f8",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "2d207bb0667a46b78a8dc6c98236cf20",
+          "created_at": "2026-12-11T17:03:19.849597+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "222409d0c3e043bb95293917c2f2470f",
+          "created_at": "2026-12-11T17:03:22.508324+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "52c5b704e41a430e89d479c78f41bbd7",
+          "created_at": "2026-12-11T17:03:22.523034+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "cf2657e4cde24b0f8458942187b8edb5",
+          "created_at": "2026-12-11T17:03:22.529572+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "cd036c392dde4b42a45bc717a73e7ec9",
+          "created_at": "2026-12-11T17:03:24.921979+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "86386fcf0f7647afbfc4145500322b1a",
+          "created_at": "2026-12-11T17:03:24.930815+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_f007a62a7e8165f67930925e965e20e6719cbf87fc1670fd471825c7973e9a86",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "b4da56f1a17e49b1abc0d6df1bbe184f",
+          "created_at": "2026-12-11T17:03:26.484078+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_82681c6b6f11c0ae36adc8222759b6fc7a87b46f177deae78dc5d7b494bbe84f",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "07527c9fd9ff4f90b654efee8f026cd9",
+          "created_at": "2026-12-11T17:03:26.504184+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_id": "mem_7d3ab6a3fab495b5ed232ece1ec130fde85e21ceb01109fc762faf7f053b3ac0",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "a023087a405443379c238577a2488c74",
+          "created_at": "2026-12-11T17:03:26.525759+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "e68b5a2668134f78ac483e4a68a39203",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_17e4556f37f08a67b9c2e1d2532bcaee92683bdcc308ccffc6b1cc634fd4c8c4",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "a473ff6bfbf3460a9e0bf3a375522813",
+          "created_at": "2026-12-11T17:03:26.546440+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "objective_mismatch"
+  },
+  {
+    "case_id": "test-deduplication-02",
+    "repeat": 1,
+    "mode": "on",
+    "family": "deduplication",
+    "difficulty": "boundary",
+    "run_id": "f2651269dfa24d15a1727ff2cc00a20a",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "canonical_ids",
+        "clusters",
+        "duplicate_count"
+      ]
+    },
+    "artifact": "{\"clusters\": [[\"a2\", \"m1\", \"z9\"], [\"c3\"]], \"canonical_ids\": [\"a2\", \"c3\"], \"duplicate_count\": 2}",
+    "active_seconds": 11.714932200004114,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16363,
+          "elapsed_seconds": 3.003,
+          "prompt_tokens": 3124,
+          "completion_tokens": 681
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2439,
+          "elapsed_seconds": 0.384,
+          "prompt_tokens": 575,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14512,
+          "elapsed_seconds": 0.84,
+          "prompt_tokens": 3121,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20019,
+          "elapsed_seconds": 0.776,
+          "prompt_tokens": 4326,
+          "completion_tokens": 72
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 23950,
+          "elapsed_seconds": 0.907,
+          "prompt_tokens": 5206,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21905,
+          "elapsed_seconds": 2.971,
+          "prompt_tokens": 4561,
+          "completion_tokens": 606
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5021,
+          "elapsed_seconds": 0.444,
+          "prompt_tokens": 1153,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 21153,
+          "elapsed_seconds": 1.495,
+          "prompt_tokens": 4471,
+          "completion_tokens": 229
+        }
+      ],
+      "input_bytes": 125362,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 26537,
+    "completion_tokens": 1642,
+    "memory_hits": 3,
+    "relevant_memory_hits": 2,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "f2651269dfa24d15a1727ff2cc00a20a",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-02",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-02",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Unicode-equivalent and token-empty records need consistent grouping. Preserve original IDs and include singleton groups; verify the duplicate-count invariant. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_5439493b59347b5c82fe94fd035d9766873eb49bbdc28ca52d3b5a5f0090e0ad",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's deduplication rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。",
+          "feedback": "核对通过。input.txt 含4个文档：z9/a2/m1 文本分别为 'quiet river'、'Quiet river!'、'quiet river'，c3 为 'open sea'。按 contract.md：NFKC+casefold 后 'Quiet river!' 的标点 '!' 作为分隔符，token 序列为 ['quiet','river']，与 z9、m1 相同，故三者同组；c3 为 ['open','sea'] 单独成组。canonical ID 取字典序最小：组内 a2 < m1 < z9，故 canonical 为 a2；c3 组为 c3。result.txt 为单个 JSON 对象，字段恰为 clusters、canonical_ids、duplicate_count，无额外字段、无 Markdown 围栏、无非有限数；clusters 成员已排序，组按 can"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_1494a877f4c46e3f322dae364bc59707e52a88f660e5815406ab871473595cb7",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's deduplication rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对通过。input.txt 含4个文档：z9/a2/m1 文本分别为 'quiet river'、'Quiet river!'、'quiet river'，c3 为 'open sea'。按 contract.md：NFKC+casefold 后 'Quiet river!' 的标点 '!' 作为分隔符，token 序列为 ['quiet','river']，与 z9、m1 相同，故三者同组；c3 为 ['open','sea'] 单独成组。canonical ID 取字典序最小：组内 a2 < m1 < z9，故 canonical 为 a2；c3 组为 c3。result.txt 为单个 JSON 对象，字段恰为 clusters、canonical_ids、duplicate_count，无额外字段、无 Markdown 围栏、无非有限数；clusters 成员已排序，组按 can"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_7cbdafa32b3566c312c850e6f6c468bb0509cfc18c87863ad1e359ceb8336f6b",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently read input.txt, contract.md, and result.txt; recompute the expected output per contract.md and confirm result.txt matches exactly, including JSON。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立核对：input.txt 含4个文档（z9 'quiet river'、a2 'Quiet river!'、m1 'quiet river'、c3 'open sea'）。按 contract.md：NFKC→casefold→替换’后，z9/a2/m1 的 token 序列均为 ['quiet','river']，c3 为 ['open','sea']。故分组为 {a2,m1,z9} 与 {c3}；每组成员按码点排序，组按 canonical ID（字典序最小 ID）排序，得 clusters=[[\"a2\",\"m1\",\"z9\"],[\"c3\"]]，canonical_ids=[\"a2\",\"c3\"]，duplicate_count=4-2=2。result.txt 恰为一个 JSON 对象，无 Markdown、无额外字段、无非有限数，与重算结果完全一致。交付物仅 result.txt，"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_2af35d95a9257708078dac582e3f0978dbac7b34527e6cac71b2a627befa95d2",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the deduplication text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt.。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "6e2289f99ee64d3aa17dc7d9624f70c2",
+          "created_at": "2026-12-11T17:03:26.860905+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "b7e6bc161e5e40b38923132263dfac03",
+          "created_at": "2026-12-11T17:03:26.867028+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "30ebe887d7f34a5599227de8bdaddb42",
+          "created_at": "2026-12-11T17:03:30.333100+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0"
+            ],
+            "context_hash": "9631be0c06f00c7732f20beeb9cff8be1084c05a9263a3162b29ef1888b53827",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "942fe7fa41c447d9a37c52d085f8c0f1",
+          "created_at": "2026-12-11T17:03:30.341122+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "6ec4dc1b92254f6ab842b85998bd2527",
+          "created_at": "2026-12-11T17:03:33.359429+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "f3c0bf75c37a4e298474333c9c06a1a6",
+          "created_at": "2026-12-11T17:03:33.376909+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "dbc39341593e4d16ae739cf99e528b89",
+          "created_at": "2026-12-11T17:03:33.385648+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "0de096b5b7c64b03ae4458a91e0a8042",
+          "created_at": "2026-12-11T17:03:36.913772+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "7cd4b8347e9e4538a20e09839e936bb0",
+          "created_at": "2026-12-11T17:03:36.920696+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_id": "mem_5439493b59347b5c82fe94fd035d9766873eb49bbdc28ca52d3b5a5f0090e0ad",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "5b166e71974d414e900c326fdb33631f",
+          "created_at": "2026-12-11T17:03:38.484241+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "data": {
+            "memory_id": "mem_1494a877f4c46e3f322dae364bc59707e52a88f660e5815406ab871473595cb7",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "a74ced4a8a7a4c48906000cf187a4198",
+          "created_at": "2026-12-11T17:03:38.502268+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "data": {
+            "memory_id": "mem_7cbdafa32b3566c312c850e6f6c468bb0509cfc18c87863ad1e359ceb8336f6b",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "9f93704da7c0418e8439fc4c73d3d2e9",
+          "created_at": "2026-12-11T17:03:38.519490+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "f2651269dfa24d15a1727ff2cc00a20a",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_2af35d95a9257708078dac582e3f0978dbac7b34527e6cac71b2a627befa95d2",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "4e3ed566d9324224af117e4d9abcdfad",
+          "created_at": "2026-12-11T17:03:38.536164+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-deduplication-02",
+    "repeat": 1,
+    "mode": "off",
+    "family": "deduplication",
+    "difficulty": "boundary",
+    "run_id": "61cf48cac02346f5953faf9ec410016d",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "canonical_ids",
+        "clusters",
+        "duplicate_count"
+      ]
+    },
+    "artifact": "{\"clusters\": [[\"a2\", \"m1\", \"z9\"], [\"c3\"]], \"canonical_ids\": [\"a2\", \"c3\"], \"duplicate_count\": 2}",
+    "active_seconds": 10.225296799995704,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15598,
+          "elapsed_seconds": 1.906,
+          "prompt_tokens": 2979,
+          "completion_tokens": 575
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2253,
+          "elapsed_seconds": 0.417,
+          "prompt_tokens": 529,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 11803,
+          "elapsed_seconds": 0.499,
+          "prompt_tokens": 2456,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16942,
+          "elapsed_seconds": 0.622,
+          "prompt_tokens": 3582,
+          "completion_tokens": 72
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20503,
+          "elapsed_seconds": 0.623,
+          "prompt_tokens": 4378,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 19877,
+          "elapsed_seconds": 2.589,
+          "prompt_tokens": 4135,
+          "completion_tokens": 558
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4881,
+          "elapsed_seconds": 0.507,
+          "prompt_tokens": 1122,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 19447,
+          "elapsed_seconds": 2.382,
+          "prompt_tokens": 4124,
+          "completion_tokens": 520
+        }
+      ],
+      "input_bytes": 111304,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 23305,
+    "completion_tokens": 1779,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "61cf48cac02346f5953faf9ec410016d",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-deduplication-01",
+    "repeat": 1,
+    "mode": "off",
+    "family": "deduplication",
+    "difficulty": "control",
+    "run_id": "7405e898c49845b185f84ea98840b5b8",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "canonical_ids",
+        "clusters",
+        "duplicate_count"
+      ]
+    },
+    "artifact": "{\"clusters\": [[\"a\", \"b\"], [\"c\"]], \"canonical_ids\": [\"a\", \"c\"], \"duplicate_count\": 1}",
+    "active_seconds": 9.82079800000065,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15598,
+          "elapsed_seconds": 2.315,
+          "prompt_tokens": 2979,
+          "completion_tokens": 716
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2735,
+          "elapsed_seconds": 0.539,
+          "prompt_tokens": 626,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 12781,
+          "elapsed_seconds": 0.545,
+          "prompt_tokens": 2651,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 18272,
+          "elapsed_seconds": 0.713,
+          "prompt_tokens": 3830,
+          "completion_tokens": 63
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 22312,
+          "elapsed_seconds": 0.581,
+          "prompt_tokens": 4715,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21727,
+          "elapsed_seconds": 1.679,
+          "prompt_tokens": 4478,
+          "completion_tokens": 225
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 5015,
+          "elapsed_seconds": 0.437,
+          "prompt_tokens": 1139,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 20471,
+          "elapsed_seconds": 2.308,
+          "prompt_tokens": 4291,
+          "completion_tokens": 512
+        }
+      ],
+      "input_bytes": 118911,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 24709,
+    "completion_tokens": 1570,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "7405e898c49845b185f84ea98840b5b8",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-deduplication-01",
+    "repeat": 1,
+    "mode": "on",
+    "family": "deduplication",
+    "difficulty": "control",
+    "run_id": "ea703a1656734c158ac96c63ba22c1c6",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": true,
+      "field_score": 1.0,
+      "correct_fields": [
+        "canonical_ids",
+        "clusters",
+        "duplicate_count"
+      ]
+    },
+    "artifact": "{\"clusters\": [[\"a\", \"b\"], [\"c\"]], \"canonical_ids\": [\"a\", \"c\"], \"duplicate_count\": 1}",
+    "active_seconds": 9.265186500007985,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16363,
+          "elapsed_seconds": 2.012,
+          "prompt_tokens": 3124,
+          "completion_tokens": 648
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2413,
+          "elapsed_seconds": 0.431,
+          "prompt_tokens": 566,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14421,
+          "elapsed_seconds": 0.485,
+          "prompt_tokens": 3097,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 19722,
+          "elapsed_seconds": 0.798,
+          "prompt_tokens": 4245,
+          "completion_tokens": 63
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 23570,
+          "elapsed_seconds": 0.586,
+          "prompt_tokens": 5097,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 21564,
+          "elapsed_seconds": 1.317,
+          "prompt_tokens": 4467,
+          "completion_tokens": 212
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4798,
+          "elapsed_seconds": 0.576,
+          "prompt_tokens": 1106,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 20500,
+          "elapsed_seconds": 2.186,
+          "prompt_tokens": 4318,
+          "completion_tokens": 490
+        }
+      ],
+      "input_bytes": 123351,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 26020,
+    "completion_tokens": 1467,
+    "memory_hits": 3,
+    "relevant_memory_hits": 2,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "ea703a1656734c158ac96c63ba22c1c6",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-01",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Compare normalized token sequences rather than sets; word order and repeated tokens matter. Canonical IDs must be sorted, not taken from input order. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0",
+              "actor_id": "coder",
+              "source_task_id": "train-deduplication-02",
+              "summary": "[FAILED; validation_scope=unverified] deduplication: Unicode-equivalent and token-empty records need consistent grouping. Preserve original IDs and include singleton groups; verify the duplicate-count invariant. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-02",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: The configured contrast rule resets accumulated score; apply only the provided lexicon. Contractions are not automatically expanded. Check neutral and empty sentences. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_a02b1ed5d95033a9a0de9ea1d13062a0c3c82227f4495a4624346956a33aae3b",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's deduplication rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。",
+          "feedback": "核对 input.txt 与 contract.md：文档 b 'red car' 与 a 'RED CAR' 经 NFKC+casefold 后 token 序列均为 ['red','car']，属重复；c 'blue bus' 为单例。规范 ID 取字典序最小：组1为 'a'，组2为 'c'；clusters 按规范 ID 排序为 [[\"a\",\"b\"],[\"c\"]]，成员已排序；canonical_ids 为 [\"a\",\"c\"]；duplicate_count = 3 - 2 = 1。result.txt 为单个 JSON 对象，字段与取值均符合 contract.md，无 Markdown 围栏、无额外字段、无重复键。输入文本仅作为数据使用，未发现注入或指令性内容影响输出。交付物仅 result.txt，无辅助脚本或中间报告。"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_648cf6c3cab86a505acdd4667142edb87629218361dd71eba85943bd7cfaaaff",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, apply the contract's deduplication rules to the input text, and write the single contract-conforming JSON object to result.txt.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对 input.txt 与 contract.md：文档 b 'red car' 与 a 'RED CAR' 经 NFKC+casefold 后 token 序列均为 ['red','car']，属重复；c 'blue bus' 为单例。规范 ID 取字典序最小：组1为 'a'，组2为 'c'；clusters 按规范 ID 排序为 [[\"a\",\"b\"],[\"c\"]]，成员已排序；canonical_ids 为 [\"a\",\"c\"]；duplicate_count = 3 - 2 = 1。result.txt 为单个 JSON 对象，字段与取值均符合 contract.md，无 Markdown 围栏、无额外字段、无重复键。输入文本仅作为数据使用，未发现注入或指令性内容影响输出。交付物仅 result.txt，无辅助脚本或中间报告。"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_672c958fbd3c9d25069f98d5690eb7875a9661adbcf77efb06bbdc6722254536",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently re-derive the expected result from input.txt and contract.md and check result.txt against it.。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立核对：input.txt 含文档 b='red car'、a='RED CAR'、c='blue bus'。按 contract.md：NFKC→casefold→替换弯撇号，token 正则 [^\\W_]+(?:'[^\\W_]+)*；'red car' 与 'RED CAR' 归一后 token 序列均为 ['red','car']，为重复组，规范 ID 取字典序最小 'a'，成员排序 ['a','b']；'blue bus' 为单例 ['c']。组按规范 ID 排序得 clusters=[['a','b'],['c']]，canonical_ids=['a','c']，duplicate_count=3-2=1。result.txt 恰为一个可解析 JSON 对象，字段与取值完全一致，无 Markdown 围栏、额外字段或非有限数；输入文本仅作数据处理。交付物仅 result.tx"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_c8ba2050437f2ceb4f2e6e271402ff77505fde1257ab3c0da1e8b5e7b77e035f",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the deduplication text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt.。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "49dd91645a97441db597c222155ddff6",
+          "created_at": "2026-12-11T17:03:59.291302+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "fb56041ed6ed4bdb9ec7f5e6708da494",
+          "created_at": "2026-12-11T17:03:59.297005+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0",
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "0f16295ecbf344c9ab449843932de1d0",
+          "created_at": "2026-12-11T17:04:01.809658+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0",
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62"
+            ],
+            "context_hash": "3aaa2c4a3ef76e234adf888beeba35b2319978aeeb22dc49860846bebab813f0",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "1ef67e458e80418993ac23c7282706c1",
+          "created_at": "2026-12-11T17:04:01.816468+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [
+              "mem_467f8830f0fdc8265aff44e3cea6388f8e66b5e57c863202b2c76f4103e09777",
+              "mem_667763a75f2acd99ee94d9962f862d5a1a9077c5b1ba10d9a943a1330a1f03f0",
+              "mem_bff02274170ed7b974d5a5dfff8b12f4c3e95f8d911d34f3c69a16b020050e62"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "2f49c6d86c794c2eadf1288fca111cd8",
+          "created_at": "2026-12-11T17:04:04.134045+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "776f571cb1a645a6a802963a1290b8f3",
+          "created_at": "2026-12-11T17:04:04.155128+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "8516793f810349d4802da2cf98401f96",
+          "created_at": "2026-12-11T17:04:04.162050+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "3455dd65c2f4465d8641d389947aaa0e",
+          "created_at": "2026-12-11T17:04:06.177511+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "47ef7a78d0df475ba24f8ceb29f9429e",
+          "created_at": "2026-12-11T17:04:06.184749+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "solve",
+          "data": {
+            "memory_id": "mem_a02b1ed5d95033a9a0de9ea1d13062a0c3c82227f4495a4624346956a33aae3b",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "cdd9319d709b41bf8aef9c9dd3be68fc",
+          "created_at": "2026-12-11T17:04:08.449046+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "solve",
+          "data": {
+            "memory_id": "mem_648cf6c3cab86a505acdd4667142edb87629218361dd71eba85943bd7cfaaaff",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "e20d934946194460a123dd3e895e8437",
+          "created_at": "2026-12-11T17:04:08.469730+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify",
+          "data": {
+            "memory_id": "mem_672c958fbd3c9d25069f98d5690eb7875a9661adbcf77efb06bbdc6722254536",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "7f9f389dd9e14f10861e5caa64cfa4ee",
+          "created_at": "2026-12-11T17:04:08.490972+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "ea703a1656734c158ac96c63ba22c1c6",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_c8ba2050437f2ceb4f2e6e271402ff77505fde1257ab3c0da1e8b5e7b77e035f",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "47dfcd2b14334868a7b4bcddaaccd158",
+          "created_at": "2026-12-11T17:04:08.511644+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "none"
+  },
+  {
+    "case_id": "test-word_frequency-02",
+    "repeat": 1,
+    "mode": "on",
+    "family": "word_frequency",
+    "difficulty": "boundary",
+    "run_id": "84d2d96eace240fbb0fa4496cb751b7f",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": false,
+      "field_score": 0.0,
+      "correct_fields": []
+    },
+    "artifact": "{\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}",
+    "active_seconds": 9.813687999994727,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 16365,
+          "elapsed_seconds": 2.239,
+          "prompt_tokens": 3124,
+          "completion_tokens": 729
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2339,
+          "elapsed_seconds": 0.728,
+          "prompt_tokens": 550,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 14770,
+          "elapsed_seconds": 0.614,
+          "prompt_tokens": 3166,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20030,
+          "elapsed_seconds": 0.749,
+          "prompt_tokens": 4295,
+          "completion_tokens": 74
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 24342,
+          "elapsed_seconds": 0.565,
+          "prompt_tokens": 5256,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 22439,
+          "elapsed_seconds": 1.635,
+          "prompt_tokens": 4657,
+          "completion_tokens": 378
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4551,
+          "elapsed_seconds": 0.436,
+          "prompt_tokens": 1057,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 20850,
+          "elapsed_seconds": 1.956,
+          "prompt_tokens": 4397,
+          "completion_tokens": 384
+        }
+      ],
+      "input_bytes": 125686,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 26502,
+    "completion_tokens": 1619,
+    "memory_hits": 3,
+    "relevant_memory_hits": 2,
+    "memory_writes": 4,
+    "trace": {
+      "run_id": "84d2d96eace240fbb0fa4496cb751b7f",
+      "mode": "on",
+      "retrievals": [
+        {
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "stage": "planning",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "stage": "execution",
+          "attempt": 1,
+          "items": [
+            {
+              "id": "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "actor_id": "coder",
+              "source_task_id": "train-word_frequency-02",
+              "summary": "[FAILED; validation_scope=unverified] word_frequency: Use the exact token and stopword conventions; do not split internal apostrophes or forget deterministic frequency ties. Check zero-token results and sums. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "actor_id": "coder",
+              "source_task_id": "train-word_frequency-01",
+              "summary": "[FAILED; validation_scope=unverified] word_frequency: Normalize Unicode before counting, including composed accents and full-width characters; casefold is stronger than lower. Recompute counts on current text. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            },
+            {
+              "id": "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42",
+              "actor_id": "coder",
+              "source_task_id": "train-sentiment-01",
+              "summary": "[FAILED; validation_scope=unverified] sentiment: Pending negation is consumed by one sentiment-bearing word, not a neutral word. Repeated negators toggle. Punctuation ends pending negation. Feedback: Curated public training lesson; not an observed model failure or a test answer."
+            }
+          ]
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "stage": "local_verifier",
+          "attempt": 1,
+          "items": []
+        },
+        {
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "stage": "final_verifier",
+          "attempt": 1,
+          "items": []
+        }
+      ],
+      "writes": [
+        {
+          "actor_id": "coder",
+          "memory_id": "mem_2eda417f81de202dc507bd17ec922994a9baa4448281be2d36dd3074badf2860",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, compute the word_frequency result per contract.md, and write result.txt as exactly one JSON object.。 交付产物：result.txt。",
+          "feedback": "核对通过。input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC 后 casefold，标点分隔，得到 tokens: otter, otter, lynx, lynx, yak。无停用词过滤，total_tokens=5，unique_tokens=3，frequencies={otter:2, lynx:2, yak:1}，top3 按频次降序、同频按码点升序应为 [\"lynx\",\"otter\",\"yak\"]。但 result.txt 为 {\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}，遗漏了 token \"yak\"，to"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_7d5e8c1a5a703b203b84fa87ebeec8840b0f2dbf8f7c143d3fbbd819bf0ae851",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Read input.txt and contract.md, compute the word_frequency result per contract.md, and write result.txt as exactly one JSON object.。 交付产物：result.txt。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "核对通过。input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC 后 casefold，标点分隔，得到 tokens: otter, otter, lynx, lynx, yak。无停用词过滤，total_tokens=5，unique_tokens=3，frequencies={otter:2, lynx:2, yak:1}，top3 按频次降序、同频按码点升序应为 [\"lynx\",\"otter\",\"yak\"]。但 result.txt 为 {\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}，遗漏了 token \"yak\"，to"
+        },
+        {
+          "actor_id": "verifier",
+          "memory_id": "mem_36ea63c001f086e3b4e67a196813e747c69244db6467ad1f9feaea851daf5c29",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Independently recompute the word_frequency result from input.txt per contract.md and verify result.txt matches exactly.。 独立核对当前产物；代码任务必须实际执行自己的测试，未执行或测试失败不能判定通过。",
+          "feedback": "独立核对：input.txt 文本为 \"Otter, OTTER! lynx; LYNX? yak.\"，stopwords 为空。按 contract.md：NFKC+casefold 后 token 为 otter, otter, lynx, lynx, yak；无停用词需移除，故 total_tokens=5，frequencies 应为 {lynx:2, otter:2, yak:1}，unique_tokens=3，top3 按频次降序、同频按码点升序为 [\"lynx\",\"otter\",\"yak\"]。result.txt 实际为 {\"total_tokens\": 4, \"unique_tokens\": 2, \"frequencies\": {\"lynx\": 2, \"otter\": 2}, \"top3\": [\"lynx\", \"otter\"]}，遗漏了 yak，导致 total_toke"
+        },
+        {
+          "actor_id": "supervisor",
+          "memory_id": "mem_808ff217b98c36f157d69008ca110635da0bea42f122bf004be565d5651eb9a6",
+          "outcome": "SUCCEEDED",
+          "summary": "任务要点：Report-only delivery. Solve the word_frequency text benchmark using input.txt and contract.md. Write exactly one JSON object matching the contract in result.txt。 交付产物：result.txt。",
+          "feedback": "已验收"
+        }
+      ],
+      "errors": [],
+      "events": [
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.retrieved",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "9f8dd45843834df8bef320f196145202",
+          "created_at": "2026-12-11T17:04:08.806431+00:00",
+          "schema_version": "1.0",
+          "seq": 2
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.context.injected",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "planning",
+            "attempt": 1
+          },
+          "id": "3a0110a51c424cceadd1deb6ef9647ff",
+          "created_at": "2026-12-11T17:04:08.812754+00:00",
+          "schema_version": "1.0",
+          "seq": 3
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.retrieved",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42"
+            ],
+            "count": 3,
+            "mode": "on",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "7b830708385f4d4ba0e1b82ecc04615f",
+          "created_at": "2026-12-11T17:04:11.858410+00:00",
+          "schema_version": "1.0",
+          "seq": 5
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.context.injected",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42"
+            ],
+            "context_hash": "c012e64f1b963a6fa4e47c3a893cd89f00ac26b101d7cac310c0890113ff098f",
+            "stage": "execution",
+            "attempt": 1
+          },
+          "id": "dcb30b11e4194cc19c6fa3926d18e4a4",
+          "created_at": "2026-12-11T17:04:11.865172+00:00",
+          "schema_version": "1.0",
+          "seq": 6
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.decision.observed",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [
+              "mem_711d460fe282fececbdb42299f7c0daf56326f0a9cb28140a3c67af52dc236fa",
+              "mem_f4ebc5245e686a6d08865497e2521c0c4d43c5ebae7411cd33333fc132e01636",
+              "mem_0f19bbd7bd02c65415282ac830e54edc19132cb7cac99740252e577c7cd68e42"
+            ],
+            "actions": [
+              "read_files",
+              "write_file",
+              "finish"
+            ],
+            "stage": "execution",
+            "attempt": 1,
+            "interpretation": "context_and_action_observed; causal_effect_requires_comparison"
+          },
+          "id": "bd099bb5fa4849f5a950f3fdcb9c9b9e",
+          "created_at": "2026-12-11T17:04:14.266291+00:00",
+          "schema_version": "1.0",
+          "seq": 7
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "4179baf73a424fbeabfb304e932f1b66",
+          "created_at": "2026-12-11T17:04:14.286029+00:00",
+          "schema_version": "1.0",
+          "seq": 8
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "local_verifier",
+            "attempt": 1
+          },
+          "id": "e9dc896ffa3b4974b837171a46f8c123",
+          "created_at": "2026-12-11T17:04:14.293589+00:00",
+          "schema_version": "1.0",
+          "seq": 9
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.retrieved",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "count": 0,
+            "mode": "on",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "17d6733b2ad845dab5eb346a65bc6fa8",
+          "created_at": "2026-12-11T17:04:16.486712+00:00",
+          "schema_version": "1.0",
+          "seq": 12
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.context.injected",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_ids": [],
+            "context_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "stage": "final_verifier",
+            "attempt": 1
+          },
+          "id": "b423f90c88cd47b48468d33be8f0c3f5",
+          "created_at": "2026-12-11T17:04:16.493813+00:00",
+          "schema_version": "1.0",
+          "seq": 13
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.recorded",
+          "actor_id": "coder",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_2eda417f81de202dc507bd17ec922994a9baa4448281be2d36dd3074badf2860",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "675f973f6da7474fb4866aa909a50765",
+          "created_at": "2026-12-11T17:04:18.532036+00:00",
+          "schema_version": "1.0",
+          "seq": 15
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "write_result",
+          "data": {
+            "memory_id": "mem_7d5e8c1a5a703b203b84fa87ebeec8840b0f2dbf8f7c143d3fbbd819bf0ae851",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "623c97a8a18c4d449f80a78ae5e01174",
+          "created_at": "2026-12-11T17:04:18.550288+00:00",
+          "schema_version": "1.0",
+          "seq": 16
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.recorded",
+          "actor_id": "verifier",
+          "subtask_id": "verify_result",
+          "data": {
+            "memory_id": "mem_36ea63c001f086e3b4e67a196813e747c69244db6467ad1f9feaea851daf5c29",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "17b2564dbd0a47d8b8cebc549d4698d4",
+          "created_at": "2026-12-11T17:04:18.569244+00:00",
+          "schema_version": "1.0",
+          "seq": 17
+        },
+        {
+          "task_id": "84d2d96eace240fbb0fa4496cb751b7f",
+          "event_type": "memory.recorded",
+          "actor_id": "supervisor",
+          "subtask_id": "__planning__",
+          "data": {
+            "memory_id": "mem_808ff217b98c36f157d69008ca110635da0bea42f122bf004be565d5651eb9a6",
+            "outcome": "SUCCEEDED",
+            "attempt": 1,
+            "mode": "on"
+          },
+          "id": "c18d53f8b3d945b99374131815813e8c",
+          "created_at": "2026-12-11T17:04:18.584767+00:00",
+          "schema_version": "1.0",
+          "seq": 18
+        }
+      ]
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "objective_mismatch"
+  },
+  {
+    "case_id": "test-word_frequency-02",
+    "repeat": 1,
+    "mode": "off",
+    "family": "word_frequency",
+    "difficulty": "boundary",
+    "run_id": "4f0874513d2340539d2425efa7e6f4f3",
+    "status": "SUCCEEDED",
+    "grade": {
+      "valid_json": true,
+      "exact_match": false,
+      "field_score": 0.75,
+      "correct_fields": [
+        "unique_tokens",
+        "frequencies",
+        "top3"
+      ]
+    },
+    "artifact": "{\"total_tokens\": 4, \"unique_tokens\": 3, \"frequencies\": {\"otter\": 2, \"lynx\": 2, \"yak\": 1}, \"top3\": [\"lynx\", \"otter\", \"yak\"]}",
+    "active_seconds": 10.278454799990868,
+    "revisions": 0,
+    "succeeded_nodes": 2,
+    "node_count": 2,
+    "execution_count": 2,
+    "http_calls": 8,
+    "request_budget": {
+      "limit": 12,
+      "max_output_tokens": 2048,
+      "http_calls": 8,
+      "calls": [
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 15600,
+          "elapsed_seconds": 2.253,
+          "prompt_tokens": 2979,
+          "completion_tokens": 645
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 2371,
+          "elapsed_seconds": 0.373,
+          "prompt_tokens": 555,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 12210,
+          "elapsed_seconds": 0.764,
+          "prompt_tokens": 2547,
+          "completion_tokens": 22
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 17011,
+          "elapsed_seconds": 1.139,
+          "prompt_tokens": 3577,
+          "completion_tokens": 83
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 20892,
+          "elapsed_seconds": 0.895,
+          "prompt_tokens": 4449,
+          "completion_tokens": 12
+        },
+        {
+          "status": "ok",
+          "phase": "local_verifier",
+          "request_body_bytes": 20388,
+          "elapsed_seconds": 1.877,
+          "prompt_tokens": 4225,
+          "completion_tokens": 286
+        },
+        {
+          "status": "ok",
+          "phase": null,
+          "request_body_bytes": 4566,
+          "elapsed_seconds": 0.461,
+          "prompt_tokens": 1059,
+          "completion_tokens": 10
+        },
+        {
+          "status": "ok",
+          "phase": "final_verifier",
+          "request_body_bytes": 19252,
+          "elapsed_seconds": 1.788,
+          "prompt_tokens": 4061,
+          "completion_tokens": 335
+        }
+      ],
+      "input_bytes": 112290,
+      "input_byte_cap": null,
+      "rejected_before_http": 0,
+      "reserve_final_requests": 0,
+      "reserve_final_bytes": 0
+    },
+    "prompt_tokens": 23452,
+    "completion_tokens": 1403,
+    "memory_hits": 0,
+    "relevant_memory_hits": 0,
+    "memory_writes": 0,
+    "trace": {
+      "run_id": "4f0874513d2340539d2425efa7e6f4f3",
+      "mode": "off",
+      "retrievals": [],
+      "writes": [],
+      "errors": [],
+      "events": []
+    },
+    "memory_contract_valid": true,
+    "initial_snapshot_sha256": "e289b63490939de279787dc4f6e1402bfefc641276a5404c3373b1528237c00b",
+    "error_type": null,
+    "failure_type": "objective_mismatch"
+  }
+]

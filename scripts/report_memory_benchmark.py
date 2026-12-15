@@ -148,17 +148,25 @@ def plot(rows, summary, config, directory):
     plt.close(fig)
 
 
+def compute_outcome_counts(rows, audits):
+    names = ("Correct\npublished", "Accepted\nwrong answer", "Budget\nexhausted", "Other\nGraph failure", "Pending /\nunknown")
+    counts = {m: [0] * len(names) for m in ('off', 'on')}
+    for row, audit in zip(rows, audits):
+        if row['status'] in PENDING:
+            category = 4
+        elif row['status'] == 'SUCCEEDED':
+            category = 0 if row['grade']['exact_match'] else 1
+        else:
+            category = 2 if audit['budget_exhausted'] else 3
+        counts[row['mode']][category] += 1
+    assert all(sum(counts[m]) == sum(r['mode'] == m for r in rows) for m in counts)
+    return names, counts
+
+
 def plot_failures(rows, audits, directory):
+    names, counts = compute_outcome_counts(rows, audits)
     import matplotlib.pyplot as plt
     import numpy as np
-    names = ("Correct\npublished", "Accepted\nwrong answer", "Budget\nexhausted", "Other\nGraph failure", "Pending /\nunknown")
-    counts = {m:[0]*len(names) for m in ('off','on')}
-    for row, audit in zip(rows,audits):
-        if row['status'] in PENDING: category=4
-        elif row['status']=='SUCCEEDED': category=0 if row['grade']['exact_match'] else 1
-        else: category=2 if audit['budget_exhausted'] else 3
-        counts[row['mode']][category]+=1
-    assert all(sum(counts[m])==sum(r['mode']==m for r in rows) for m in counts)
     fig,ax=plt.subplots(figsize=(11,4.5),layout='constrained')
     for mode,shift in (('off',-.19),('on',.19)):
         bars=ax.bar(np.arange(len(names))+shift,counts[mode],.36,color=COLORS[mode],label='No memory' if mode=='off' else 'Memory on')
@@ -182,8 +190,11 @@ def report(experiment, output):
     audits = [{"case_id":r['case_id'],"mode":r['mode'],"run_id":r['run_id'],
                **audit_drafts(r,gold[r['case_id']])} for r in rows]
     save_json(output/'draft-audit.json', audits)
-    plot(rows, summary, config, output)
-    outcome_counts=plot_failures(rows,audits,output)
+    try:
+        plot(rows, summary, config, output)
+        outcome_counts = plot_failures(rows, audits, output)
+    except ModuleNotFoundError:
+        _, outcome_counts = compute_outcome_counts(rows, audits)
     save_json(output/'outcome-counts.json',outcome_counts)
     pairs={}
     for row in rows:pairs.setdefault((row['case_id'],row['repeat']),{})[row['mode']]=row
