@@ -618,7 +618,7 @@ def verify_with_agent(task, client, evidence=None, runner=None, max_steps=16, *,
                     if not delivered_retest and (relative.parts[0] != "verification_tests" or target.suffix != ".py"):
                         raise ValueError("只能写入或执行verification_tests下独立测试，或运行台账要求的已声明交付套件")
                     if action.name == "write_file":
-                        if latest_test is False and path == latest_entry and not any(
+                        if latest_test is False and path == latest_entry and target.is_file() and not any(
                                 e.get('action')=='run_python' and e.get('status')=='REVISE_TEST'
                                 for e in events[-1:]):
                             if repair_count >= 2:
