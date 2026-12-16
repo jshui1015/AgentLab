@@ -1,5 +1,6 @@
 """Cross-process tests for Coder/local/final verifier execution boundaries."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -19,12 +20,20 @@ class PythonApprovalTests(unittest.TestCase):
     def run_case(self,stage,mutation):
         with tempfile.TemporaryDirectory() as folder,patch.object(runs,'PROJECT_ROOT',Path(folder)):
             root=Path(folder);(root/'tasks').mkdir()
-            (root/'tasks/data.txt').write_text('input')
+            (root/'tasks/data.txt').write_text('input', encoding='utf-8')
             (root/'tasks/test.json').write_text(json.dumps({'name':'test','goal':'交付模块并独立测试',
-                'inputs':{'data.txt':'data.txt'},'outputs':['heap.py','helpers.py'],'validator':'agent'}))
+                'inputs':{'data.txt':'data.txt'},'outputs':['heap.py','helpers.py'],'validator':'agent'}), encoding='utf-8')
             def cli(*args, codes=(0,)):
-                result=subprocess.run([sys.executable,str(WORKER),str(root),*args],cwd=PROJECT,
-                    capture_output=True,text=True,encoding='utf-8',timeout=30)
+                result = subprocess.run(
+                    [sys.executable, str(WORKER), str(root), *args],
+                    cwd=PROJECT,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+                    timeout=30,
+                )
                 self.assertIn(result.returncode,codes,result.stdout+result.stderr)
                 return result.stdout
             cli('run','--task','tasks/test.json','--max-revisions','0')
@@ -38,7 +47,7 @@ class PythonApprovalTests(unittest.TestCase):
             def approve(request): cli('approve','--run-id',rid,'--request-id',request['id'])
             def launches():
                 p=root/'launches.jsonl'
-                return [json.loads(line) for line in p.read_text().splitlines()] if p.exists() else []
+                return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
             for _ in range(3):
                 saved,body,state,phase=pending()
                 if phase==stage: break
@@ -71,7 +80,7 @@ class PythonApprovalTests(unittest.TestCase):
                 else:
                     expected_path={'entry':'heap.py' if stage=='coder' else 'verification_tests/check.py',
                         'helpers':'helpers.py','input':'data.txt','artifact':'heap.py'}[mutation]
-                    p=source/expected_path;p.chmod(0o644);p.write_text(p.read_text()+'\n# changed\n')
+                    p=source/expected_path;p.chmod(0o644);p.write_text(p.read_text(encoding="utf-8") + '\n# changed\n', encoding='utf-8')
                 cli('resume','--run-id',rid)
                 self.assertEqual(sum(r['phase']==stage for r in launches()),0)
                 new=list_requests(rid)[0]
@@ -118,12 +127,12 @@ class SnapshotBoundaryTests(unittest.TestCase):
         for mode in ('symlink', 'unsupported', 'oversize', 'code_output', 'escape_entry'):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
                 root=Path(folder); work=root/'work'; work.mkdir()
-                (work/'main.py').write_text('print(1)')
+                (work/'main.py').write_text('print(1)', encoding='utf-8')
                 human=HumanApprovalService(ApprovalStore(root/'approval.sqlite'))
                 outputs=()
                 entry='main.py'
                 if mode=='symlink':
-                    (root/'secret.txt').write_text('outside')
+                    (root/'secret.txt').write_text('outside', encoding='utf-8')
                     try:
                         (work/'alias.txt').symlink_to(root/'secret.txt')
                     except OSError as exc:

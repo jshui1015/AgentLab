@@ -1,5 +1,6 @@
 """One-action permission scope, denial, replay and process recovery."""
 import json
+import os
 from pathlib import Path
 import socket
 import subprocess
@@ -170,18 +171,31 @@ class CrossProcessPermissionTests(unittest.TestCase):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder,patch.object(runs,'PROJECT_ROOT',Path(folder)):
                 root=Path(folder);(root/'tasks').mkdir()
                 (root/'tasks/test.json').write_text(json.dumps({'name':'permission-test','goal':'查官方资料并生成报告',
-                    'inputs':{},'outputs':['report.md'],'validator':'agent','permission_policy':POLICY}))
+                    'inputs':{},'outputs':['report.md'],'validator':'agent','permission_policy':POLICY}), encoding='utf-8')
                 if mode=='private':(root/'private_target').touch()
                 if mode.startswith('redirect'):
-                    (root/'redirect').write_text('http://127.0.0.1/private' if mode=='redirect_private' else URL+'?other=1')
+                    (root/'redirect').write_text('http://127.0.0.1/private' if mode=='redirect_private' else URL+'?other=1', encoding='utf-8')
                 def cli(*args, codes=(0,)):
-                    result=subprocess.run([sys.executable,str(PROJECT/'tests/fixtures/permission_worker.py'),str(root),*args],
-                        cwd=PROJECT,capture_output=True,text=True,encoding='utf-8',timeout=30)
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            str(PROJECT / "tests/fixtures/permission_worker.py"),
+                            str(root),
+                            *args,
+                        ],
+                        cwd=PROJECT,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+                        timeout=30,
+                    )
                     self.assertIn(result.returncode,codes,result.stdout+result.stderr)
                     return result.stdout
                 cli('run','--task','tasks/test.json','--max-revisions','0')
                 rid=next((root/'runs').iterdir()).name
-                def count():return len((root/'fetches.txt').read_text().splitlines()) if (root/'fetches.txt').exists() else 0
+                def count():return len((root/'fetches.txt').read_text(encoding="utf-8").splitlines()) if (root/'fetches.txt').exists() else 0
                 if mode=='private':
                     self.assertEqual(runs.get_run_status(rid)['status'],'SUCCEEDED')
                     self.assertEqual(list_requests(rid,None),[]);self.assertEqual(count(),0)
@@ -220,14 +234,14 @@ class CrossProcessPermissionTests(unittest.TestCase):
                     cli('approve','--run-id',rid,'--request-id',request['id']);cli('resume','--run-id',rid)
                 self.assertEqual(runs.get_run_status(rid)['status'],'SUCCEEDED')
                 self.assertEqual(count(),0 if mode in ('reject','policy_revoked') else 1)
-                observation=json.loads((root/'coder_observation.json').read_text())
+                observation=json.loads((root/'coder_observation.json').read_text(encoding="utf-8"))
                 self.assertEqual(observation['success'],mode not in ('reject','redirect_private','redirect_other_path','policy_revoked'))
                 if mode=='reject':self.assertIn('改用搜索摘要',observation['error'])
                 self.assertFalse((root/'redirect_targets.txt').exists())
                 saved=store.load();self.assertEqual(saved['nodes'][0]['attempt_count'],2 if mode=='attempt_changed' else 1)
                 timing=saved['timing'];before=count();cli('resume','--run-id',rid)
                 self.assertEqual(count(),before);self.assertEqual(store.load()['timing'],timing)
-                self.assertEqual(len((root/'searches.txt').read_text().splitlines()),1)
+                self.assertEqual(len((root/'searches.txt').read_text(encoding="utf-8").splitlines()),1)
                 records=list_requests(rid,None)
                 events=[e for e in saved['run_events'] if e['event_type']=='human.requested']
                 self.assertEqual(len(events),len(records))

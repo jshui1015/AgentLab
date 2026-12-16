@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -35,8 +36,16 @@ class GraphHitlTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def call(self, *args, code=0):
-        process = subprocess.run([sys.executable, str(WORKER), str(self.root), str(self.remote), *args],
-            cwd=PROJECT, capture_output=True, text=True, encoding="utf-8", timeout=30)
+        process = subprocess.run(
+            [sys.executable, str(WORKER), str(self.root), str(self.remote), *args],
+            cwd=PROJECT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env={**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"},
+            timeout=30,
+        )
         self.assertEqual(process.returncode, code, process.stdout + process.stderr)
         return process
 
@@ -84,13 +93,13 @@ class GraphHitlTests(unittest.TestCase):
         result = self.call("resume", "--run-id", self.run_id)
         self.assertIn("SUCCEEDED", result.stdout)
         self.assertTrue(self.refs(self.remote))
-        self.assertEqual((self.workspace / "report.md").read_text(), "hello")
+        self.assertEqual((self.workspace / "report.md").read_text(encoding="utf-8"), "hello")
         metrics = runs.get_run_metrics(self.run_id)
         self.assertEqual(metrics["execution_count"], 2)
         self.assertEqual(metrics["node_execution_counts"]["code"], 1)
         self.assertEqual(len(self.execution_records()), 1)
         self.call("resume", "--run-id", self.run_id)
-        self.assertEqual((self.root / "push_calls.txt").read_text().splitlines(), ["push"])
+        self.assertEqual((self.root / "push_calls.txt").read_text(encoding="utf-8").splitlines(), ["push"])
         self.assertEqual(len(self.execution_records()), 1)
 
     def test_unanswered_resume_keeps_request_attempt_history_and_workspace(self):
@@ -109,10 +118,10 @@ class GraphHitlTests(unittest.TestCase):
         self.call("resume", "--run-id", self.run_id)
         self.assertEqual(self.refs(self.remote), "")
         self.assertFalse((self.root / "push_calls.txt").exists())
-        prompt = json.loads((self.root / "last_coder_prompt.json").read_text())
+        prompt = json.loads((self.root / "last_coder_prompt.json").read_text(encoding="utf-8"))
         observation = json.loads(prompt[-1]["content"])
         self.assertEqual(observation["last_result"]["error"], "keep local")
-        report = json.loads((self.workspace / "graph.json").read_text())
+        report = json.loads((self.workspace / "graph.json").read_text(encoding="utf-8"))
         events = report["results"]["code"]["execution"]["events"]
         self.assertTrue(any(e["status"] == "REJECTED" for e in events))
 
@@ -134,7 +143,7 @@ class GraphHitlTests(unittest.TestCase):
         self.call("resume", "--run-id", self.run_id)
         self.assertTrue(self.refs(remote2))
         self.assertEqual(self.refs(self.remote), "")
-        self.assertEqual((self.root / "push_calls.txt").read_text().splitlines(), ["push"])
+        self.assertEqual((self.root / "push_calls.txt").read_text(encoding="utf-8").splitlines(), ["push"])
 
     def test_unknown_execution_stops_and_blocks_automatic_resume(self):
         self.start()
@@ -159,7 +168,7 @@ class GraphHitlTests(unittest.TestCase):
         self.call("resume", "--run-id", self.run_id, code=130)
         self.assertEqual(self.store.load()["phase"], "handler:code")
         self.call("resume", "--run-id", self.run_id, code=2)
-        self.assertEqual((self.root / "push_calls.txt").read_text().splitlines(), ["push"])
+        self.assertEqual((self.root / "push_calls.txt").read_text(encoding="utf-8").splitlines(), ["push"])
         self.assertEqual(self.refs(self.remote), "")
 
     def test_git_metadata_is_outside_work_mount_and_ignores_git_marker_tampering(self):
@@ -175,7 +184,7 @@ class GraphHitlTests(unittest.TestCase):
         if marker.exists():
             marker.chmod(0o600)
         try:
-            marker.write_text("gitdir: /does/not/exist\n")
+            marker.write_text("gitdir: /does/not/exist\n", encoding="utf-8")
         except PermissionError:
             self.skipTest("Host protects the .git marker; tamper variant requires writable marker support")
         self.approve()
@@ -195,7 +204,7 @@ class GraphHitlTests(unittest.TestCase):
         self.call("resume", "--run-id", self.run_id)  # Still pending; no tool/model replay.
         self.approve()
         self.call("resume", "--run-id", self.run_id)
-        prompt = (self.root / "last_coder_prompt.json").read_text()
+        prompt = (self.root / "last_coder_prompt.json").read_text(encoding="utf-8")
         self.assertIn("PRIVATE-CODER-HINT", prompt)
         self.assertNotIn("PRIVATE-VERIFIER-HINT", prompt)
         self.assertIn("SUCCEEDED", self.call("status", "--run-id", self.run_id).stdout)
@@ -208,7 +217,7 @@ class GraphHitlTests(unittest.TestCase):
         coder = next(c for c in conversations if c["kind"] == "direct" and "coder" in c["member_ids"])
         self.call("send", "--run-id", self.run_id, "--conversation", coder["id"], "--to", "coder", "--text", "BEFORE-NEGOTIATION")
         self.call("resume", "--run-id", self.run_id)
-        prompt = (self.root / "last_negotiation_prompt.json").read_text()
+        prompt = (self.root / "last_negotiation_prompt.json").read_text(encoding="utf-8")
         self.assertIn("BEFORE-NEGOTIATION", prompt)
         self.assertEqual(runs.get_run_status(self.run_id)["status"], "WAITING_APPROVAL")
 
