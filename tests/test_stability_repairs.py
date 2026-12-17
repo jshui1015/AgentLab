@@ -51,15 +51,22 @@ t=threading.Thread(target=worker)
 
 @unittest.skipUnless(os.getenv('AGENTLAB_EXTENDED_DOCKER_TESTS')=='1','Real offline Docker')
 class TrustedRunnerDockerTests(unittest.TestCase):
- def execute(self,source,image='agentlab-python-deps:872fb23f06cc4ce146ce11e62775897f',extra=None):
+ @classmethod
+ def setUpClass(cls):
+  # The cache tag depends on the local base image digest and CPU architecture.
+  from src.sandbox.dependencies import prepare_image
+  from src.sandbox.runner import BASE_IMAGE
+  cls.image = prepare_image(BASE_IMAGE, {"runtime": ["flask"], "test": ["pytest"]})
+
+ def execute(self,source,extra=None):
   from src.sandbox.runner import DockerRunner
   from src.tools.executor import ToolExecutor,ExecutionContext
   from src.hitl.service import HumanApprovalService
   from src.hitl.store import ApprovalStore
   with tempfile.TemporaryDirectory() as folder:
-   root=Path(folder);work=root/'work';work.mkdir();(work/'test_case.py').write_text(source)
+   root=Path(folder).resolve();work=root/'work';work.mkdir();(work/'test_case.py').write_text(source)
    for name,text in (extra or {}).items():(work/name).write_text(text)
-   human=HumanApprovalService(ApprovalStore(root/'requests.sqlite'));executor=ToolExecutor(work,human,runner=DockerRunner(image=image))
+   human=HumanApprovalService(ApprovalStore(root/'requests.sqlite'));executor=ToolExecutor(work,human,runner=DockerRunner(image=self.image))
    ctx=ExecutionContext('r','qa','test',1);action=Action('run_python',{'path':'test_case.py'})
    result=executor.execute_action(ctx,action);needed=result.status=='WAITING_APPROVAL'
    if needed:

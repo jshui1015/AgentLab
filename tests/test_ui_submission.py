@@ -54,11 +54,13 @@ class GradioSubmissionTests(unittest.TestCase):
   callback,_=self.callback('refresh')
   with patch.object(runs,'get_run_status',side_effect=ValueError('broken checkpoint')):
    with self.assertRaises(self.gr.Error):callback('a'*32,[])
+ def badge(self,frame,registered):
+  return next(value.value for output,value in zip(registered.outputs,frame) if output.elem_id=="task-status")
  def test_first_stream_frame_clears_old_failure_without_running_worker(self):
   callback,registered=self.callback('send')
   with patch.object(self.ui,'create_assistant',side_effect=AssertionError('worker must not start before initial frame')):
    stream=callback('Build an app','','',[],None,'Default roles',[{'role':'assistant','content':'Old failed task'}]);frame=next(stream);stream.close()
-  self.assertEqual(len(frame),len(registered.outputs));self.assertIn('Preparing',frame[-1].value);self.assertNotIn('task-state--error',frame[-1].value)
+  self.assertEqual(len(frame),len(registered.outputs));self.assertIn('Preparing',self.badge(frame,registered));self.assertNotIn('task-state--error',self.badge(frame,registered))
  def test_run_started_event_updates_badge_before_checkpoint(self):
   callback,registered=self.callback('send');release=threading.Event();run='a'*32
   class Session:
@@ -68,13 +70,13 @@ class GradioSubmissionTests(unittest.TestCase):
   with patch.object(self.ui,'resume_assistant',return_value=Session()),patch.object(self.ui,'list_recent_sessions',return_value=[]),patch.object(self.ui.scenarios,'list_groups',return_value=[]):
    stream=callback('Build an app','','',[],None,'Default roles',[])
    try:
-    next(stream);frame=next(stream);self.assertEqual(len(frame),len(registered.outputs));self.assertEqual(frame[2],run);self.assertIn('Running',frame[-1].value);self.assertNotIn('task-state--error',frame[-1].value)
+    next(stream);frame=next(stream);self.assertEqual(len(frame),len(registered.outputs));self.assertEqual(frame[2],run);self.assertIn('Running',self.badge(frame,registered));self.assertNotIn('task-state--error',self.badge(frame,registered))
    finally:release.set();list(stream)
  def test_actual_submission_error_still_renders_failure(self):
-  callback,_=self.callback('send')
+  callback,registered=self.callback('send')
   with patch.object(self.ui,'resume_assistant',side_effect=ValueError('real request error')):
    stream=callback('Build an app','','',[],None,'Default roles',[]);frames=list(stream)
-  self.assertIn('task-state--error',frames[-1][-1].value);self.assertIn('Request failed: real request error',str(frames[-1][0]))
+  self.assertIn('task-state--error',self.badge(frames[-1],registered));self.assertIn('Request failed: real request error',str(frames[-1][0]))
 
  def test_auto_deployment_disabled_still_handles_preparation(self):
   callback,_=self.callback('deployed_app')

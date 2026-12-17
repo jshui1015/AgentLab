@@ -10,6 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
+from src.evaluation.validation_summary import deployable
 from src.orchestration.runtime import create_agent, run_demo
 from src.orchestration.tool_loop import run_tool_loop, web_evidence
 from src.hitl.service import HumanApprovalService, ExecutionContext
@@ -1320,6 +1321,16 @@ def _execute(task, settings, store, max_revisions, saved=None, *, max_workers=No
         checkpoint["metadata"]["python_dependencies"] = current_environment["dependencies"]
         if current_environment.get("supplement"):
             result["python_dependency_recovery"] = current_environment["supplement"]
+    if result["status"] == "SUCCEEDED" and not ((saved or {}).get("timing") or {}).get("finished_at"):
+        from src.application.workspace import _file
+        checkpoint["output_sha256"] = {}
+        for name in task.output_files:
+            try:
+                path = _file(task.workspace, task.workspace, name)
+                if path:
+                    checkpoint["output_sha256"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            except OSError:
+                pass  # A missing fingerprint prevents verified export, never a checkpoint save.
     store.save(checkpoint)
     result.update(memory.snapshot())
     result.update(run_clock.snapshot())
@@ -1571,7 +1582,7 @@ def resume_run(run_id: str) -> dict:
 
 
 def _report_group_run(result):
-    if (result.get("status") == "SUCCEEDED" and os.environ.get("AGENTLAB_AUTO_DEPLOY", "1") == "1"):
+    if (deployable(result) and os.environ.get("AGENTLAB_AUTO_DEPLOY", "1") == "1"):
         from src.application import deployments
         try:
             result["deployment"] = deployments.start(result.get("run_id") or result.get("task_id"))
@@ -1679,9 +1690,14 @@ def get_run_status(run_id: str) -> dict:
                 "validation_summary": validation_summary,
             }
         )
+    timing = (saved or {}).get("timing")
+    if timing and saved.get("run_events"):
+        from src.orchestration.run_events import wait_metrics, utc_now
+        timing = {**timing, **wait_metrics(saved["run_events"], timing.get("finished_at") or utc_now())}
     return {"run_id": run_id, "task_id": run_id, "workspace": str(workspace),
         "status": status, "delivery_status": validation_summary["delivery_status"],
         "validation_summary": validation_summary, "recovery_plan": recovery_plan,
+        "output_sha256": (saved or {}).get("output_sha256", graph.get("output_sha256") if matches else None),
         "subtasks": nodes, "revision_count": revisions,
         "defect_ledger": (saved or graph or {}).get("defect_ledger", {}),
         "checkpoint_phase": phase, "can_resume": phase == "safe",
@@ -1691,7 +1707,7 @@ def get_run_status(run_id: str) -> dict:
         "recovery_reason": ("Terminal failed nodes cannot be replayed by the scheduler; preserve this run and use a bounded linked new attempt." if status in {"FAILED","CANCELLED"} else "Checkpoint phase and current task status govern recovery; budgets are not reset."),
         "requires_review": phase is not None and phase != "safe",
         "source": "checkpoint" if saved is not None else "graph",
-        "timing": saved.get("timing") if saved is not None else None,
+        "timing": timing,
         "process_elapsed_seconds": saved.get("process_elapsed_seconds") if saved and saved.get("timing") and phase == "safe" else graph.get("elapsed") if matches else None,
         "error": graph.get("error") if matches else None, "node_errors": node_errors}
 
@@ -1704,7 +1720,11 @@ def get_run_metrics(run_id: str) -> dict:
     the rate is unknown. Attempts never include invalidated history twice.
     Process elapsed time is not cumulative elapsed time across resumes.
     """
-    snapshot = get_run_status(run_id)
+    return metrics_from_snapshot(get_run_status(run_id), run_id)
+
+
+def metrics_from_snapshot(snapshot, run_id=None):
+    run_id = run_id or snapshot["run_id"]
     nodes = snapshot["subtasks"]
     counts = Counter(node["status"] for node in nodes)
     terminal_statuses = {"SUCCEEDED", "FAILED", "CANCELLED"}
@@ -1725,4 +1745,5 @@ def get_run_metrics(run_id: str) -> dict:
         "cumulative_elapsed_seconds": timing.get("active_elapsed_seconds"),
         "total_elapsed_seconds": timing.get("total_elapsed_seconds"),
         "active_elapsed_seconds": timing.get("active_elapsed_seconds"),
-        "human_wait_elapsed_seconds": timing.get("human_wait_elapsed_seconds")}
+        "human_wait_elapsed_seconds": timing.get("human_wait_elapsed_seconds"),
+        "human_request_seconds_sum": timing.get("human_request_seconds_sum")}

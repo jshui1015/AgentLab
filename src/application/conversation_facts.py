@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from html import escape
 
+from src.evaluation.validation_summary import verified
+
 @dataclass(frozen=True)
 class Fact:
     id: str
@@ -28,7 +30,7 @@ def result_facts(result,task,outputs):
     for i,entry in enumerate(entries[:8]):
         purpose=entry.get('purpose')
         if purpose:facts.append(Fact('feature_'+str(i),'Declared feature scope (not independent proof of behavior): '+escape(str(purpose)), '本轮声明的功能范围（不等同独立功能验收）：'+escape(str(purpose)),'task.feature_entries.purpose'))
-    if result.get('status')=='SUCCEEDED':
+    if verified(result):
         names=result.get('output_files',outputs) or ()
         if names:
             rendered=', '.join(escape(str(n)) for n in names)
@@ -51,7 +53,7 @@ def result_facts(result,task,outputs):
     ledger=result.get('defect_ledger') or {}
     recovered=sum(isinstance(d,dict) and d.get('status') in {'RESOLVED','VERIFIED'} for d in ledger.values())
     if recovered:facts.append(Fact('recovered',f'{recovered} earlier defects were resolved; their records are retained.',f'{recovered} 项历史缺陷已解决，记录仍可追溯。','runtime.defect_ledger'))
-    if result.get('status')=='SUCCEEDED' and result.get('run_id'):
+    if verified(result) and result.get('run_id'):
         try:
             from src.application import runs
             current=runs.read_run_checkpoint(result['run_id'])

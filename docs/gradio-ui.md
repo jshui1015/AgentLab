@@ -12,6 +12,14 @@ python -m src.ui.gradio_app
 
 Open the local address printed at startup. The default is `http://127.0.0.1:7860`. Set `GRADIO_SERVER_PORT` to use another port. The service binds to localhost. Configure HKGAI or DeepSeek via LLM_PROVIDER, and Docker, using the [README](../README.md). See [custom teams](custom-teams.md) for roster import and team-size limits.
 
+## 本机使用与分享
+
+- 在 Mac 上双击项目根目录的 **AgentLab.app**。首次打开时按提示安装依赖。左侧 **Environment** 会检查 Python、Gradio、模型配置、Docker 和镜像。检查不会调用模型，配置状态也不能证明密钥可用。镜像缺失时可点击 **Download missing images**。
+- 打开 **Recent chats** 中的历史任务，无需重新配置模型密钥。右侧 **Team & replay** 按实际执行记录展示角色、节点、尝试次数、依赖和可用的模型用量。时间轴可播放、暂停、单步查看和拖动定位。播放按事件逐条前进，时间戳表示原始耗时，不会重新执行任务。
+- **Run report** 可下载离线 HTML 报告，包含执行和验收状态、角色与事件，不包含原始对话或文件内容。**Verified ZIP** 仅在验收通过且文件能与保存的版本核对时提供，内含报告和最终输出。旧记录证据不足时可在工作区逐个复核文件。分享前请检查内容。
+- **Workspace** 中可打开已验收的输出文件夹，或在 Finder 和 Windows 资源管理器中定位所选文件。**Applications** 按任务版本列出保存过的部署，选择后检查当前状态。启动、停止、重启只作用于所选版本。网页地址仅供运行 AgentLab 的这台电脑访问。
+- **Execution details** 区分工作流与交付验收。实际等待时间合并重叠的审批、问答和暂停区间，单项请求等待之和另列，不含普通暂停。
+
 ## Chat, tasks, and workspace
 
 - Start a new chat or select an earlier chat in the scrollable **Recent chats** list. Deleting a chat removes its conversation history. Its task runs and deliverables are retained.

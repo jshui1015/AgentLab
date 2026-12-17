@@ -11,6 +11,7 @@ from queue import Empty, Queue
 from time import monotonic
 from uuid import uuid4
 
+from src.evaluation.validation_summary import verified
 from src.application import group_tasks, human_requests, messaging, runs, scenarios, local_files
 from src.application.assistant import create_assistant, resume_assistant
 from src.application.chat import delete_chat, list_recent_sessions
@@ -18,6 +19,7 @@ from src.application.workspace import pending_code, read_preview, workspace_view
 from src.orchestration.activity import ActivityEvent, activity, observe_activity
 from src.orchestration.artifacts import ARTIFACT_SUFFIXES
 from src.ui.live_activity import LiveActivity
+from src.ui import team_panel, local_controls
 
 
 _TASK_STATES = {
@@ -31,7 +33,7 @@ _TASK_STATES = {
     "CANCELLED": ("Cancelled", "neutral"),
 }
 
-_TASK_PANEL_CSS = """
+_TASK_PANEL_CSS = team_panel.CSS + """
 .team-members {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 3px;margin-top:5px;}
 .team-member {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
 .team-member b {width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eeeaff;color:#7564ce;font-size:12px;}
@@ -294,9 +296,9 @@ _TASK_PANEL_CSS = """
     border-radius: 50%;
     background: currentColor;
 }
-.task-state--success { color: #166534; background: #dcfce7; }
+.task-state--ok, .task-state--success { color: #166534; background: #dcfce7; }
 .task-state--running { color: #1e40af; background: #dbeafe; }
-.task-state--waiting { color: #854d0e; background: #fef3c7; }
+.task-state--warn, .task-state--waiting { color: #854d0e; background: #fef3c7; }
 .task-state--error { color: #991b1b; background: #fee2e2; }
 #task-receipt {
     padding: 8px 10px;
@@ -391,6 +393,7 @@ _TASK_PANEL_CSS = """
 
 _WORKSPACE_LINK_JS = """
 () => {
+""" + team_panel.PLAYBACK + """
     document.addEventListener("click", (event) => {
         const link = event.target.closest?.("#task-chat a[href^='#artifact-']");
         if (!link) return;
@@ -407,6 +410,7 @@ _WORKSPACE_LINK_JS = """
 
 
 _DELIVERY_BADGES = {
+    "FAILED": ("Verification failed", "error"),
     "DELIVERY_READY": ("Delivery ready", "ok"),
     "VERIFICATION_PASSED": ("Verification passed", "ok"),
     "PARTIALLY_VERIFIED": ("Partially verified", "warn"),
@@ -490,7 +494,7 @@ def _display_history(history):
                             facts = {**live, "run_id": run_id,
                                      "deployment": deployments.status(run_id, inspect_container=False)}
                             view["content"] = task_result(
-                                facts, task.get("output_files", ()), task=task, natural=True,
+                                facts, task.get("output_files", ()), task=task, natural=False,
                                 continuation=bool(checkpoint["metadata"].get("conversation_parent")),
                             )
                         except (OSError, ValueError, KeyError):
@@ -504,6 +508,10 @@ def _display_history(history):
             if version_store is None:version_store=conversation_store()
             view['content']=re.sub(r'\n\n<!-- delivery-version-status -->.*?<!-- /delivery-version-status -->','',view['content'],flags=re.S)
             version=version_store.delivery_version(run_id)
+            if "<!-- live-deployment -->" in view["content"] and (
+                    not version or version["current_run_id"] == run_id):
+                from src.application.app_controls import refresh_delivery
+                view["content"] = refresh_delivery(view["content"], run_id)
             if version and version['current_run_id']!=run_id:
                 from src.application.delivery_view import context,card
                 resolved=context(run_id)
@@ -531,7 +539,7 @@ def _is_server_template(filename, document):
 
 
 def delivered_files(run_id):
-    if runs.get_run_status(run_id)["status"] != "SUCCEEDED":
+    if not verified(runs.get_run_status(run_id)):
         return {}
     workspace = runs.get_run_workspace(run_id)
     task = runs.read_run_checkpoint(run_id)["metadata"]["task"]
@@ -728,7 +736,8 @@ def _group_history(group):
                         if current_status != status:
                             status, detail = current_status, ""
                             if status == "SUCCEEDED":
-                                detail = "Verified. Deliverables: " + ", ".join(delivered_files(run_id))
+                                files = delivered_files(run_id)
+                                detail = "Verified. Deliverables: " + ", ".join(files) if files else "Review delivery checks."
                     except (OSError, ValueError):
                         pass
                 content=_receipt_text(status, detail)
@@ -740,7 +749,7 @@ def _group_history(group):
                         task=checkpoint['metadata']['task']
                         facts={**runs.get_run_status(run_id),'run_id':run_id,
                                'deployment':deployments.status(run_id,inspect_container=False)}
-                        content=task_result(facts,task.get('output_files',()),task=task,natural=True,
+                        content=task_result(facts,task.get('output_files',()),task=task,natural=False,
                             continuation=bool(checkpoint['metadata'].get('conversation_parent')))
                     except (OSError,ValueError,KeyError):pass
                 history.append({"role": "assistant", "content": content, "_run_id": run_id})
@@ -771,10 +780,18 @@ def build_app():
         from src.application.delivery_view import card
         note = card(run_id,fallback_state=state) or 'Web apps start automatically after verification.'
         from src.ui.polling import deployment_interval
-        try:task_status = runs.get_run_status(run_id)["status"] if run_id else None
+        try:
+            snapshot = runs.get_run_status(run_id) if run_id else {}
+            task_status = snapshot.get("status")
         except runs.RunPreparing:
             return 'Preparing the task…',gr.skip(),gr.Timer(value=5,active=True)
         interval = deployment_interval(task_status, state['status']) if run_id else None
+        if task_status == "SUCCEEDED" and snapshot.get("delivery_status") == "FAILED":
+            note, interval = "Delivery verification failed. Review the files below.", None
+        elif task_status == "SUCCEEDED" and state["status"] == "NOT_DEPLOYED":
+            import os
+            if os.environ.get("AGENTLAB_AUTO_DEPLOY") == "0":
+                note, interval = "Automatic deployment is disabled.", None
         timer = gr.Timer(value=interval or 30, active=interval is not None)
         if task_status not in {"SUCCEEDED", "FAILED", "CANCELLED"}:
             return note, gr.skip(), timer
@@ -1018,7 +1035,7 @@ def build_app():
             task=saved['metadata']['task']
             message=task_result({**snapshot,'run_id':run_id,
                 'deployment':deployments.status(run_id,inspect_container=False)},
-                task.get('output_files',()),task=task,natural=True)
+                task.get('output_files',()),task=task,natural=False)
         elif records:
             message += "\n\nRespond to the request in the side panel to continue."
         elif status_text in {"WAITING_HUMAN", "WAITING_APPROVAL"}:
@@ -1285,6 +1302,8 @@ def build_app():
                         default_start = gr.Button("Start new chat", variant="primary", scale=0, min_width=160)
                         start_team = gr.Button("Start new chat", variant="primary", scale=0, min_width=160, visible=False, interactive=False)
                         import_role_button = gr.Button("Start new chat", variant="primary", scale=0, min_width=160, visible=False, interactive=False)
+                local_controls.add_setup(gr, demo)
+                local_controls.add_applications(gr)
                 gr.Markdown("**Recent chats**", elem_id="recent-heading")
                 recent = gr.Radio(label="Recent chats", choices=[], interactive=True, show_label=False,
                                   container=False, elem_id="recent-conversations")
@@ -1295,7 +1314,7 @@ def build_app():
                         session_id = gr.Textbox(label="Chat session ID")
                         load = gr.Button("Load chat", scale=0)
                 with gr.Row(elem_id="chat-task-toolbar", visible=False) as chat_task_toolbar:
-                    status = gr.HTML(container=False, min_width=0, visible=False)
+                    status = gr.HTML(container=False, min_width=0, visible=False, elem_id="task-status")
                     stop_button = gr.Button("Stop / Pause", size="sm", variant="stop", scale=0,
                                             visible=False, elem_id="task-stop")
                     refresh_button = gr.Button("Refresh", size="sm", variant="secondary", scale=0, elem_id="task-refresh")
@@ -1355,6 +1374,8 @@ def build_app():
                         nodes = gr.Dataframe(headers=["Node", "Agent", "Status", "Attempts"], interactive=False)
                         metrics = gr.JSON()
                         workspace = gr.Textbox(label="Output directory", interactive=False)
+                workspace_timer = gr.Timer(value=1.5, active=False)
+                team_panel.add_team_panel(gr, run_id, history, workspace_timer)
                 with gr.Accordion("Workspace", open=True, visible=False, elem_id="task-workspace") as workspace_panel:
                     deployment_notice = gr.Markdown("Application delivery will appear after verification.")
                     deployment_timer = gr.Timer(value=5, active=False)
@@ -1369,7 +1390,6 @@ def build_app():
                     with gr.Accordion("File content", visible=False, open=True) as source_panel:
                         preview = gr.Code(label="File preview", lines=16, max_lines=24, interactive=False,
                                           buttons=["copy", "download"])
-                workspace_timer = gr.Timer(value=1.5, active=False)
 
         run_id.change(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat, deployment_timer], queue=False, api_visibility="private")
         deployment_timer.tick(handle_errors(deployed_app), [run_id, history], [deployment_notice, chat, deployment_timer], queue=False, api_visibility="private")

@@ -72,7 +72,8 @@ def _previous_delivery(origin):
     if (link.get("source_run_id"), link.get("conversation_id")) != (
             origin["source_run_id"], origin["conversation_id"]):
         raise ValueError("Previous run belongs to a different group")
-    if runs.get_run_status(previous_id)["status"] != "SUCCEEDED":
+    from src.evaluation.validation_summary import deployable
+    if not deployable(runs.get_run_status(previous_id)):
         raise ValueError("Previous run has no verified delivery")
     task = previous["metadata"]["task"]
     workspace = runs.get_run_workspace(previous_id).resolve()
@@ -425,7 +426,8 @@ def launch_auto(run_id, actor, conversation_id, goal, message_id, **options):
     result = _launch_auto(run_id, actor, conversation_id, goal, message_id, **options)
     from src.application.conversation_service import record_result,queued_changes,finish_changes,change_goal
     record_result('group:'+conversation_id, message_id, result)
-    if result.get('status')=='SUCCEEDED' and result.get('run_id'):
+    from src.evaluation.validation_summary import deployable
+    if deployable(result) and result.get('run_id'):
         changes=queued_changes(result['run_id'])
         if changes:
             update_id=sha256((':'.join(row['message_id'] for row in changes)+':apply').encode()).hexdigest()[:32]
@@ -777,7 +779,9 @@ def sync_receipt(origin):
     if state not in _REPORTABLE:
         return status
     detail = f"Run {child_id}"
-    if state == "SUCCEEDED":
+    if state == "SUCCEEDED" and status.get("delivery_status") == "FAILED":
+        detail += ". Execution finished, but delivery verification failed."
+    elif state == "SUCCEEDED":
         task=checkpoint["metadata"]["task"]
         files=task["output_files"]
         previous_id=origin.get('previous_run_id')
@@ -802,7 +806,8 @@ def sync_receipt(origin):
             except (OSError,ValueError) as exc:
                 deployment={'status':'UNAVAILABLE','error':str(exc)}
             verification=deployment.get('entry_verification') or {}
-            if deployment.get('status')=='RUNNING' and verification.get('success') is True:
+            from src.application.app_controls import access_status
+            if access_status(deployment, task['feature_entries']) == "VERIFIED":
                 detail += ". Feature entry links below passed browser verification."
             else:
                 reason=deployment.get('error') or verification.get('error') or (

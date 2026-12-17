@@ -53,23 +53,45 @@ def resolve_intent(text, run_id, *, history=(), active_task=None):
     return 'task_control' if route['target']=='task' else route['action']
 
 
+def access_status(state, expected_entries=()):
+    """A reachable homepage does not establish feature-level acceptance."""
+    if state.get("status") != "RUNNING" or not _delivery_origin(state.get("url")):
+        return None
+    from src.evaluation.feature_entries import validate_feature_entries
+    try:
+        entries = validate_feature_entries(state.get("feature_entries") or [])
+    except (TypeError, ValueError, KeyError):
+        return None
+    paths = [item["path"] for item in entries]
+    if expected_entries and paths != [item.get("path") for item in expected_entries]:
+        return None
+    verification = state.get("entry_verification") or {}
+    if not paths:
+        return None if verification.get("success") is False else "HOME_ONLY"
+    passed = [item.get("path") for item in verification.get("features") or ()
+              if isinstance(item, dict) and item.get("passed") is True]
+    if verification.get("success") is True and passed == paths:
+        return "VERIFIED"
+    return None
+
+
 def delivery_text(state, chinese=False):
     status = state.get("status")
     if status == "RUNNING":
         origin=_delivery_origin(state.get('url'))
         if not origin:return ("部署地址无效，未提供功能入口。" if chinese else "Deployment URL is invalid; no feature entry was provided.")
-        from src.evaluation.feature_entries import validate_feature_entries
-        entries=validate_feature_entries(state.get('feature_entries') or [])
-        verification=state.get('entry_verification') or {}
-        feature_results=verification.get('features',())
-        expected_paths=[entry['path'] for entry in entries]
-        verified_paths=[item.get('path') for item in feature_results
-                        if isinstance(item,dict) and item.get('passed') is True]
-        if entries and (verification.get('success') is not True or verified_paths!=expected_paths):
+        access = access_status(state)
+        if access == "HOME_ONLY":
+            return (f"[应用首页]({origin}/) · 仅此电脑可访问，未单独验收各项功能。" if chinese else
+                    f"[Application home]({origin}/) · Local to this computer. Feature entries were not individually checked.")
+        verification = state.get("entry_verification") or {}
+        if not access:
             reason=state.get('error') or verification.get('error') or (
                 "浏览器入口验收未执行" if chinese else "Feature-entry browser verification was not run")
             return (("功能入口验收未通过，未提供可验证链接：" if chinese else
                      "Feature-entry verification did not pass; no verified links are available: ")+str(reason))
+        from src.evaluation.feature_entries import validate_feature_entries
+        entries = validate_feature_entries(state["feature_entries"])
         lines=["**功能入口**" if chinese else "**Feature entries**"]
         if entries:
             for entry in entries:
@@ -153,3 +175,22 @@ def respond(text, run_id, action=None, *, history=(), active_task=None):
         return delivery_text(state,chinese) or ("该任务没有已部署的应用。" if chinese else "This task has no deployed application.")
     except (OSError,ValueError) as exc:
         return ("无法完成应用操作：" if chinese else "Could not control the app: ") + str(exc)
+
+
+def refresh_delivery(message, run_id):
+    """Only replace our own app block. No Docker inspections or model calls."""
+    from src.application import runs
+    from src.evaluation.validation_summary import deployable
+    zh = "<summary>执行详情</summary>" in message
+    note = "当前没有可用入口。" if zh else "No active application link."
+    try:
+        state = deployments.status(run_id, inspect_container=False)
+        task = runs.read_run_checkpoint(run_id)["metadata"]["task"]
+        if deployable(runs.get_run_status(run_id)) and (
+                state.get("status") != "RUNNING" or access_status(state, task.get("feature_entries"))):
+            note = delivery_text(state, zh) or note
+    except (OSError, ValueError, KeyError):
+        pass
+    return re.sub(r"<!-- live-deployment -->.*?<!-- /live-deployment -->",
+                  lambda _: "<!-- live-deployment -->\n\n" + note + "\n\n<!-- /live-deployment -->",
+                  message, flags=re.S)
