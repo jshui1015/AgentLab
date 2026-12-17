@@ -309,8 +309,8 @@ class ChatInputTests(unittest.TestCase):
         with patches[0], patches[1], patches[2]:
             answer = self.session.reply(REQUEST)
         self.assertIn("WAITING_APPROVAL", answer)
-        workspace = next(path for path in (self.root / "runs").iterdir() if path.is_dir() and path.name != "chats")
-        run_id = workspace.name
+        run_id = self.session.latest_run_id()
+        workspace = runs.get_run_workspace(run_id)
         requests = list_requests(run_id)
         decide_approval(run_id, requests[0]["id"], "approve")
         self.source.unlink()
