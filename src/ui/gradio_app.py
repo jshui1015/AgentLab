@@ -1520,11 +1520,30 @@ def build_app():
 
 
 if __name__ == "__main__":
+    import sys
+
     from src.ui.local_network import configure_local_proxy_bypass
+
     configure_local_proxy_bypass()
     import gradio as gr
 
-    build_app().launch(server_name="127.0.0.1", share=False, blocked_paths=[".env", "runs"],
-                       css=_TASK_PANEL_CSS, js=_WORKSPACE_LINK_JS, footer_links=[],
-                       theme=gr.themes.Soft(primary_hue="indigo", neutral_hue="slate",
-                                             font=["Inter", "Segoe UI", "sans-serif"]))
+    desktop = sys.argv[1:] == ["--desktop"]
+    demo = build_app()
+    demo.launch(
+        server_name="127.0.0.1",
+        share=False,
+        blocked_paths=[".env", "runs"],
+        prevent_thread_lock=desktop,
+        css=_TASK_PANEL_CSS,
+        js=_WORKSPACE_LINK_JS,
+        footer_links=[],
+        theme=gr.themes.Soft(
+            primary_hue="indigo",
+            neutral_hue="slate",
+            font=["Inter", "Segoe UI", "sans-serif"],
+        ),
+    )
+    if desktop:
+        # Gradio picks the next available port when the default is occupied.
+        print(f"AGENTLAB_READY {demo.local_url}", flush=True)
+        demo.block_thread()

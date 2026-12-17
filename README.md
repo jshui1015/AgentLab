@@ -30,6 +30,16 @@ Keep the key in the local environment or ignored `.env` file; never commit it. R
 
 ## Run AgentLab
 
+### macOS launcher
+
+Double-click **AgentLab.app** in the repository root to open the local UI. Double-click again to reuse the running server. For a desktop shortcut, create a Finder alias.
+
+To build from source, install the Xcode Command Line Tools and create a Python 3.13 `.venv` in the repository root with the dependencies from `requirements.txt`. Double-click [build.command](scripts/macos/build.command) in Finder to build and reveal the app.
+
+The launcher reads the project's `.env`. Use **AgentLab → 配置 DeepSeek** in the menu bar to enter a session-only key. Closing the browser leaves the server running. Choose **停止服务并退出** to stop it.
+
+### Command line
+
 ```bash
 python -m src.cli.app chat
 python -m src.cli.app run --task tasks/fibonacci.json

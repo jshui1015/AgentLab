@@ -6,6 +6,16 @@ AgentLab 是 NLP 课程的多智能体协作系统，**当前模型提供商为 
 
 ## 环境与启动
 
+### macOS 一键启动
+
+双击项目根目录的 **AgentLab.app** 即可打开网页。再次双击会复用正在运行的服务。如需桌面快捷方式，请在 Finder 中为应用创建替身。
+
+从源码首次构建时，先安装 Xcode 命令行工具，在项目根目录创建 Python 3.13 虚拟环境 `.venv` 并安装 `requirements.txt` 中的依赖。然后在 Finder 双击 [build.command](scripts/macos/build.command)，构建完成后 Finder 会选中应用。
+
+启动器读取项目的 `.env`。在顶部菜单栏选择 **AgentLab → 配置 DeepSeek** 可临时输入密钥，仅本次运行有效。关闭网页后服务仍在运行，选择 **停止服务并退出** 可关闭服务。
+
+### 命令行启动
+
 在仓库根目录运行：
 
 ```powershell
