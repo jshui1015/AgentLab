@@ -69,7 +69,14 @@ def _append_event(record, request_id, role, content, kind):
 class ChatSession:
     """One conversation. Each completed turn is saved atomically under a lock."""
     def __init__(self, session_id, store, client):
-        self.session_id, self.store, self.client = session_id, store, client
+        self.session_id, self.store, self._client = session_id, store, client
+
+    @property
+    def client(self):
+        # Opening a saved run for review never requires a model key.
+        if self._client is None:
+            self._client = _client()
+        return self._client
 
     def history(self):
         record=_load(self.store,self.session_id)
@@ -243,4 +250,4 @@ def resume_chat(session_id):
     except sqlite3.Error as exc:
         raise ValueError("无法读取聊天历史：数据库已损坏或不可访问") from exc
     _load(store, session_id)
-    return ChatSession(session_id, store, _client())
+    return ChatSession(session_id, store, None)

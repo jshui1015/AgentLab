@@ -52,3 +52,18 @@ def summarize(
         'layers': layered['layers'],
         'verification_gaps': layered['verification_gaps'],
     }
+
+
+def delivery_state(result):
+    return result.get("delivery_status") or (result.get("validation_summary") or {}).get("delivery_status")
+
+
+def verified(result):
+    # Records predating layered validation only carry the workflow verdict.
+    return result.get("status") == "SUCCEEDED" and delivery_state(result) in {
+        None, "DELIVERY_READY", "VERIFICATION_PASSED"}
+
+
+def deployable(result):
+    # A local preview can provide further evidence for incomplete checks.
+    return result.get("status") == "SUCCEEDED" and delivery_state(result) != "FAILED"

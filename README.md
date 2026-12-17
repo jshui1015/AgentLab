@@ -34,9 +34,13 @@ Keep the key in the local environment or ignored `.env` file; never commit it. R
 
 Double-click **AgentLab.app** in the repository root to open the local UI. Double-click again to reuse the running server. For a desktop shortcut, create a Finder alias.
 
-To build from source, install the Xcode Command Line Tools and create a Python 3.13 `.venv` in the repository root with the dependencies from `requirements.txt`. Double-click [build.command](scripts/macos/build.command) in Finder to build and reveal the app.
+To build from source, install the Xcode Command Line Tools and double-click [build.command](scripts/macos/build.command) in Finder. The app checks for the local Python environment and Gradio. With Python 3.13 installed, it can create the project’s `.venv` and install the packages from `requirements.txt` after confirmation. It leaves an incomplete existing environment in place for manual repair.
 
 The launcher reads the project's `.env`. Use **AgentLab → 配置 DeepSeek** in the menu bar to enter a session-only key. Closing the browser leaves the server running. Choose **停止服务并退出** to stop it.
+
+Open **Environment** in the sidebar to check model configuration, Docker and both sandbox images. Image downloads require an explicit click. **Applications** lists saved deployments and lets you check, start, stop or restart a selected version.
+
+For a completed chat, open **Team & replay**. Download **Run report** for a standalone HTML summary and timeline. **Verified ZIP** includes that report and the checked outputs when verification and file integrity checks pass. Review the files before sharing them.
 
 ### Command line
 

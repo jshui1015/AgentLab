@@ -1,5 +1,5 @@
 """Observed span timing; overlapping/parallel calls are not added as wall time."""
-def _union(intervals):
+def interval_seconds(intervals):
     merged=[]
     for a,b in sorted(intervals):
         if merged and a<=merged[-1][1]:merged[-1]=(merged[-1][0],max(b,merged[-1][1]))
@@ -17,8 +17,8 @@ def breakdown(observations,metrics):
             unknown+=1;continue
         groups[row['kind']].append((a,b))
     model,tool=groups['generation'],groups['tool']
-    model_wall,tool_wall=_union(model),_union(tool)
-    combined=_union(model+tool)
+    model_wall,tool_wall=interval_seconds(model),interval_seconds(tool)
+    combined=interval_seconds(model+tool)
     active=metrics.get('active_elapsed_seconds')
     return {'model_call_seconds_sum':sum(b-a for a,b in model),'tool_call_seconds_sum':sum(b-a for a,b in tool),
         'model_wall_seconds':model_wall,'tool_wall_seconds':tool_wall,'model_tool_overlap_seconds':model_wall+tool_wall-combined,

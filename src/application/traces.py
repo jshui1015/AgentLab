@@ -6,7 +6,7 @@ from src.observability.config import options
 from src.observability.redaction import attributes
 
 def get_run_trace(run_id):
-    from src.application.runs import get_run_workspace, read_run_checkpoint, get_run_metrics
+    from src.application.runs import get_run_workspace, read_run_checkpoint, get_run_status, metrics_from_snapshot
     workspace = get_run_workspace(run_id)
     path = workspace / "observability.sqlite"
     if path.is_symlink():
@@ -38,12 +38,12 @@ def get_run_trace(run_id):
     def tokens(key):
         vals = [o["data"].get(key) for o in generations]
         return {"known":sum(v for v in vals if isinstance(v,int)), "unknown_calls":sum(v is None for v in vals)}
-    result.update(run_id=run_id, trace_id=trace_id(run_id), metrics=get_run_metrics(run_id),
+    snapshot = get_run_status(run_id)
+    result.update(run_id=run_id, trace_id=trace_id(run_id), metrics=metrics_from_snapshot(snapshot),
                   model_calls=len(generations), input_tokens=tokens("input_tokens"), output_tokens=tokens("output_tokens"),
                   pending_exports=sum(e["exported_at"] is None for e in result["outbox"]),
                   dependencies={n["id"]:n["dependencies"] for n in saved.get("nodes",[])})
-    from src.evaluation.validation_summary import summarize
-    result["validation_summary"] = summarize(saved.get("results",{}), result["metrics"].get("status","UNKNOWN"))
+    result["validation_summary"] = snapshot["validation_summary"]
     from src.observability.timing import breakdown
     result["timing_breakdown"] = breakdown(result["observations"],result["metrics"])
     result["node_states"] = {n["id"]: {"status":n["status"], "attempt":n.get("attempt_count"), "actor_id":n.get("assigned_agent_id")} for n in saved.get("nodes",[])}

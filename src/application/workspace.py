@@ -111,13 +111,18 @@ def workspace_view(run_id, selected=None):
     outputs = saved["metadata"]["task"]["output_files"]
     timing = saved.get("timing") or {}
     succeeded = timing.get("status") == "SUCCEEDED" and timing.get("finished_at")
-    if not succeeded and any(_file(root, root, name) for name in outputs):
-        succeeded = runs.get_run_status(run_id)["status"] == "SUCCEEDED"
+    stage = "Verified"
+    if (root / "graph.json").is_file() or (not succeeded and any(_file(root, root, name) for name in outputs)):
+        from src.evaluation.validation_summary import verified
+        snapshot = runs.get_run_status(run_id)
+        succeeded = snapshot["status"] == "SUCCEEDED"
+        if not verified(snapshot):
+            stage = "Needs review"
     delivered = set()
     if succeeded:
         for name in outputs:
             if _file(root, root, name):
-                add("Verified", name, root)
+                add(stage, name, root)
                 delivered.add(name)
 
     pending_paths = set()
@@ -141,7 +146,7 @@ def workspace_view(run_id, selected=None):
         return [], None, "", "Deliverables will appear here."
     if selected not in files:
         selected = next((key for key, item in files.items() if item[2] in delivered and item[1] == root
-                         and item[0].startswith("Verified")), next(iter(files)))
+                         and item[0].startswith(stage)), next(iter(files)))
     _, directory, name, digest, preview = files[selected]
     try:
         content = _read(root, directory, name, digest, preview)

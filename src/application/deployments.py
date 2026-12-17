@@ -12,6 +12,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from src.evaluation.validation_summary import deployable
+
 _lock = threading.RLock()
 _schedule_lock = threading.Lock()
 _inflight = set()
@@ -188,9 +190,9 @@ def automatic(run_id):
     eligible = current['status'] in {'NOT_DEPLOYED', 'STARTING'} or (
         current['status'] == 'NOT_APPLICABLE' and current.get('adapter_version', 0) < ADAPTER_VERSION)
     if not eligible:return current
-    try:task_status=runs.get_run_status(run_id)['status']
+    try:snapshot=runs.get_run_status(run_id)
     except runs.RunPreparing:return {'status':'PREPARING'}
-    if task_status != 'SUCCEEDED':return current
+    if not deployable(snapshot):return current
     with _schedule_lock:
         if run_id not in _inflight:
             _, directory = _location(run_id)
@@ -214,7 +216,8 @@ def start(run_id):
     with _lock:
         root, directory = _location(run_id)
         saved = runs.read_run_checkpoint(run_id)
-        if runs.get_run_status(run_id)['status'] != 'SUCCEEDED':
+        snapshot_status = runs.get_run_status(run_id)
+        if not deployable(snapshot_status):
             raise ValueError('Only verified successful runs can be deployed.')
         files = saved['metadata']['task']['output_files']
         from src.evaluation.feature_entries import requires_feature_entries, validate_feature_entries
@@ -228,7 +231,11 @@ def start(run_id):
             path = root / name
             if Path(name).is_absolute() or '..' in Path(name).parts or path.resolve() != path or not path.is_file():
                 raise ValueError('Invalid published deployment file: ' + name)
-            manifest.append((name, hashlib.sha256(path.read_bytes()).hexdigest()))
+            checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+            fingerprints = snapshot_status.get("output_sha256")
+            if fingerprints is not None and fingerprints.get(name) != checksum:
+                raise ValueError("Output no longer matches the completed run: " + name)
+            manifest.append((name, checksum))
         from src.application.deployment_contract import validate_deployment
         contract = validate_deployment(saved['metadata'].get('deployment'), files)
         kind, entry = (contract['framework'], contract['entry']) if contract else _application(root, files)

@@ -58,10 +58,17 @@ def render_run_summary(data):
     items=[("Total time",_duration(metrics.get("total_elapsed_seconds"))),
            ("Active execution",_duration(metrics.get("active_elapsed_seconds"))),
            ("Human wait",_duration(metrics.get("human_wait_elapsed_seconds"))),
+           ("Request wait (sum)",_duration(metrics.get("human_request_seconds_sum"))),
            ("Model requests",count(data.get("model_calls"))),
            ("Completed nodes",nodes),("Rework rounds",count(metrics.get("revision_count")))]
     validation=data.get("validation_summary",{})
-    items.extend([("Workflow status",label),("Artifact validation",validation.get("artifact_validation","UNVERIFIED").replace("_"," ").title())])
+    items.extend([("Delivery",validation.get("delivery_status","UNKNOWN").replace("_"," ").title()),
+                  ("Workflow status",label),("Artifact validation",validation.get("artifact_validation","UNVERIFIED").replace("_"," ").title())])
+    delivery = validation.get("delivery_status")
+    if status == "SUCCEEDED" and delivery == "FAILED":
+        label, color, tint = "Verification failed", "#991b1b", "#fee2e2"
+    elif status == "SUCCEEDED" and delivery in {"PARTIALLY_VERIFIED", "EXECUTION_SUCCEEDED"}:
+        label, color, tint = "Needs review", "#92400e", "#fef3c7"
     timing=data.get("timing_breakdown")
     if timing:
         items.extend([("Observed model time",_duration(timing.get("model_wall_seconds"))),

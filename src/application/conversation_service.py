@@ -8,6 +8,7 @@ from uuid import uuid4
 from src.storage.conversation_store import ConversationStore, VersionConflict
 from src.application.conversation_state import initial, new_request, answer_question, effective_goal
 from src.application import deployments
+from src.evaluation.validation_summary import deployable
 
 _stream_sink = ContextVar("agentlab_stream_sink", default=None)
 
@@ -218,11 +219,11 @@ def route_request(text, run_id, *, history=(), active_task=None, candidates=(), 
         from src.application import runs
         try:
             execution=runs.get_run_status(run_id)
-            if execution['status'] in {'FAILED','CANCELLED'}:
+            if execution['status'] in {'FAILED','CANCELLED'} or execution.get('delivery_status') == 'FAILED':
                 delivery_run=state.get('current_delivery_id')
                 if state['original_goal'] and not pending:
                     pending={'request':effective_goal(state),'question':'The last execution failed. A request to retry repeats this original goal using the last verified delivery when one exists; it does not select the failed run as a verified artifact.','answers':[]}
-            if execution['status']=='SUCCEEDED':state['current_delivery_id']=run_id
+            if deployable(execution):state['current_delivery_id']=run_id
             state['last_execution_status']=execution['status']
         except (OSError,ValueError):pass
     if state:
@@ -262,7 +263,8 @@ def route_request(text, run_id, *, history=(), active_task=None, candidates=(), 
         from src.application import runs
         target=(active_task or {}).get('run_id') or run_id
         try:
-            status=runs.get_run_status(target)['status'] if target else None
+            latest = runs.get_run_status(target) if target else {}
+            status = "FAILED" if latest.get("delivery_status") == "FAILED" else latest.get("status")
         except (OSError,ValueError):
             status=None
         if status=='SUCCEEDED':
@@ -349,7 +351,7 @@ def record_result(conversation_key,message_id,result):
     db=store();state=db.load(conversation_key)
     if state:
         if result.get('run_id'):state['current_run_id']=result['run_id']
-        if result.get('status')=='SUCCEEDED' and result.get('run_id'):
+        if deployable(result) and result.get('run_id'):
             from src.application.conversation_contract import delivery
             rows=db.messages(conversation_key)
             original=next((json.loads(row['decision'] or '{}') for row in rows if row['message_id']==message_id),{})
@@ -413,6 +415,8 @@ def immediate_reply(decision, active_run, client=None, history=(), on_chunk=None
             return say('A question or approval is still pending. Please respond to it before continuing.','仍有问题或审批待处理，请先回复对应请求。')
         if snapshot['status'] in {'FAILED','CANCELLED'} and snapshot.get('can_resume') and snapshot.get('recovery_action')=='resume':
             snapshot={**snapshot,'status':'WAITING_HUMAN'}
+        if snapshot['status']=='SUCCEEDED' and snapshot.get("delivery_status") == "FAILED":
+            return progress(snapshot, language)
         if snapshot['status'] in {'FAILED','CANCELLED'} or snapshot['status']=='SUCCEEDED' and queued_changes(active_run):
             return _retry_or_drain(decision,active_run,snapshot,language)
         if snapshot['status']=='SUCCEEDED':
@@ -450,8 +454,8 @@ def immediate_reply(decision, active_run, client=None, history=(), on_chunk=None
             if db:db.event(decision['_conversation_key'],decision.get('_message_id'),'RESUME_REQUIRES_RECONCILIATION',{'run_id':active_run,'snapshot':observed})
             return say('Continuation could not be confirmed. The saved task remains intact; no second execution was dispatched.','暂时无法确认恢复结果。已保存的任务仍完整保留，没有再次派发执行。')
         if db:db.complete_execution(key,{k:result.get(k) for k in ('run_id','status')})
-        decision['_execution_result']={k:result.get(k) for k in ('run_id','status')}
-        if result.get('status')=='SUCCEEDED':
+        decision['_execution_result']={k:result[k] for k in ('run_id','status','delivery_status') if k in result}
+        if deployable(result):
             if queued_changes(active_run):return _retry_or_drain(decision,active_run,result,language)
             return say('The paused task was continued and completed.','已继续暂停的任务，并完成本轮执行。')+'\n\n'+_recovered_delivery(result,language)
         return say('The paused task was continued. Its current result is shown below.','已继续暂停的任务，当前执行结果如下。')+'\n\n'+progress(result,language)
@@ -534,7 +538,7 @@ def verified_inputs(previous_id, allowed_run_ids):
     from src.orchestration.artifacts import ARTIFACT_SUFFIXES,MAX_ARTIFACT_FILES
     if previous_id not in allowed_run_ids:raise ValueError('Delivery does not belong to this conversation')
     previous=runs.read_run_checkpoint(previous_id)
-    if runs.get_run_status(previous_id)['status']!='SUCCEEDED':raise ValueError('No verified parent delivery is available')
+    if not deployable(runs.get_run_status(previous_id)):raise ValueError('No verified parent delivery is available')
     task=previous['metadata']['task'];workspace=runs.get_run_workspace(previous_id).resolve()
     verified=next((r['verified_artifacts'] for r in previous['results'].values()
         if r.get('success') and set(task['output_files'])<=set(r.get('verified_artifacts',{}))),None)
@@ -637,7 +641,7 @@ def _recovered_delivery(result,language):
     from src.application import runs,deployments
     from src.application.conversation_presenter import task_result
     identity=result['run_id']
-    if result.get('status')=='SUCCEEDED':deployments.start(identity)
+    if deployable(result):result = {**result, 'deployment': deployments.start(identity)}
     task=runs.read_run_checkpoint(identity)['metadata']['task']
     return task_result(result,task.get('output_files',[]),task=task,language=language,natural=True)
 
@@ -656,7 +660,7 @@ def _retry_or_drain(decision,run_id,snapshot,language):
         if prior:
             observed=runs.get_run_status(prior['new_run_id'])
             if observed['status'] in {'SUCCEEDED','FAILED','CANCELLED'}:db.complete_execution(operation,{'run_id':prior['new_run_id'],'status':observed['status'],'reconciled':True})
-            decision['_execution_result']={'run_id':prior['new_run_id'],'status':observed['status']}
+            decision['_execution_result']={'run_id':prior['new_run_id'],'status':observed['status'], 'delivery_status':observed.get('delivery_status')}
             return _recovered_delivery(observed,language)
         return 'This recovery request has already been received; no duplicate attempt was started.' if language=='en' else '这次恢复请求已接收，没有重复启动。'
     attempts=[__import__('json').loads(e['payload']) for e in db.events(key) if e['kind']=='RECOVERY_ATTEMPT_STARTED']
@@ -704,7 +708,7 @@ def _retry_or_drain(decision,run_id,snapshot,language):
         result=runs.start_run(path,on_started=started,**run_options)
     if changes:finish_changes(changes,result)
     result['recovery_parent']=parent
-    decision['_execution_result']={k:result.get(k) for k in ('run_id','status')}
+    decision['_execution_result']={k:result[k] for k in ('run_id','status','delivery_status') if k in result}
     db.complete_execution(operation,decision['_execution_result'])
     if result.get('run_id'):record_result(key,decision.get('_message_id'),result)
     prefix=('已创建关联的新尝试，原失败记录已保留。' if language=='zh' else 'A linked new attempt was created; the earlier failure record is preserved.') if snapshot['status']!='SUCCEEDED' else ('已执行此前保存的变更。' if language=='zh' else 'The previously saved changes were executed.')

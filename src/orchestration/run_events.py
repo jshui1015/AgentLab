@@ -111,18 +111,35 @@ class RunClock:
         timing = dict(self.timing)
         if not timing["finished_at"]:
             timing["active_elapsed_seconds"] = self.base + max(0, time.monotonic() - self.process_start)
-        resolved = {e["data"]["request_id"]: e["data"]["resolved_at"]
-                    for e in self.events if e["event_type"] == "human.resolved"}
-        now = timing["finished_at"] or utc_now()
-        timing["human_wait_elapsed_seconds"] = sum(seconds(e["created_at"], resolved.get(e["data"]["request_id"], now))
-            for e in self.events if e["event_type"] == "human.requested")
-        resumed={e['data']['message_id']:e['created_at'] for e in self.events if e['event_type']=='conversation.resumed'}
-        intervals=[(e['created_at'],resumed.get(e['data']['message_id'],now))
-                   for e in self.events if e['event_type']=='conversation.paused']
-        # Several pause messages at one boundary represent one waiting interval.
-        merged=[]
-        for start,end in sorted(intervals):
-            if merged and start<=merged[-1][1]:merged[-1]=(merged[-1][0],max(end,merged[-1][1]))
-            else:merged.append((start,end))
-        timing['human_wait_elapsed_seconds']+=sum(seconds(start,end) for start,end in merged)
+        timing.update(wait_metrics(self.events, timing["finished_at"] or utc_now()))
         return {"run_events": list(self.events), "timing": timing}
+
+
+def wait_metrics(events, now):
+    """Wall time waiting on one or more people, plus additive per-request time."""
+    from src.observability.timing import interval_seconds
+    ends = {}
+    for event in events:
+        kind, data = event["event_type"], event["data"]
+        if kind == "human.resolved":
+            ends["request", data["request_id"]] = data.get("resolved_at") or event["created_at"]
+        elif kind == "conversation.resumed":
+            ends["pause", data["message_id"]] = event["created_at"]
+    intervals = []
+    cumulative = 0.0
+    for event in events:
+        kind, data = event["event_type"], event["data"]
+        if kind == "human.requested":
+            key = ("request", data["request_id"])
+        elif kind == "conversation.paused":
+            key = ("pause", data["message_id"])
+        else:
+            continue
+        start = event["created_at"]
+        duration = seconds(start, ends.get(key, now))
+        if key[0] == "request":
+            cumulative += duration
+        offset = (datetime.fromisoformat(start) - datetime.fromisoformat(now)).total_seconds()
+        intervals.append((offset, offset + duration))
+    return {"human_wait_elapsed_seconds": interval_seconds(intervals),
+            "human_request_seconds_sum": cumulative}

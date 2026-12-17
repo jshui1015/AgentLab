@@ -25,7 +25,7 @@ class UpgradeDockerTests(unittest.TestCase):
    self.addCleanup(self.cleanup,created)
    prefix='upgrade-'+uuid4().hex[:12]
    for version in ('v1','v2','broken'):
-    key=prefix+'-'+version;root=Path(folder)/version;root.mkdir();roots[key]=root
+    key=prefix+'-'+version;root=Path(folder).resolve()/version;root.mkdir();roots[key]=root
     (root/'app.py').write_text(SERVER.replace('VERSION',version) if version!='broken' else 'raise RuntimeError("deliberate candidate failure")',encoding='utf-8')
     meta={'task':{'output_files':['app.py']},'python_image':'python:3.13-slim','deployment':{'framework':'python_http','entry':'app.py','port':8080,'health_path':'/','data_directory':'/data'}}
     if version!='v1':meta['group_origin']={'previous_run_id':prefix+('-v1' if version=='v2' else '-v2')}

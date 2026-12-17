@@ -1,6 +1,7 @@
 """Resolve a stable delivery to its currently usable version without Docker calls."""
 def context(run_id, *, inspect_container=False):
     from src.application import runs,deployments
+    from src.application.app_controls import access_status
     from src.application.conversation_service import store
     if not (runs.PROJECT_ROOT/'runs'/'conversation-state.sqlite').exists():return None
     db=store();version=db.delivery_version(run_id)
@@ -17,7 +18,10 @@ def context(run_id, *, inspect_container=False):
     for identity in candidates:
         try:
             state=deployments.status(identity,inspect_container=inspect_container)
-            if state.get('status')=='RUNNING' and (state.get('entry_verification') or {}).get('success') is True:
+            if state.get("status") != "RUNNING":
+                continue
+            expected = runs.read_run_checkpoint(identity)["metadata"]["task"].get("feature_entries")
+            if access_status(state, expected):
                 available=state;available['run_id']=identity;break
         except (OSError,ValueError,KeyError):continue
     # The first observed version's browser heading gives a stable app name.
@@ -60,6 +64,10 @@ def card(run_id,language='en',fallback_state=None,inspect_container=True):
             note=('新版源码已完成，但尚未成为可用实例。以下是仍可用的版本。' if language=='zh' else 'The newer source version is not the usable instance yet. The available version is linked below.')+'\n\n'+note
         return note
     if resolved and resolved['kind']=='document':
+        from src.application import runs
+        from src.evaluation.validation_summary import verified
+        if not verified(runs.get_run_status(resolved['source_run_id'])):
+            return ('文档未通过完整验收，请在工作区复核。' if language=='zh' else 'Document verification is incomplete. Review the workspace.')
         return ('当前文档版本已完成，可在工作区预览和下载。' if language=='zh' else 'The current document version is complete. Preview and download it in the workspace.')
     requested=fallback_state if fallback_state is not None else deployments.status(run_id,inspect_container=False)
     return delivery_text(requested,chinese=language=='zh')

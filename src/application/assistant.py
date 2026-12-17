@@ -482,7 +482,8 @@ class AssistantSession:
                 run_id = record["pending_task"]["run_id"]
                 return f"Task incomplete: {exc}\nTask configuration: {path}\nRun ID: {run_id or 'not created'}"
             from src.application.conversation_service import record_result,queued_changes,finish_changes,change_goal,execute_continuation
-            if result.get('status')=='SUCCEEDED':
+            from src.evaluation.validation_summary import deployable
+            if deployable(result):
                 changes=queued_changes(result['run_id'])
                 if changes:
                     parent=result['run_id']
@@ -493,7 +494,7 @@ class AssistantSession:
                         return result['clarification']
                     task={**task,'outputs':runs.read_run_checkpoint(result['run_id'])['metadata']['task']['output_files']}
             record_result('chat:'+self.session_id,message_id,
-                          {k:result.get(k) for k in ('run_id','status')})
+                          {k:result[k] for k in ('run_id','status','delivery_status') if k in result})
             summary = _summary(result, path, task["outputs"],language='zh' if re.search(r'[\u3400-\u9fff]',text) else 'en')
             if authorized:
                 summary += "\nFrozen inputs: " + ", ".join(item.relative_path for item in authorized)

@@ -9,7 +9,7 @@ from src.application import deployments as d,runs
 class IdleConnectionTests(unittest.TestCase):
  def test_idle_browser_socket_does_not_block_next_request_indefinitely(self):
   with tempfile.TemporaryDirectory() as folder:
-   root=Path(folder);key='idle-'+uuid4().hex
+   root=Path(folder).resolve();key='idle-'+uuid4().hex
    (root/'app.py').write_text("from http.server import HTTPServer,BaseHTTPRequestHandler\nclass Handler(BaseHTTPRequestHandler):\n def do_GET(self):\n  self.send_response(200);self.end_headers();self.wfile.write(b'ready')\nHTTPServer(('127.0.0.1',8000),Handler).serve_forever()\n")
    saved={'metadata':{'task':{'output_files':['app.py']},'python_image':'python:3.13-slim','deployment':{'framework':'python_http','entry':'app.py','port':8000,'health_path':'/','data_directory':'/data'}}}
    with patch.object(runs,'get_run_workspace',return_value=root),patch.object(runs,'read_run_checkpoint',return_value=saved),patch.object(runs,'get_run_status',return_value={'status':'SUCCEEDED'}):

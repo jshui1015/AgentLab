@@ -1,4 +1,4 @@
-"""Reveal verified local deliverables in Windows Explorer, without executing them."""
+"""Reveal verified local deliverables in Finder or Windows Explorer, without executing them."""
 import ipaddress
 import json
 import os
@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from src.evaluation.validation_summary import verified
 from src.application import runs
 from src.application.workspace import _file
 
@@ -17,7 +18,7 @@ def _local_client(host):
 
 def _verified_root(run_id):
     root = runs.get_run_workspace(run_id)
-    if runs.get_run_status(run_id)["status"] != "SUCCEEDED":
+    if not verified(runs.get_run_status(run_id)):
         raise ValueError("Local delivery actions are available after the task completes.")
     saved = runs.read_run_checkpoint(run_id)
     if not saved or not isinstance(saved.get("metadata",{}).get("task"),dict):
@@ -38,7 +39,7 @@ def _selected_path(run_id, root, outputs, selected):
     return path
 
 def availability(run_id, selected=None):
-    if sys.platform != "win32" or not run_id:
+    if sys.platform not in ("win32", "darwin") or not run_id:
         return False,False
     try:
         root,outputs=_verified_root(run_id)
@@ -53,10 +54,14 @@ def availability(run_id, selected=None):
 def reveal_delivery(run_id, selected=None, *, client_host=None, folder=False):
     if not _local_client(client_host):
         raise ValueError("Opening local delivery folders is available only from this computer.")
-    if sys.platform != "win32":
-        raise ValueError("Local folder opening is currently supported on Windows.")
+    if sys.platform not in ("win32", "darwin"):
+        raise ValueError("Local folder opening is currently supported on macOS and Windows.")
     root,outputs=_verified_root(run_id)
     target = root if folder else _selected_path(run_id,root,outputs,selected)
+    if sys.platform == "darwin":
+        command = ["/usr/bin/open", str(root)] if folder else ["/usr/bin/open", "-R", str(target)]
+        subprocess.Popen(command, shell=False, close_fds=True)
+        return "Opened the task output folder." if folder else f"Selected {target.name} in Finder."
     explorer = Path(os.environ.get("SystemRoot",r"C:\Windows")) / "explorer.exe"
     command=[str(explorer),str(target)] if folder else [str(explorer),"/select,",str(target)]
     subprocess.Popen(command,shell=False,close_fds=True)
