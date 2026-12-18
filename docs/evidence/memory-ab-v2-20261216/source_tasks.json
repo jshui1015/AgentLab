@@ -1,0 +1,98 @@
+{
+  "doc_report": {
+    "source_id": "source-doc-A",
+    "family": "doc_report",
+    "run_id": "845a3eb7aa5146408cca274c72066842",
+    "status": "SUCCEEDED",
+    "revisions": 0,
+    "organic_rework_occurred": false,
+    "active_seconds": 20.006,
+    "http_calls": 9,
+    "memory_writes": 4,
+    "snapshot_path": "runs/memory-ab-v2-20261216/snapshots/source_doc_report.sqlite",
+    "snapshot_sha256": "7a4e8a1a1b75eb8eb7577c8cb3122107d4637d139b27d51181bab88f15f82ced",
+    "store_stats": {
+      "exists": true,
+      "path": "D:\\hkust\\NLP\\agentlab\\runs\\memory-ab-v2-20261216\\snapshots\\source_doc_report.sqlite",
+      "size_bytes": 28672,
+      "total": 4,
+      "unique_lessons": 4,
+      "duplicate_rows": 0,
+      "by_actor_role": {
+        "coder:coder": 1,
+        "supervisor:supervisor": 1,
+        "verifier:verifier": 2
+      },
+      "usage_tracked": 0,
+      "total_injections": 0,
+      "helped_succeeded": 0,
+      "low_utility_ids": [],
+      "semantic_lessons": 0,
+      "archived_count": 0
+    }
+  },
+  "software_dev": {
+    "source_id": "source-sw-A",
+    "family": "software_dev",
+    "run_id": "730aed53c1b146aeb607720d4254c05e",
+    "status": "SUCCEEDED",
+    "revisions": 0,
+    "organic_rework_occurred": false,
+    "active_seconds": 46.054,
+    "http_calls": 11,
+    "memory_writes": 3,
+    "snapshot_path": "runs/memory-ab-v2-20261216/snapshots/source_software_dev.sqlite",
+    "snapshot_sha256": "9b0cf35d0c18cd76260a4bf339f985b49bb5b31c40ac91a7878820718c2a95a3",
+    "store_stats": {
+      "exists": true,
+      "path": "D:\\hkust\\NLP\\agentlab\\runs\\memory-ab-v2-20261216\\snapshots\\source_software_dev.sqlite",
+      "size_bytes": 20480,
+      "total": 3,
+      "unique_lessons": 3,
+      "duplicate_rows": 0,
+      "by_actor_role": {
+        "coder:coder": 1,
+        "supervisor:supervisor": 1,
+        "verifier:verifier": 1
+      },
+      "usage_tracked": 0,
+      "total_injections": 0,
+      "helped_succeeded": 0,
+      "low_utility_ids": [],
+      "semantic_lessons": 0,
+      "archived_count": 0
+    }
+  },
+  "file_cli": {
+    "source_id": "source-cli-A",
+    "family": "file_cli",
+    "run_id": "351a9ab83326405ba625cf640f439b1e",
+    "status": "SUCCEEDED",
+    "revisions": 0,
+    "organic_rework_occurred": false,
+    "active_seconds": 42.901,
+    "http_calls": 13,
+    "memory_writes": 3,
+    "snapshot_path": "runs/memory-ab-v2-20261216/snapshots/source_file_cli.sqlite",
+    "snapshot_sha256": "11e302d0a8a50e19d0a2cbeeedc6df87d560fa32bd65b0757729b5a2c44f2afa",
+    "store_stats": {
+      "exists": true,
+      "path": "D:\\hkust\\NLP\\agentlab\\runs\\memory-ab-v2-20261216\\snapshots\\source_file_cli.sqlite",
+      "size_bytes": 20480,
+      "total": 3,
+      "unique_lessons": 3,
+      "duplicate_rows": 0,
+      "by_actor_role": {
+        "coder:coder": 1,
+        "supervisor:supervisor": 1,
+        "verifier:verifier": 1
+      },
+      "usage_tracked": 0,
+      "total_injections": 0,
+      "helped_succeeded": 0,
+      "low_utility_ids": [],
+      "semantic_lessons": 0,
+      "archived_count": 0
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "experiment_name": "memory-ab-v2-deepseek-repeated",
+  "version": "2.0",
+  "created_date": "2026-12-16",
+  "design": {
+    "families": ["doc_report", "file_cli", "software_dev"],
+    "variants_per_family": 2,
+    "repeats_per_variant": 5,
+    "planned_pairs": 30,
+    "planned_target_runs": 60,
+    "task_classes": {
+      "explicit_spec": [
+        "doc_v2_segment_explicit",
+        "cli_v1_unicode_dedup",
+        "cli_v2_token_freq",
+        "sw_v1_booking_store",
+        "sw_v2_workshop_store"
+      ],
+      "convention_reuse": [
+        "doc_v1_kpi_convention"
+      ]
+    },
+    "order_randomization_seed": 20261216,
+    "internet_search_enabled": false,
+    "max_workers": 1,
+    "max_revisions": 1,
+    "request_limit_per_run": 16,
+    "output_tokens_per_call": 4096,
+    "memory_isolation": "Each family runs Source Task A first to organically produce a frozen SQLite snapshot (SHA-256 verified). Every formal target trial copies that frozen initial snapshot into an isolated per-run SQLite file; writes from trial N never leak into trial N+1.",
+    "grader_policy": "Independent host-side deterministic Python graders executed on final published artifacts; never relies on Graph status or LLM self-reports."
+  }
+}

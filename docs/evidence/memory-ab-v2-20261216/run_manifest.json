@@ -1,0 +1,588 @@
+{
+  "protocol": {
+    "experiment_name": "memory-ab-v2-deepseek-repeated",
+    "version": "2.0",
+    "created_date": "2026-12-16",
+    "design": {
+      "families": [
+        "doc_report",
+        "file_cli",
+        "software_dev"
+      ],
+      "variants_per_family": 2,
+      "repeats_per_variant": 5,
+      "planned_pairs": 30,
+      "planned_target_runs": 60,
+      "task_classes": {
+        "explicit_spec": [
+          "doc_v2_segment_explicit",
+          "cli_v1_unicode_dedup",
+          "cli_v2_token_freq",
+          "sw_v1_booking_store",
+          "sw_v2_workshop_store"
+        ],
+        "convention_reuse": [
+          "doc_v1_kpi_convention"
+        ]
+      },
+      "order_randomization_seed": 20261216,
+      "internet_search_enabled": false,
+      "max_workers": 1,
+      "max_revisions": 1,
+      "request_limit_per_run": 16,
+      "output_tokens_per_call": 4096,
+      "memory_isolation": "Each family runs Source Task A first to organically produce a frozen SQLite snapshot (SHA-256 verified). Every formal target trial copies that frozen initial snapshot into an isolated per-run SQLite file; writes from trial N never leak into trial N+1.",
+      "grader_policy": "Independent host-side deterministic Python graders executed on final published artifacts; never relies on Graph status or LLM self-reports."
+    }
+  },
+  "code_commit": "06afc4725a8224c96a0d45b0743685c565c59748",
+  "code_dirty": true,
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "model_version_note": "DeepSeek API serves a rolling alias ('deepseek-flash'); exact checkpoint weights are provider-managed.",
+  "docker_available": false,
+  "planned_pairs": 30,
+  "planned_runs": 60,
+  "schedule": [
+    {
+      "pair_id": "P01",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P01",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P02",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P02",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P03",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P03",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P04",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P04",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P05",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P05",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 1,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P06",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 1,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P06",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 1,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P07",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 2,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P07",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 2,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P08",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P08",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P09",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P09",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P10",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P10",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P11",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P11",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P12",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P12",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 2,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P13",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P13",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P14",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 3,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P14",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 3,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P15",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P15",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P16",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P16",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P17",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P17",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P18",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P18",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 3,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P19",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 4,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P19",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 4,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P20",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P20",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P21",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P21",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P22",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P22",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P23",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P23",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P24",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P24",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 4,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P25",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P25",
+      "variant_id": "sw_v1_booking_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P26",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P26",
+      "variant_id": "cli_v2_token_freq",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P27",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 5,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P27",
+      "variant_id": "doc_v1_kpi_convention",
+      "family": "doc_report",
+      "task_class": "convention_reuse",
+      "repeat": 5,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P28",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P28",
+      "variant_id": "doc_v2_segment_explicit",
+      "family": "doc_report",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "on",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P29",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "on",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P29",
+      "variant_id": "cli_v1_unicode_dedup",
+      "family": "file_cli",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "off",
+      "order_in_pair": 2
+    },
+    {
+      "pair_id": "P30",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "off",
+      "order_in_pair": 1
+    },
+    {
+      "pair_id": "P30",
+      "variant_id": "sw_v2_workshop_store",
+      "family": "software_dev",
+      "task_class": "explicit_spec",
+      "repeat": 5,
+      "mode": "on",
+      "order_in_pair": 2
+    }
+  ]
+}

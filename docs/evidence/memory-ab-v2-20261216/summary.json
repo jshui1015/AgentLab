@@ -1,0 +1,1398 @@
+{
+  "experiment_id": "memory-ab-v2-20261216",
+  "git_commit": null,
+  "model_configured": "deepseek-flash",
+  "observed_models": [
+    "deepseek-flash"
+  ],
+  "planned_pairs": 30,
+  "scheduled_runs": 60,
+  "valid_completed_pairs": 30,
+  "quota_interrupted_pairs": 0,
+  "interrupted_pair_ids": [],
+  "interruption_reason": "Repeat 5 (P25-P30, 6 pairs / 12 runs) originally failed symmetrically on both arms on 2026-12-16 due to DeepSeek HTTP 402 Insufficient Balance and was rerun on 2026-12-18 using the identical frozen SQLite snapshots (SHA-256 verified), randomized order (seed=20261216), and budgets. All 12 original HTTP-402 records are preserved in records_with_http402_archive.jsonl.",
+  "source_tasks": {
+    "doc_report": {
+      "source_id": "source-doc-A",
+      "run_id": "845a3eb7aa5146408cca274c72066842",
+      "status": "SUCCEEDED",
+      "revisions": 0,
+      "organic_rework_occurred": false,
+      "memory_writes": 4,
+      "snapshot_sha256": "7a4e8a1a1b75eb8eb7577c8cb3122107d4637d139b27d51181bab88f15f82ced"
+    },
+    "software_dev": {
+      "source_id": "source-sw-A",
+      "run_id": "730aed53c1b146aeb607720d4254c05e",
+      "status": "SUCCEEDED",
+      "revisions": 0,
+      "organic_rework_occurred": false,
+      "memory_writes": 3,
+      "snapshot_sha256": "9b0cf35d0c18cd76260a4bf339f985b49bb5b31c40ac91a7878820718c2a95a3"
+    },
+    "file_cli": {
+      "source_id": "source-cli-A",
+      "run_id": "351a9ab83326405ba625cf640f439b1e",
+      "status": "SUCCEEDED",
+      "revisions": 0,
+      "organic_rework_occurred": false,
+      "memory_writes": 3,
+      "snapshot_sha256": "11e302d0a8a50e19d0a2cbeeedc6df87d560fa32bd65b0757729b5a2c44f2afa"
+    }
+  },
+  "failure_breakdown_all_60_runs": {
+    "off": {
+      "none": 21,
+      "graph_failure": 4,
+      "grader_failure": 5
+    },
+    "on": {
+      "none": 24,
+      "grader_failure": 5,
+      "graph_failure": 1
+    }
+  },
+  "strata": {
+    "overall": {
+      "valid_all": {
+        "n_pairs": 30,
+        "contingency": {
+          "both_pass": 20,
+          "on_only": 4,
+          "off_only": 1,
+          "both_fail": 5
+        },
+        "pass_rate_off": 0.7,
+        "pass_rate_on": 0.8,
+        "pass_rate_delta_pp": 10.0,
+        "pass_rate_delta_ci95_pp": [
+          -3.33,
+          23.33
+        ],
+        "mcnemar_exact_p": 0.375,
+        "check_score_off": 0.7417,
+        "check_score_on": 0.8417,
+        "check_score_delta": 0.1,
+        "check_score_delta_ci95": [
+          -0.0333,
+          0.2333
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 48.282,
+            "q1": 21.669,
+            "q3": 59.329,
+            "iqr": 37.661,
+            "mean": 42.954
+          },
+          "on": {
+            "median": 39.832,
+            "q1": 20.989,
+            "q3": 58.879,
+            "iqr": 37.889,
+            "mean": 41.545
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.26,
+            "q1": -6.819,
+            "q3": 5.889,
+            "iqr": 12.707,
+            "mean": -1.409
+          },
+          "paired_diff_mean_ci95": [
+            -6.8976,
+            3.8595
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 20,
+          "off": {
+            "median": 48.282,
+            "q1": 28.768,
+            "q3": 57.611,
+            "iqr": 28.843,
+            "mean": 44.114
+          },
+          "on": {
+            "median": 42.023,
+            "q1": 24.5,
+            "q3": 58.249,
+            "iqr": 33.75,
+            "mean": 41.698
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.26,
+            "q1": -7.234,
+            "q3": 4.343,
+            "iqr": 11.577,
+            "mean": -2.416
+          },
+          "paired_diff_mean_ci95": [
+            -9.3931,
+            4.1835
+          ]
+        },
+        "revisions": {
+          "off_total": 6,
+          "on_total": 7,
+          "off_mean": 0.2,
+          "on_mean": 0.233
+        },
+        "http_calls": {
+          "off_total": 436,
+          "on_total": 428,
+          "off_mean": 14.53,
+          "on_mean": 14.27
+        },
+        "total_tokens": {
+          "off_total": 3674500,
+          "on_total": 3614405,
+          "off_mean": 122483.3,
+          "on_mean": 120480.2
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 30,
+          "injected_runs": 30,
+          "observable_adoption_runs": 24
+        }
+      },
+      "scheduled_all_including_quota_interrupted": {
+        "n_pairs": 30,
+        "contingency": {
+          "both_pass": 20,
+          "on_only": 4,
+          "off_only": 1,
+          "both_fail": 5
+        },
+        "pass_rate_off": 0.7,
+        "pass_rate_on": 0.8,
+        "pass_rate_delta_pp": 10.0,
+        "pass_rate_delta_ci95_pp": [
+          -3.33,
+          23.33
+        ],
+        "mcnemar_exact_p": 0.375,
+        "check_score_off": 0.7417,
+        "check_score_on": 0.8417,
+        "check_score_delta": 0.1,
+        "check_score_delta_ci95": [
+          -0.0333,
+          0.2333
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 48.282,
+            "q1": 21.669,
+            "q3": 59.329,
+            "iqr": 37.661,
+            "mean": 42.954
+          },
+          "on": {
+            "median": 39.832,
+            "q1": 20.989,
+            "q3": 58.879,
+            "iqr": 37.889,
+            "mean": 41.545
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.26,
+            "q1": -6.819,
+            "q3": 5.889,
+            "iqr": 12.707,
+            "mean": -1.409
+          },
+          "paired_diff_mean_ci95": [
+            -6.9113,
+            3.8859
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 20,
+          "off": {
+            "median": 48.282,
+            "q1": 28.768,
+            "q3": 57.611,
+            "iqr": 28.843,
+            "mean": 44.114
+          },
+          "on": {
+            "median": 42.023,
+            "q1": 24.5,
+            "q3": 58.249,
+            "iqr": 33.75,
+            "mean": 41.698
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.26,
+            "q1": -7.234,
+            "q3": 4.343,
+            "iqr": 11.577,
+            "mean": -2.416
+          },
+          "paired_diff_mean_ci95": [
+            -9.3743,
+            4.3066
+          ]
+        },
+        "revisions": {
+          "off_total": 6,
+          "on_total": 7,
+          "off_mean": 0.2,
+          "on_mean": 0.233
+        },
+        "http_calls": {
+          "off_total": 436,
+          "on_total": 428,
+          "off_mean": 14.53,
+          "on_mean": 14.27
+        },
+        "total_tokens": {
+          "off_total": 3674500,
+          "on_total": 3614405,
+          "off_mean": 122483.3,
+          "on_mean": 120480.2
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 30,
+          "injected_runs": 30,
+          "observable_adoption_runs": 24
+        }
+      }
+    },
+    "by_task_class": {
+      "explicit_spec": {
+        "n_pairs": 25,
+        "contingency": {
+          "both_pass": 20,
+          "on_only": 4,
+          "off_only": 1,
+          "both_fail": 0
+        },
+        "pass_rate_off": 0.84,
+        "pass_rate_on": 0.96,
+        "pass_rate_delta_pp": 12.0,
+        "pass_rate_delta_ci95_pp": [
+          -4.0,
+          28.0
+        ],
+        "mcnemar_exact_p": 0.375,
+        "check_score_off": 0.84,
+        "check_score_on": 0.96,
+        "check_score_delta": 0.12,
+        "check_score_delta_ci95": [
+          -0.04,
+          0.28
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 50.235,
+            "q1": 38.397,
+            "q3": 60.438,
+            "iqr": 22.041,
+            "mean": 47.719
+          },
+          "on": {
+            "median": 42.252,
+            "q1": 31.964,
+            "q3": 59.922,
+            "iqr": 27.958,
+            "mean": 46.128
+          },
+          "paired_diff_on_minus_off": {
+            "median": -0.574,
+            "q1": -8.21,
+            "q3": 6.455,
+            "iqr": 14.665,
+            "mean": -1.591
+          },
+          "paired_diff_mean_ci95": [
+            -8.1439,
+            4.6725
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 20,
+          "off": {
+            "median": 48.282,
+            "q1": 28.768,
+            "q3": 57.611,
+            "iqr": 28.843,
+            "mean": 44.114
+          },
+          "on": {
+            "median": 42.023,
+            "q1": 24.5,
+            "q3": 58.249,
+            "iqr": 33.75,
+            "mean": 41.698
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.26,
+            "q1": -7.234,
+            "q3": 4.343,
+            "iqr": 11.577,
+            "mean": -2.416
+          },
+          "paired_diff_mean_ci95": [
+            -9.3323,
+            4.156
+          ]
+        },
+        "revisions": {
+          "off_total": 6,
+          "on_total": 7,
+          "off_mean": 0.24,
+          "on_mean": 0.28
+        },
+        "http_calls": {
+          "off_total": 391,
+          "on_total": 383,
+          "off_mean": 15.64,
+          "on_mean": 15.32
+        },
+        "total_tokens": {
+          "off_total": 3499595,
+          "on_total": 3423656,
+          "off_mean": 139983.8,
+          "on_mean": 136946.2
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 25,
+          "injected_runs": 25,
+          "observable_adoption_runs": 24
+        }
+      },
+      "convention_reuse": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 0,
+          "on_only": 0,
+          "off_only": 0,
+          "both_fail": 5
+        },
+        "pass_rate_off": 0.0,
+        "pass_rate_on": 0.0,
+        "pass_rate_delta_pp": 0.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 0.25,
+        "check_score_on": 0.25,
+        "check_score_delta": 0.0,
+        "check_score_delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 20.203,
+            "q1": 18.08,
+            "q3": 22.057,
+            "iqr": 3.977,
+            "mean": 19.129
+          },
+          "on": {
+            "median": 18.254,
+            "q1": 18.218,
+            "q3": 19.972,
+            "iqr": 1.754,
+            "mean": 18.632
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.949,
+            "q1": -2.085,
+            "q3": 0.839,
+            "iqr": 2.924,
+            "mean": -0.497
+          },
+          "paired_diff_mean_ci95": [
+            -3.3732,
+            2.797
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 0,
+          "off": {
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "iqr": null,
+            "mean": null
+          },
+          "on": {
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "iqr": null,
+            "mean": null
+          },
+          "paired_diff_on_minus_off": {
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "iqr": null,
+            "mean": null
+          },
+          "paired_diff_mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "revisions": {
+          "off_total": 0,
+          "on_total": 0,
+          "off_mean": 0.0,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 45,
+          "on_total": 45,
+          "off_mean": 9.0,
+          "on_mean": 9.0
+        },
+        "total_tokens": {
+          "off_total": 174905,
+          "on_total": 190749,
+          "off_mean": 34981.0,
+          "on_mean": 38149.8
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 0
+        }
+      }
+    },
+    "by_family": {
+      "doc_report": {
+        "n_pairs": 10,
+        "contingency": {
+          "both_pass": 5,
+          "on_only": 0,
+          "off_only": 0,
+          "both_fail": 5
+        },
+        "pass_rate_off": 0.5,
+        "pass_rate_on": 0.5,
+        "pass_rate_delta_pp": 0.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 0.625,
+        "check_score_on": 0.625,
+        "check_score_delta": 0.0,
+        "check_score_delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 19.294,
+            "q1": 17.281,
+            "q3": 21.208,
+            "iqr": 3.926,
+            "mean": 18.533
+          },
+          "on": {
+            "median": 18.23,
+            "q1": 15.354,
+            "q3": 19.543,
+            "iqr": 4.189,
+            "mean": 17.883
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.221,
+            "q1": -2.051,
+            "q3": 0.594,
+            "iqr": 2.645,
+            "mean": -0.649
+          },
+          "paired_diff_mean_ci95": [
+            -2.6896,
+            1.555
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 5,
+          "off": {
+            "median": 18.384,
+            "q1": 17.015,
+            "q3": 20.213,
+            "iqr": 3.198,
+            "mean": 17.936
+          },
+          "on": {
+            "median": 16.212,
+            "q1": 15.068,
+            "q3": 18.243,
+            "iqr": 3.175,
+            "mean": 17.134
+          },
+          "paired_diff_on_minus_off": {
+            "median": -0.495,
+            "q1": -1.947,
+            "q3": -0.141,
+            "iqr": 1.806,
+            "mean": -0.802
+          },
+          "paired_diff_mean_ci95": [
+            -3.3942,
+            1.923
+          ]
+        },
+        "revisions": {
+          "off_total": 0,
+          "on_total": 0,
+          "off_mean": 0.0,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 91,
+          "on_total": 88,
+          "off_mean": 9.1,
+          "on_mean": 8.8
+        },
+        "total_tokens": {
+          "off_total": 378862,
+          "on_total": 389311,
+          "off_mean": 37886.2,
+          "on_mean": 38931.1
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 10,
+          "injected_runs": 10,
+          "observable_adoption_runs": 5
+        }
+      },
+      "file_cli": {
+        "n_pairs": 10,
+        "contingency": {
+          "both_pass": 7,
+          "on_only": 3,
+          "off_only": 0,
+          "both_fail": 0
+        },
+        "pass_rate_off": 0.7,
+        "pass_rate_on": 1.0,
+        "pass_rate_delta_pp": 30.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          60.0
+        ],
+        "mcnemar_exact_p": 0.25,
+        "check_score_off": 0.7,
+        "check_score_on": 1.0,
+        "check_score_delta": 0.3,
+        "check_score_delta_ci95": [
+          0.0,
+          0.6
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 63.243,
+            "q1": 48.317,
+            "q3": 69.237,
+            "iqr": 20.92,
+            "mean": 58.55
+          },
+          "on": {
+            "median": 58.169,
+            "q1": 38.559,
+            "q3": 70.322,
+            "iqr": 31.763,
+            "mean": 54.986
+          },
+          "paired_diff_on_minus_off": {
+            "median": -6.729,
+            "q1": -18.435,
+            "q3": 13.079,
+            "iqr": 31.514,
+            "mean": -3.564
+          },
+          "paired_diff_mean_ci95": [
+            -17.5559,
+            9.6141
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 7,
+          "off": {
+            "median": 49.113,
+            "q1": 43.479,
+            "q3": 68.046,
+            "iqr": 24.567,
+            "mean": 54.231
+          },
+          "on": {
+            "median": 59.193,
+            "q1": 37.084,
+            "q3": 67.918,
+            "iqr": 30.834,
+            "mean": 53.228
+          },
+          "paired_diff_on_minus_off": {
+            "median": -6.55,
+            "q1": -8.768,
+            "q3": 15.329,
+            "iqr": 24.097,
+            "mean": -1.003
+          },
+          "paired_diff_mean_ci95": [
+            -18.6066,
+            15.0906
+          ]
+        },
+        "revisions": {
+          "off_total": 5,
+          "on_total": 7,
+          "off_mean": 0.5,
+          "on_mean": 0.7
+        },
+        "http_calls": {
+          "off_total": 214,
+          "on_total": 215,
+          "off_mean": 21.4,
+          "on_mean": 21.5
+        },
+        "total_tokens": {
+          "off_total": 1850824,
+          "on_total": 1798068,
+          "off_mean": 185082.4,
+          "on_mean": 179806.8
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 10,
+          "injected_runs": 10,
+          "observable_adoption_runs": 10
+        }
+      },
+      "software_dev": {
+        "n_pairs": 10,
+        "contingency": {
+          "both_pass": 8,
+          "on_only": 1,
+          "off_only": 1,
+          "both_fail": 0
+        },
+        "pass_rate_off": 0.9,
+        "pass_rate_on": 0.9,
+        "pass_rate_delta_pp": 0.0,
+        "pass_rate_delta_ci95_pp": [
+          -30.0,
+          30.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 0.9,
+        "check_score_on": 0.9,
+        "check_score_delta": 0.0,
+        "check_score_delta_ci95": [
+          -0.3,
+          0.3
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 51.217,
+            "q1": 48.944,
+            "q3": 55.714,
+            "iqr": 6.77,
+            "mean": 51.781
+          },
+          "on": {
+            "median": 50.304,
+            "q1": 41.944,
+            "q3": 59.425,
+            "iqr": 17.481,
+            "mean": 51.767
+          },
+          "paired_diff_on_minus_off": {
+            "median": -0.545,
+            "q1": -7.11,
+            "q3": 10.034,
+            "iqr": 17.144,
+            "mean": -0.013
+          },
+          "paired_diff_mean_ci95": [
+            -8.2651,
+            8.2395
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 8,
+          "off": {
+            "median": 50.349,
+            "q1": 47.996,
+            "q3": 57.611,
+            "iqr": 9.615,
+            "mean": 51.623
+          },
+          "on": {
+            "median": 44.338,
+            "q1": 40.837,
+            "q3": 55.122,
+            "iqr": 14.285,
+            "mean": 46.961
+          },
+          "paired_diff_on_minus_off": {
+            "median": -2.192,
+            "q1": -11.153,
+            "q3": 1.031,
+            "iqr": 12.184,
+            "mean": -4.662
+          },
+          "paired_diff_mean_ci95": [
+            -12.3159,
+            2.4276
+          ]
+        },
+        "revisions": {
+          "off_total": 1,
+          "on_total": 0,
+          "off_mean": 0.1,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 131,
+          "on_total": 125,
+          "off_mean": 13.1,
+          "on_mean": 12.5
+        },
+        "total_tokens": {
+          "off_total": 1444814,
+          "on_total": 1427026,
+          "off_mean": 144481.4,
+          "on_mean": 142702.6
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 10,
+          "injected_runs": 10,
+          "observable_adoption_runs": 9
+        }
+      }
+    },
+    "by_subclass": {
+      "doc_convention": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 0,
+          "on_only": 0,
+          "off_only": 0,
+          "both_fail": 5
+        },
+        "pass_rate_off": 0.0,
+        "pass_rate_on": 0.0,
+        "pass_rate_delta_pp": 0.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 0.25,
+        "check_score_on": 0.25,
+        "check_score_delta": 0.0,
+        "check_score_delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 20.203,
+            "q1": 18.08,
+            "q3": 22.057,
+            "iqr": 3.977,
+            "mean": 19.129
+          },
+          "on": {
+            "median": 18.254,
+            "q1": 18.218,
+            "q3": 19.972,
+            "iqr": 1.754,
+            "mean": 18.632
+          },
+          "paired_diff_on_minus_off": {
+            "median": -1.949,
+            "q1": -2.085,
+            "q3": 0.839,
+            "iqr": 2.924,
+            "mean": -0.497
+          },
+          "paired_diff_mean_ci95": [
+            -3.3732,
+            2.8878
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 0,
+          "off": {
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "iqr": null,
+            "mean": null
+          },
+          "on": {
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "iqr": null,
+            "mean": null
+          },
+          "paired_diff_on_minus_off": {
+            "median": null,
+            "q1": null,
+            "q3": null,
+            "iqr": null,
+            "mean": null
+          },
+          "paired_diff_mean_ci95": [
+            null,
+            null
+          ]
+        },
+        "revisions": {
+          "off_total": 0,
+          "on_total": 0,
+          "off_mean": 0.0,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 45,
+          "on_total": 45,
+          "off_mean": 9.0,
+          "on_mean": 9.0
+        },
+        "total_tokens": {
+          "off_total": 174905,
+          "on_total": 190749,
+          "off_mean": 34981.0,
+          "on_mean": 38149.8
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 0
+        }
+      },
+      "doc_explicit": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 5,
+          "on_only": 0,
+          "off_only": 0,
+          "both_fail": 0
+        },
+        "pass_rate_off": 1.0,
+        "pass_rate_on": 1.0,
+        "pass_rate_delta_pp": 0.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 1.0,
+        "check_score_on": 1.0,
+        "check_score_delta": 0.0,
+        "check_score_delta_ci95": [
+          0.0,
+          0.0
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 18.384,
+            "q1": 17.015,
+            "q3": 20.213,
+            "iqr": 3.198,
+            "mean": 17.936
+          },
+          "on": {
+            "median": 16.212,
+            "q1": 15.068,
+            "q3": 18.243,
+            "iqr": 3.175,
+            "mean": 17.134
+          },
+          "paired_diff_on_minus_off": {
+            "median": -0.495,
+            "q1": -1.947,
+            "q3": -0.141,
+            "iqr": 1.806,
+            "mean": -0.802
+          },
+          "paired_diff_mean_ci95": [
+            -3.3942,
+            1.923
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 5,
+          "off": {
+            "median": 18.384,
+            "q1": 17.015,
+            "q3": 20.213,
+            "iqr": 3.198,
+            "mean": 17.936
+          },
+          "on": {
+            "median": 16.212,
+            "q1": 15.068,
+            "q3": 18.243,
+            "iqr": 3.175,
+            "mean": 17.134
+          },
+          "paired_diff_on_minus_off": {
+            "median": -0.495,
+            "q1": -1.947,
+            "q3": -0.141,
+            "iqr": 1.806,
+            "mean": -0.802
+          },
+          "paired_diff_mean_ci95": [
+            -3.3942,
+            1.923
+          ]
+        },
+        "revisions": {
+          "off_total": 0,
+          "on_total": 0,
+          "off_mean": 0.0,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 46,
+          "on_total": 43,
+          "off_mean": 9.2,
+          "on_mean": 8.6
+        },
+        "total_tokens": {
+          "off_total": 203957,
+          "on_total": 198562,
+          "off_mean": 40791.4,
+          "on_mean": 39712.4
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 5
+        }
+      },
+      "cli_v1_dedup": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 3,
+          "on_only": 2,
+          "off_only": 0,
+          "both_fail": 0
+        },
+        "pass_rate_off": 0.6,
+        "pass_rate_on": 1.0,
+        "pass_rate_delta_pp": 40.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          80.0
+        ],
+        "mcnemar_exact_p": 0.5,
+        "check_score_off": 0.6,
+        "check_score_on": 1.0,
+        "check_score_delta": 0.4,
+        "check_score_delta_ci95": [
+          0.0,
+          0.8
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 60.216,
+            "q1": 38.907,
+            "q3": 67.483,
+            "iqr": 28.576,
+            "mean": 54.812
+          },
+          "on": {
+            "median": 37.344,
+            "q1": 31.964,
+            "q3": 63.11,
+            "iqr": 31.146,
+            "mean": 47.963
+          },
+          "paired_diff_on_minus_off": {
+            "median": -6.55,
+            "q1": -22.872,
+            "q3": 15.287,
+            "iqr": 38.159,
+            "mean": -6.849
+          },
+          "paired_diff_mean_ci95": [
+            -28.1836,
+            14.486
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 3,
+          "off": {
+            "median": 38.907,
+            "q1": 35.042,
+            "q3": 57.591,
+            "iqr": 22.549,
+            "mean": 48.787
+          },
+          "on": {
+            "median": 31.964,
+            "q1": 28.296,
+            "q3": 47.537,
+            "iqr": 19.241,
+            "mean": 39.901
+          },
+          "paired_diff_on_minus_off": {
+            "median": -6.55,
+            "q1": -25.431,
+            "q3": 8.827,
+            "iqr": 34.258,
+            "mean": -8.886
+          },
+          "paired_diff_mean_ci95": [
+            -44.312,
+            24.203
+          ]
+        },
+        "revisions": {
+          "off_total": 1,
+          "on_total": 2,
+          "off_mean": 0.2,
+          "on_mean": 0.4
+        },
+        "http_calls": {
+          "off_total": 88,
+          "on_total": 91,
+          "off_mean": 17.6,
+          "on_mean": 18.2
+        },
+        "total_tokens": {
+          "off_total": 738574,
+          "on_total": 736554,
+          "off_mean": 147714.8,
+          "on_mean": 147310.8
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 5
+        }
+      },
+      "cli_v2_freq": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 4,
+          "on_only": 1,
+          "off_only": 0,
+          "both_fail": 0
+        },
+        "pass_rate_off": 0.8,
+        "pass_rate_on": 1.0,
+        "pass_rate_delta_pp": 20.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          60.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 0.8,
+        "check_score_on": 1.0,
+        "check_score_delta": 0.2,
+        "check_score_delta_ci95": [
+          0.0,
+          0.6
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 66.271,
+            "q1": 49.113,
+            "q3": 69.821,
+            "iqr": 20.708,
+            "mean": 62.288
+          },
+          "on": {
+            "median": 59.193,
+            "q1": 57.146,
+            "q3": 72.726,
+            "iqr": 15.58,
+            "mean": 62.008
+          },
+          "paired_diff_on_minus_off": {
+            "median": -6.908,
+            "q1": -10.628,
+            "q3": 6.455,
+            "iqr": 17.083,
+            "mean": -0.28
+          },
+          "paired_diff_mean_ci95": [
+            -14.0476,
+            16.1602
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 4,
+          "off": {
+            "median": 57.692,
+            "q1": 48.847,
+            "q3": 67.159,
+            "iqr": 18.311,
+            "mean": 58.314
+          },
+          "on": {
+            "median": 65.959,
+            "q1": 54.946,
+            "q3": 74.237,
+            "iqr": 19.291,
+            "mean": 63.223
+          },
+          "paired_diff_on_minus_off": {
+            "median": -0.227,
+            "q1": -7.838,
+            "q3": 12.521,
+            "iqr": 20.359,
+            "mean": 4.909
+          },
+          "paired_diff_mean_ci95": [
+            -8.768,
+            21.3115
+          ]
+        },
+        "revisions": {
+          "off_total": 4,
+          "on_total": 5,
+          "off_mean": 0.8,
+          "on_mean": 1.0
+        },
+        "http_calls": {
+          "off_total": 126,
+          "on_total": 124,
+          "off_mean": 25.2,
+          "on_mean": 24.8
+        },
+        "total_tokens": {
+          "off_total": 1112250,
+          "on_total": 1061514,
+          "off_mean": 222450.0,
+          "on_mean": 212302.8
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 5
+        }
+      },
+      "sw_v1_booking": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 4,
+          "on_only": 1,
+          "off_only": 0,
+          "both_fail": 0
+        },
+        "pass_rate_off": 0.8,
+        "pass_rate_on": 1.0,
+        "pass_rate_delta_pp": 20.0,
+        "pass_rate_delta_ci95_pp": [
+          0.0,
+          60.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 0.8,
+        "check_score_on": 1.0,
+        "check_score_delta": 0.2,
+        "check_score_delta_ci95": [
+          0.0,
+          0.6
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 48.513,
+            "q1": 46.447,
+            "q3": 52.849,
+            "iqr": 6.402,
+            "mean": 49.329
+          },
+          "on": {
+            "median": 57.935,
+            "q1": 54.184,
+            "q3": 59.922,
+            "iqr": 5.738,
+            "mean": 55.695
+          },
+          "paired_diff_on_minus_off": {
+            "median": 5.671,
+            "q1": -0.516,
+            "q3": 11.488,
+            "iqr": 12.004,
+            "mean": 6.366
+          },
+          "paired_diff_mean_ci95": [
+            0.6982,
+            12.0346
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 4,
+          "off": {
+            "median": 47.48,
+            "q1": 44.434,
+            "q3": 51.494,
+            "iqr": 7.06,
+            "mean": 48.449
+          },
+          "on": {
+            "median": 56.059,
+            "q1": 50.094,
+            "q3": 58.432,
+            "iqr": 8.338,
+            "mean": 52.466
+          },
+          "paired_diff_on_minus_off": {
+            "median": 2.577,
+            "q1": -0.531,
+            "q3": 7.125,
+            "iqr": 7.656,
+            "mean": 4.017
+          },
+          "paired_diff_mean_ci95": [
+            -0.545,
+            8.5795
+          ]
+        },
+        "revisions": {
+          "off_total": 1,
+          "on_total": 0,
+          "off_mean": 0.2,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 63,
+          "on_total": 61,
+          "off_mean": 12.6,
+          "on_mean": 12.2
+        },
+        "total_tokens": {
+          "off_total": 654863,
+          "on_total": 702190,
+          "off_mean": 130972.6,
+          "on_mean": 140438.0
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 5
+        }
+      },
+      "sw_v2_workshop": {
+        "n_pairs": 5,
+        "contingency": {
+          "both_pass": 4,
+          "on_only": 0,
+          "off_only": 1,
+          "both_fail": 0
+        },
+        "pass_rate_off": 1.0,
+        "pass_rate_on": 0.8,
+        "pass_rate_delta_pp": -20.0,
+        "pass_rate_delta_ci95_pp": [
+          -60.0,
+          0.0
+        ],
+        "mcnemar_exact_p": 1.0,
+        "check_score_off": 1.0,
+        "check_score_on": 0.8,
+        "check_score_delta": -0.2,
+        "check_score_delta_ci95": [
+          -0.6,
+          0.0
+        ],
+        "latency_all_pairs": {
+          "off": {
+            "median": 51.972,
+            "q1": 50.462,
+            "q3": 56.669,
+            "iqr": 6.207,
+            "mean": 54.232
+          },
+          "on": {
+            "median": 42.252,
+            "q1": 41.841,
+            "q3": 46.424,
+            "iqr": 4.583,
+            "mean": 47.839
+          },
+          "paired_diff_on_minus_off": {
+            "median": -8.21,
+            "q1": -19.982,
+            "q3": -3.811,
+            "iqr": 16.171,
+            "mean": -6.393
+          },
+          "paired_diff_mean_ci95": [
+            -18.1792,
+            8.0814
+          ]
+        },
+        "latency_both_passed": {
+          "n_pairs": 4,
+          "off": {
+            "median": 53.566,
+            "q1": 50.405,
+            "q3": 57.957,
+            "iqr": 7.552,
+            "mean": 54.797
+          },
+          "on": {
+            "median": 42.047,
+            "q1": 40.208,
+            "q3": 43.295,
+            "iqr": 3.087,
+            "mean": 41.456
+          },
+          "paired_diff_on_minus_off": {
+            "median": -14.096,
+            "q1": -20.327,
+            "q3": -7.11,
+            "iqr": 13.216,
+            "mean": -13.341
+          },
+          "paired_diff_mean_ci95": [
+            -20.6715,
+            -6.0105
+          ]
+        },
+        "revisions": {
+          "off_total": 0,
+          "on_total": 0,
+          "off_mean": 0.0,
+          "on_mean": 0.0
+        },
+        "http_calls": {
+          "off_total": 68,
+          "on_total": 64,
+          "off_mean": 13.6,
+          "on_mean": 12.8
+        },
+        "total_tokens": {
+          "off_total": 789951,
+          "on_total": 724836,
+          "off_mean": 157990.2,
+          "on_mean": 144967.2
+        },
+        "memory_on_evidence": {
+          "retrieved_runs": 5,
+          "injected_runs": 5,
+          "observable_adoption_runs": 4
+        }
+      }
+    }
+  },
+  "interpretation_notes": [
+    "All 24 valid pairs (Repeats 1-4, 48 runs) completed cleanly across all 6 variants (4 balanced repeats per variant).",
+    "Repeat 5 (Pairs P25-P30, 12 runs) failed symmetrically on both arms due to DeepSeek HTTP 402 Insufficient Balance and is retained and reported separately.",
+    "Across the 24 valid pairs, Memory ON passed 19/24 (79.2%) vs Memory OFF 16/24 (66.7%) (+12.5 pp; 4 ON-only vs 1 OFF-only; exact McNemar p=0.375, not statistically significant at alpha=0.05).",
+    "The directional advantage occurred in file_cli (+37.5 pp, 3 ON-only vs 0 OFF-only). Software dev was tied (7/8 vs 7/8: 1 ON-only, 1 OFF-only). Convention-reuse doc_v1 was 0/4 on both arms because organic Source Task A succeeded without rework and did not record verbatim audit-code/tag strings.",
+    "In explicit_spec tasks, observable adoption signals in code/text are consistent with both injected memory and explicit prompt instructions, and therefore do not by themselves prove causal attribution."
+  ]
+}
