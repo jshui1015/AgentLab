@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentLab · Run report</title><style>
+.al-team {font:13px/1.5 system-ui,sans-serif;color:var(--body-text-color,#17223b);overflow-wrap:anywhere}
+.al-team .al-top,.al-team .al-row,.al-team .al-controls {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.al-team .al-top {font-size:14px;margin:8px 0}
+.al-team .al-row {border-top:1px solid var(--border-color-primary,#e2e8f0);padding:8px 0}
+.al-team .al-focus strong {color:#6554ce;text-decoration:underline;text-underline-offset:4px}
+.al-team .al-node {flex-basis:100%;font-size:12px}
+.al-team small {color:var(--body-text-color-subdued,#52627a);font-size:11px}
+.al-team progress {width:100%;accent-color:#6554ce;height:8px;display:block;margin-bottom:8px}
+.al-team .al-state {display:inline-block;font-size:11px;font-weight:600;border-radius:6px;background:#eef2ff;color:#4338ca;padding:1px 6px}
+.al-team .al-state[data-state="SUCCEEDED"] {color:#166534;background:#dcfce7}
+.al-team .al-state[data-state="FAILED"] {color:#991b1b;background:#fee2e2}
+.al-team .al-controls button {padding:5px 9px;color:#4338ca;border:1px solid #c7d2fe;background:#eef2ff;border-radius:7px;cursor:pointer}
+.al-team .al-controls input {flex:1;min-width:65px;width:70px;accent-color:#6554ce}
+.al-team .al-events {margin-top:8px;max-height:185px;overflow:auto}
+.al-team .al-event {padding:5px 7px;border-left:2px solid #ccd4ec;font-size:12px}
+.al-team .al-event[aria-current="step"] {border-color:#6554ce;background:#eef2ff;color:#312e81}
+.al-team .al-event[aria-current="step"] small {color:#475569}
+.al-team .al-event time {display:inline-block;min-width:52px;font-variant-numeric:tabular-nums}
+
+body{max-width:760px;margin:32px auto;padding:0 20px}.al-team .al-events{max-height:none;overflow:visible}
+</style><main class="al-team"><h1>AgentLab · Run report</h1>
+Run aae93ebe8c354919acea528c3036c14f · 2026-12-18T11:35:17.113806+00:00
+<h2>Delivery <span class="al-state" data-state="EXECUTION_SUCCEEDED">Execution Succeeded</span></h2>
+Workflow <span class="al-state" data-state="SUCCEEDED">Succeeded</span> · Total 57.8 s
+ · Active 57.8 s · Human wait 0.0 s
+ · Request wait (sum) 0.0 s
+<div class="al-row">Structural<span class="al-state" data-state="PASSED">Passed</span></div><div class="al-row">Execution<span class="al-state" data-state="SKIPPED">Skipped</span></div><div class="al-row">Behavioral<span class="al-state" data-state="UNVERIFIED">Unverified</span></div><div class="al-row">Independent Scoring<span class="al-state" data-state="UNVERIFIED">Unverified</span></div><h2>Execution</h2><div class="al-team"><div class="al-top"><strong>Team activity</strong><span>4 / 4 tasks passed</span></div><progress aria-label="Passed tasks" value="4" max="4"></progress><div class="al-row"><strong>chief_editor</strong><small>4 calls · 63,432 tokens</small><small>Coordination</small></div><div class="al-row"><strong>reporter</strong><small>3 calls · 20,824 tokens</small><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> evidence_notes <small>×1</small></div></div><div class="al-row"><strong>editor</strong><small>8 calls · 68,085 tokens</small><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> article_draft <small>×1 · after evidence_notes</small></div><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> social_summary <small>×1 · after evidence_notes</small></div></div><div class="al-row"><strong>fact_checker</strong><small>5 calls · 57,160 tokens</small><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> final_fact_check <small>×1 · after evidence_notes, article_draft, social_summary</small></div></div><div class="al-top"><strong>Timeline</strong></div><div class="al-events"><div class="al-event"><time>+0.0s</time><b>chief_editor</b> · Started  <small></small></div><div class="al-event"><time>+32.0s</time><b>reporter</b> · Working #1 evidence_notes <small></small></div><div class="al-event"><time>+41.6s</time><b>reporter</b> · Attempt finished #1 evidence_notes <small>SUCCEEDED</small></div><div class="al-event"><time>+42.2s</time><b>editor</b> · Working #1 article_draft <small></small></div><div class="al-event"><time>+43.0s</time><b>editor</b> · Working #1 social_summary <small></small></div><div class="al-event"><time>+51.3s</time><b>editor</b> · Attempt finished #1 social_summary <small>SUCCEEDED</small></div><div class="al-event"><time>+52.1s</time><b>editor</b> · Attempt finished #1 article_draft <small>SUCCEEDED</small></div><div class="al-event"><time>+52.9s</time><b>fact_checker</b> · Working #1 final_fact_check <small></small></div><div class="al-event"><time>+56.5s</time><b>fact_checker</b> · Attempt finished #1 final_fact_check <small>SUCCEEDED</small></div><div class="al-event"><time>+57.8s</time><b>chief_editor</b> · Finished  <small>SUCCEEDED</small></div></div></div>
+<p>Only recorded checks and model usage are shown. The report excludes prompts, messages and file contents.</p></main></html>

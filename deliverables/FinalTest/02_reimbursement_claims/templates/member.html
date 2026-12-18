@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member Claims - Student Society Reimbursements</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Student Society Reimbursements</h1>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/member">Member Claims</a>
+    <a href="/treasurer">Treasurer Review</a>
+  </nav>
+</header>
+<main>
+  <h2>Member Claims</h2>
+  <p class="notice">Signed in as <strong>{{member_name}}</strong>{{member_mock}}. Waiting claims: <strong>{{waiting_count}}</strong> of {{max_waiting}} allowed.</p>
+  {{message_block}}
+  <section>
+    <h3>Submit a claim</h3>
+    <form method="post" action="/member/claim">
+      <label>Member
+        <select name="member_id">{{member_options}}</select>
+      </label>
+      <label>Amount (HKD)
+        <input type="number" name="amount" min="1" step="1" required placeholder="e.g. 250">
+      </label>
+      <label>Category
+        <select name="category">{{category_options}}</select>
+      </label>
+      <label>Expense date
+        <input type="date" name="expense_date" required>
+      </label>
+      <label>Short purpose
+        <input type="text" name="purpose" maxlength="120" required placeholder="e.g. Printing posters">
+      </label>
+      <button type="submit">Submit claim</button>
+    </form>
+  </section>
+  <section>
+    <h3>My claims</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Amount</th><th>Category</th><th>Expense date</th><th>Purpose</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+{{claims_rows}}
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

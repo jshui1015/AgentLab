@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Society Reimbursements</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Student Society Reimbursements</h1>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/member">Member Claims</a>
+    <a href="/treasurer">Treasurer Review</a>
+  </nav>
+</header>
+<main>
+  <p class="notice">Semester budget: <strong>HKD {{budget}}</strong>. Each member may have at most <strong>{{max_waiting}}</strong> claims waiting for a decision.</p>
+  <section>
+    <h2>Member Claims</h2>
+    <p>Submit a claim and see the status of your own claims.</p>
+    <p><a class="button" href="/member">Open Member Claims</a></p>
+  </section>
+  <section>
+    <h2>Treasurer Review</h2>
+    <p>Review waiting claims, approve or reject them, mark approved claims as paid, and see the remaining budget.</p>
+    <p><a class="button" href="/treasurer">Open Treasurer Review</a></p>
+  </section>
+  <section>
+    <h2>Mock members (MOCK DATA)</h2>
+    <p class="notice">All seeded members and claims below are clearly labelled mock data for demonstration only.</p>
+    <ul>
+{{member_list}}
+    </ul>
+  </section>
+</main>
+</body>
+</html>

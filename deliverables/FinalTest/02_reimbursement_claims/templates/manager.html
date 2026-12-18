@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treasurer Review - Student Society Reimbursements</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Student Society Reimbursements</h1>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/member">Member Claims</a>
+    <a href="/treasurer">Treasurer Review</a>
+  </nav>
+</header>
+<main>
+  <h2>Treasurer Review</h2>
+  <section class="budget">
+    <h3>Remaining budget</h3>
+    <p>Semester budget: <strong>HKD {{budget}}</strong></p>
+    <p>Approved plus paid: <strong>HKD {{committed}}</strong></p>
+    <p class="remaining">Remaining budget: <strong>HKD {{remaining}}</strong></p>
+    <p>Waiting claims total: HKD {{waiting_total}}</p>
+  </section>
+  {{message_block}}
+  <section>
+    <h3>Waiting claims</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Member</th><th>Amount</th><th>Category</th><th>Expense date</th><th>Purpose</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+{{waiting_rows}}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h3>Approved claims</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Member</th><th>Amount</th><th>Category</th><th>Expense date</th><th>Purpose</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+{{approved_rows}}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h3>Paid claims</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Member</th><th>Amount</th><th>Category</th><th>Expense date</th><th>Purpose</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+{{paid_rows}}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h3>Rejected claims</h3>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Member</th><th>Amount</th><th>Category</th><th>Expense date</th><th>Purpose</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+{{rejected_rows}}
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>
