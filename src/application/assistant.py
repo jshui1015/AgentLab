@@ -125,15 +125,17 @@ def _document_delivery(task):
         request, re.IGNORECASE,
     )
     requested_implementation = re.search(
-        r"\b(?:implement|build|develop|create|write)\b[^.!?\n]{0,55}"
-        r"\b(?:program|application|library|system|algorithm|function|module|utility|code|CLI)\b"
-        r"|(?:实现|开发|编写)[^。！？\n]{0,24}(?:程序|应用|系统|算法|函数|模块|工具)",
+        r"\b(?:implement|build|develop|create|write|deliver)\b[^.!?\n]{0,55}"
+        r"\b(?:program|application|app|software|library|system|algorithm|function|module|utility|code|CLI)\b"
+        r"|\b(?:simple|local|web|standalone)\s+(?:application|app|software)\b"
+        r"|(?:实现|开发|编写|交付)[^。！？\n]{0,24}(?:程序|应用|软件|系统|算法|函数|模块|工具)",
         request, re.IGNORECASE,
     )
     if requested_code or requested_implementation:
         return task
     document_request = re.search(
-        r"\b(?:report|proposal|brief|memo|article|write-up|markdown)\b|(?:报告|提案|方案|文章|说明书)",
+        r"\b(?:report|proposal|brief(?!\s+(?:instructions?|guides?|summary|summaries|descriptions?|notes?|overviews?|explanations?|steps?))|memo|article|write-up|markdown)\b"
+        r"|(?:报告|提案|方案|文章|说明书)",
         request, re.IGNORECASE,
     )
     retained = [
