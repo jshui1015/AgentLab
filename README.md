@@ -40,6 +40,10 @@ The launcher reads the project's `.env`. Use **AgentLab → 配置 DeepSeek** in
 
 Open **Environment** in the sidebar to check model configuration, Docker and both sandbox images. Image downloads require an explicit click. **Applications** lists saved deployments and lets you check, start, stop or restart a selected version.
 
+Open **Test reports** at the top of the page to search FinalTest, Mid_Test, other evaluation notes and completed local runs. Filter by delivery status, preview a report and download its standalone HTML.
+
+To share a conversation, open it in **Recent chats**. Under **Export conversation**, choose **Prepare export** and then **Download conversation ZIP**. The ZIP contains an offline HTML transcript and JSON records. Review both files for sensitive text before sharing. [Report and export details](docs-en/gradio-ui.md#reports-and-conversation-exports).
+
 For a completed chat, open **Team & replay**. Download **Run report** for a standalone HTML summary and timeline. **Verified ZIP** includes that report and the checked outputs when verification and file integrity checks pass. Review the files before sharing them.
 
 ### Command line

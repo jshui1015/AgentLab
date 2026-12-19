@@ -1,1 +1,2 @@
 gradio>=6.26,<7
+markdown-it-py>=3,<5

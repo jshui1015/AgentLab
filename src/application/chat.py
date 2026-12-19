@@ -66,6 +66,17 @@ def _append_event(record, request_id, role, content, kind):
         'created_at':datetime.now(timezone.utc).isoformat()})
 
 
+def history_messages(record):
+    """Project persisted turns consistently for the chat and transcript."""
+    if 'timeline' in record:
+        rejected={t['id'] for t in record.get('turns',[]) if t.get('rejected')}
+        return [dict(m) for m in record['timeline'] if m['request_id'] not in rejected]
+    if 'turns' not in record:return [m.copy() for m in record['messages']]
+    return [message for turn in record['turns'] if not turn.get('rejected') for message in (
+        {'role':'user','content':turn['user']},
+        {'role':'assistant','content':turn['reply'] if turn['reply'] is not None else 'Working on this request…'})]
+
+
 class ChatSession:
     """One conversation. Each completed turn is saved atomically under a lock."""
     def __init__(self, session_id, store, client):
@@ -80,13 +91,7 @@ class ChatSession:
 
     def history(self):
         record=_load(self.store,self.session_id)
-        if 'timeline' in record:
-            rejected={t['id'] for t in record.get('turns',[]) if t.get('rejected')}
-            return [dict(m) for m in record['timeline'] if m['request_id'] not in rejected]
-        if 'turns' not in record:return [m.copy() for m in record['messages']]
-        return [message for turn in record['turns'] if not turn.get('rejected') for message in (
-            {'role':'user','content':turn['user']},
-            {'role':'assistant','content':turn['reply'] if turn['reply'] is not None else 'Working on this request…'})]
+        return history_messages(record)
 
     def acknowledge(self,message_id,run_id):
         with self.store.lease():

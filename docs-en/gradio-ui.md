@@ -12,6 +12,14 @@ python -m src.ui.gradio_app
 
 Open the local address printed at startup. The default is `http://127.0.0.1:7860`. Set `GRADIO_SERVER_PORT` to use another port. The service binds to localhost. Configure HKGAI or DeepSeek via LLM_PROVIDER, and Docker, using the [README](../README.md). See [custom teams](custom-teams.md) for roster import and team-size limits.
 
+## Reports and conversation exports
+
+Open **Test reports** above the chat to browse archived FinalTest reports, Mid_Test summaries, evaluation notes and completed local runs. Filter by collection or delivery status, or search by name, run ID or source file. **Refresh reports** rescans the project. **Download report** saves a static HTML copy without active links or scripts. **Execution only** means the workflow finished without a recorded delivery pass. **Missing** means no report was archived for that task. Summary documents are marked **Reference**.
+
+On the host computer, choose an entry in **Recent chats**, then **Export conversation → Prepare export → Download conversation ZIP**. Open `conversation.html` offline or process `conversation.json`. The export includes saved messages, task receipts and linked approval and clarification records. **Include agent coordination and reviews** adds recorded assignments, task decisions, help exchanges and review feedback across linked runs. Turn it off and prepare a fresh export to omit those records.
+
+Exports are snapshots. Review the text before sharing. Common credentials are masked, but messages can contain personal or business information. Direct messages, unrelated private messages, system prompts, raw tool payloads and attachment files are excluded. AgentLab flags unavailable linked records. An archived report alone cannot restore missing messages. Browsing and exporting do not call the model.
+
 ## Chat, tasks, and workspace
 
 - Start a new chat or select an earlier chat in the scrollable **Recent chats** list. Deleting a chat removes its conversation history. Its task runs and deliverables are retained.

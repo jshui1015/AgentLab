@@ -19,7 +19,7 @@ from src.application.workspace import pending_code, read_preview, workspace_view
 from src.orchestration.activity import ActivityEvent, activity, observe_activity
 from src.orchestration.artifacts import ARTIFACT_SUFFIXES
 from src.ui.live_activity import LiveActivity
-from src.ui import team_panel, local_controls
+from src.ui import team_panel, local_controls, report_center
 
 
 _TASK_STATES = {
@@ -33,7 +33,7 @@ _TASK_STATES = {
     "CANCELLED": ("Cancelled", "neutral"),
 }
 
-_TASK_PANEL_CSS = team_panel.CSS + """
+_TASK_PANEL_CSS = team_panel.CSS + report_center.CSS + """
 .team-members {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 3px;margin-top:5px;}
 .team-member {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
 .team-member b {width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eeeaff;color:#7564ce;font-size:12px;}
@@ -1273,6 +1273,7 @@ def build_app():
 
     with gr.Blocks(title="AgentLab", analytics_enabled=False) as demo:
         gr.HTML('<div class="agentlab-brand" role="heading" aria-level="1">AgentLab</div>', container=False)
+        report_center.add_library(gr)
         with gr.Row(elem_id="agentlab-layout"):
             with gr.Column(scale=1, min_width=220, elem_id="agentlab-sidebar"):
                 new_chat = gr.Button("New chat", variant="primary")
@@ -1337,6 +1338,7 @@ def build_app():
                 upload_button.upload(append_uploads, [upload_button, attachments], attachments, api_visibility="private")
                 attachments.change(lambda files: gr.update(visible=bool(files)), attachments, attachments,
                                   api_visibility="private")
+                report_center.add_transcript(gr, group_state, session_id, history)
             with gr.Column(scale=2, min_width=260, elem_id="agentlab-task-pane"):
                 gr.Markdown("### Current task")
                 activity_log = gr.HTML(value=LiveActivity().render(), container=False, elem_id="task-activity")
