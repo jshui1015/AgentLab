@@ -20,6 +20,19 @@ Open the local address printed at startup. The default is `http://127.0.0.1:7860
 - **Workspace** 中可打开已验收的输出文件夹，或在 Finder 和 Windows 资源管理器中定位所选文件。**Applications** 按任务版本列出保存过的部署，选择后检查当前状态。启动、停止、重启只作用于所选版本。网页地址仅供运行 AgentLab 的这台电脑访问。
 - **Execution details** 区分工作流与交付验收。实际等待时间合并重叠的审批、问答和暂停区间，单项请求等待之和另列，不含普通暂停。
 
+## 历史报告与多 Agent 对话导出
+
+在页面顶部展开 **Test reports**，按集合或验收状态筛选，也可以输入题名、运行 ID 或归档文件名。选择一条记录即可预览，点击 **Download report** 下载离线 HTML。**Refresh reports** 会重新扫描项目。报告覆盖 FinalTest、Mid_Test、其他评估文档以及本机已结束的任务。
+
+- **Verified** 表示有通过交付验收的记录。**Execution only** 表示工作流已执行完成，但没有交付验收通过的记录。
+- **Missing** 表示该题没有归档报告，结果未知。**Reference** 表示汇总资料，具体结论见正文。
+
+在运行 AgentLab 的电脑上，从 **Recent chats** 选中普通聊天或团队群聊，展开聊天区下方的 **Export conversation**，点击 **Prepare export**，再点击 **Download conversation ZIP**。解压后用浏览器打开 `conversation.html`，或读取结构化的 `conversation.json`。
+
+导出包含本机已保存的消息、任务回执、关联运行的审批和澄清问答。默认勾选 **Include agent coordination and reviews**，会加入各轮任务分派、接单或拒绝、求助与回复、返工及审核反馈。取消勾选后重新生成即可省略这部分。任务仍在运行时，导出仅包含当时已保存的记录。关联记录不可读时会有提示。单独的归档报告无法还原原始对话。
+
+导出会遮盖常见凭据，排除私聊、无关定向消息、系统提示、工具原始载荷和附件文件。正文仍可能包含个人或业务信息，请在分享前检查两个文件。浏览和导出无需调用模型。
+
 ## Chat, tasks, and workspace
 
 - Start a new chat or select an earlier chat in the scrollable **Recent chats** list. Deleting a chat removes its conversation history. Its task runs and deliverables are retained.
