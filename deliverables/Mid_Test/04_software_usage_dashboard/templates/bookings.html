@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Bookings - Meeting Room Booking{% endblock %}
+{% block content %}
+<h1>Bookings</h1>
+<p class="lead">All current bookings. Filter by date and/or room, then cancel any booking after confirming.</p>
+
+{% if pending_cancel %}
+<div class="card confirm-card">
+  <h2>Confirm cancellation</h2>
+  <p>Please confirm that you want to cancel this booking. The slot will become free for everyone.</p>
+  <p><strong>Room:</strong> {{ pending_cancel.room }}</p>
+  <p><strong>Date:</strong> {{ pending_cancel.date }}</p>
+  <p><strong>Time:</strong> {{ pending_cancel.start_label }} &ndash; {{ pending_cancel.end_label }}</p>
+  <p><strong>Booked by:</strong> {{ pending_cancel.booker }}</p>
+  <form method="post" action="{{ url_for('cancel', booking_id=pending_cancel.id) }}" class="inline-form">
+    <input type="hidden" name="confirm" value="yes">
+    <button type="submit" class="danger">Yes, cancel this booking</button>
+    <a class="button secondary" href="{{ url_for('bookings') }}">Keep booking</a>
+  </form>
+</div>
+{% endif %}
+
+<form class="inline-form" method="get" action="{{ url_for('bookings') }}">
+  <label for="date">Date</label>
+  <input type="date" id="date" name="date" value="{{ date }}">
+  <label for="room">Room</label>
+  <select id="room" name="room">
+    <option value="">All rooms</option>
+    {% for r in rooms %}
+    <option value="{{ r.name }}" {% if room == r.name %}selected{% endif %}>{{ r.name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  <a class="button secondary" href="{{ url_for('bookings') }}">Clear</a>
+</form>
+
+{% if items %}
+<div class="table-wrap">
+  <table class="bookings-table">
+    <thead>
+      <tr><th>Room</th><th>Date</th><th>Time</th><th>Booked by</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for b in items %}
+      <tr>
+        <td>{{ b.room }}</td>
+        <td>{{ b.date }}</td>
+        <td>{{ b.start_label }} &ndash; {{ b.end_label }}</td>
+        <td>{{ b.booker }}</td>
+        <td><a class="button danger" href="{{ url_for('cancel', booking_id=b.id) }}">Cancel</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">No bookings match this filter. Use <a href="{{ url_for('book') }}">Book a room</a> to create one, or clear the filter to see all bookings.</p>
+{% endif %}
+
+<p><a class="button" href="{{ url_for('book') }}">Book a room</a></p>
+{% endblock %}

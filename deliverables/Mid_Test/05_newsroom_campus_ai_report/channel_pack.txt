@@ -1,0 +1,65 @@
+CHANNEL PACK — HKUST Inaugural AI Literacy Symposium 2026
+Story: HKUST held its inaugural AI Literacy Symposium 2026 on 26 November 2026, drawing 200+ participants and showcasing the first cohort of its new AI Common Core (HAIC) curriculum, including the three-credit course AISC1000.
+Primary source: https://hkust.edu.hk/news/hkust-holds-inaugural-ai-literacy-symposium-2026-drawing-over-200-secondary-school-and
+All versions below cover the same event and the same verified facts. Unconfirmed details (exact venue, time of day, exact attendance figures) are omitted or labelled as unconfirmed in every version.
+
+=====================================================================
+VERSION 1 — CAMPUS WEB / NEWSLETTER ARTICLE (long-form)
+Channel: HKUST campus news site and weekly student/faculty newsletter
+Format: headline + dateline + article body
+=====================================================================
+
+HEADLINE: HKUST's First AI Literacy Symposium Draws 200+ — and Puts a New AI Course in the Spotlight
+
+DATELINE: 8 December 2026 — Hong Kong
+
+HKUST held its inaugural AI Literacy Symposium 2026 on 26 November 2026, drawing more than 200 participants and showcasing the first cohort of the university's new AI Common Core curriculum.
+
+What happened: Organized by HKUST, the symposium brought together faculty, staff and students from HKUST and other tertiary institutions, along with principals, teachers and secondary school students from over 30 local schools. It also marked the first anniversary of the AI Literacy Hub, jointly established by HKUST and Solomon Learning Group. Opening remarks came from Mr. Antony LEUNG, Chairman of Solomon Learning Group; Mr. Tim TSE Bun-luen of the Education Bureau; Prof. Russell Lindsay GRUEN, Associate Provost (Health and Medical Sciences); and Dr. Jac LEUNG, Director of the AI Literacy Hub. Keynotes were given by Prof. YEUNG Sai-kit of the HKUST Von Neumann Institute and Dr. Christine O'DEA of King's College London. A student panel, "Teen Perspectives on AI and Learning," and parallel teacher sessions ran alongside a visit to the Von Neumann Institute AI Laboratory.
+
+The course at the centre of it: A highlight was a project showcase by students from the inaugural cohort of the Human-AI Co-Creation and Data Literacy (HAIC) curriculum. The course AISC1000, "Foundations of AI Literacy: Human-AI Orchestration," is a three-credit undergraduate course launched in the Fall 2026-27 semester, designed to build foundational AI understanding and ethical, responsible human-AI collaboration.
+
+Why it matters: For students, the symposium shows AI moving from research labs into the undergraduate curriculum — AISC1000 is now part of the academic offering, and the first cohort's projects were on public display. For faculty, it underlines HKUST's push to translate frontier AI research into teaching resources. Prof. Gruen framed the stakes plainly: "As AI rapidly reshapes industries and society, cultivating AI literacy grounded in critical thinking and ethical responsibility has become essential to modern education."
+
+Unconfirmed: The exact venue, time of day and duration are unconfirmed, as are exact attendance figures and AISC1000 enrolment details. This report rests on a single directly relevant primary source, the official HKUST newsroom article.
+
+Source: HKUST Newsroom, published 8 December 2026 — https://hkust.edu.hk/news/hkust-holds-inaugural-ai-literacy-symposium-2026-drawing-over-200-secondary-school-and
+
+=====================================================================
+VERSION 2 — SOCIAL MEDIA THREAD (3 posts)
+Channel: HKUST official social media accounts (e.g. Instagram/X/LinkedIn)
+Format: three short posts, each under ~280 characters where possible
+=====================================================================
+
+POST 1/3
+HKUST held its inaugural AI Literacy Symposium 2026 on 26 Nov 2026 — 200+ participants, including students and teachers from over 30 local schools. It also marked the first anniversary of the AI Literacy Hub. 🧵
+
+POST 2/3
+At the heart of it: the first cohort of HKUST's AI Common Core (HAIC) curriculum showed their projects. AISC1000 "Foundations of AI Literacy: Human-AI Orchestration" is a new 3-credit undergrad course launched this Fall 2026-27. 🤖📚
+
+POST 3/3
+Why it matters: AI is moving from the lab into the undergraduate curriculum. Keynotes from the HKUST Von Neumann Institute and King's College London explored what future graduates will need. (Exact venue/attendance figures unconfirmed.)
+Source: https://hkust.edu.hk/news/hkust-holds-inaugural-ai-literacy-symposium-2026-drawing-over-200-secondary-school-and
+
+=====================================================================
+VERSION 3 — CAMPUS-WIDE EMAIL BULLETIN
+Channel: all-student and all-staff email digest
+Format: subject line + short bulletin body
+=====================================================================
+
+SUBJECT: HKUST hosts inaugural AI Literacy Symposium 2026; new AI course AISC1000 in the spotlight
+
+Dear students and colleagues,
+
+On 26 November 2026, HKUST held its inaugural AI Literacy Symposium 2026, drawing more than 200 participants from HKUST, other tertiary institutions and over 30 local schools. The event also marked the first anniversary of the AI Literacy Hub, jointly established by HKUST and Solomon Learning Group.
+
+A highlight was a project showcase by the first cohort of the Human-AI Co-Creation and Data Literacy (HAIC) curriculum. The related course AISC1000, "Foundations of AI Literacy: Human-AI Orchestration," is a three-credit undergraduate course launched in the Fall 2026-27 semester.
+
+Why it matters: the symposium reflects HKUST's effort to bring AI into teaching and learning, not just research. Faculty and students interested in AI literacy, curriculum development or human-AI collaboration are encouraged to learn more.
+
+Please note: the exact venue, time and precise attendance figures are not confirmed in the official announcement.
+
+Read the full announcement: https://hkust.edu.hk/news/hkust-holds-inaugural-ai-literacy-symposium-2026-drawing-over-200-secondary-school-and
+
+Best regards,
+Campus Communications

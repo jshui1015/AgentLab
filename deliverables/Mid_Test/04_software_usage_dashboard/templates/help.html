@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Help - Meeting Room Booking{% endblock %}
+{% block content %}
+<h1>How to use this system</h1>
+<p class="lead">This shared booking system replaces the spreadsheet. Everyone sees the same bookings, and double bookings are blocked automatically.</p>
+
+<section class="card">
+  <h2>1. Check availability</h2>
+  <p>Open <a href="{{ url_for('index') }}">Check availability</a>, pick a date, and press <em>Show availability</em>. Each room shows its 30-minute slots from 08:00 to 18:00. Slots marked <strong>Free</strong> can be booked; slots marked <strong>Booked</strong> show who booked them.</p>
+</section>
+
+<section class="card">
+  <h2>2. Book a room</h2>
+  <p>Go to <a href="{{ url_for('book') }}">Book a room</a>, choose the room, date, start time and end time, and enter your name. The end time must be after the start time. If the slot overlaps an existing booking for that room, the system rejects it with a friendly message and you can pick another slot.</p>
+</section>
+
+<section class="card">
+  <h2>3. Cancel a booking</h2>
+  <p>Open <a href="{{ url_for('bookings') }}">Bookings</a> to see all bookings. You can filter by date and room. Press <em>Cancel</em> next to a booking, then confirm on the next page. Anyone may cancel, and the slot becomes free immediately.</p>
+</section>
+
+<section class="card">
+  <h2>4. Manager Dashboard</h2>
+  <p>Open <a href="{{ url_for('dashboard') }}">Manager Dashboard</a> to review room usage for a date range. Pick a start and end date and press <em>Apply range</em>. The dashboard shows bookings per room, total reserved time, the busiest days and hours, and cancellation counts and rate, so you can spot heavily used and underused rooms.</p>
+</section>
+
+<section class="card">
+  <h2>Good to know</h2>
+  <ul>
+    <li>Slots are fixed 30-minute blocks, from 08:00 to 18:00.</li>
+    <li>No accounts or login are needed &mdash; just enter your name.</li>
+    <li>All bookings live in one server-side database, so the availability view always reflects the current state.</li>
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentLab · Run report</title><style>
+.al-team {font:13px/1.5 system-ui,sans-serif;color:var(--body-text-color,#17223b);overflow-wrap:anywhere}
+.al-team .al-top,.al-team .al-row,.al-team .al-controls {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.al-team .al-top {font-size:14px;margin:8px 0}
+.al-team .al-row {border-top:1px solid var(--border-color-primary,#e2e8f0);padding:8px 0}
+.al-team .al-focus strong {color:#6554ce;text-decoration:underline;text-underline-offset:4px}
+.al-team .al-node {flex-basis:100%;font-size:12px}
+.al-team small {color:var(--body-text-color-subdued,#52627a);font-size:11px}
+.al-team progress {width:100%;accent-color:#6554ce;height:8px;display:block;margin-bottom:8px}
+.al-team .al-state {display:inline-block;font-size:11px;font-weight:600;border-radius:6px;background:#eef2ff;color:#4338ca;padding:1px 6px}
+.al-team .al-state[data-state="SUCCEEDED"] {color:#166534;background:#dcfce7}
+.al-team .al-state[data-state="FAILED"] {color:#991b1b;background:#fee2e2}
+.al-team .al-controls button {padding:5px 9px;color:#4338ca;border:1px solid #c7d2fe;background:#eef2ff;border-radius:7px;cursor:pointer}
+.al-team .al-controls input {flex:1;min-width:65px;width:70px;accent-color:#6554ce}
+.al-team .al-events {margin-top:8px;max-height:185px;overflow:auto}
+.al-team .al-event {padding:5px 7px;border-left:2px solid #ccd4ec;font-size:12px}
+.al-team .al-event[aria-current="step"] {border-color:#6554ce;background:#eef2ff;color:#312e81}
+.al-team .al-event[aria-current="step"] small {color:#475569}
+.al-team .al-event time {display:inline-block;min-width:52px;font-variant-numeric:tabular-nums}
+
+body{max-width:760px;margin:32px auto;padding:0 20px}.al-team .al-events{max-height:none;overflow:visible}
+</style><main class="al-team"><h1>AgentLab · Run report</h1>
+Run 52d22d85ad2842ae83a2a1b40cfee5fc · 2026-12-10T16:17:50.713731+00:00
+<h2>Delivery <span class="al-state" data-state="VERIFICATION_PASSED">Verification Passed</span></h2>
+Workflow <span class="al-state" data-state="SUCCEEDED">Succeeded</span> · Total 3m 31.5s
+ · Active 3m 31.5s · Human wait 0.0 s
+ · Request wait (sum) 0.0 s
+<div class="al-row">Structural<span class="al-state" data-state="PASSED">Passed</span></div><div class="al-row">Execution<span class="al-state" data-state="SKIPPED">Skipped</span></div><div class="al-row">Behavioral<span class="al-state" data-state="PASSED">Passed</span></div><div class="al-row">Independent Scoring<span class="al-state" data-state="UNVERIFIED">Unverified</span></div><h2>Execution</h2><div class="al-team"><div class="al-top"><strong>Team activity</strong><span>4 / 4 tasks passed</span></div><progress aria-label="Passed tasks" value="4" max="4"></progress><div class="al-row"><strong>fund_manager</strong><small>3 calls · 26,518 tokens</small><small>Coordination</small></div><div class="al-row"><strong>research</strong><small>34 calls · 954,243 tokens</small><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> research_evidence <small>×2</small></div><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> deck_build <small>×1 · after research_evidence</small></div></div><div class="al-row"><strong>marketing</strong><small>4 calls · 113,136 tokens</small><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> client_brief <small>×1 · after deck_build, research_evidence</small></div></div><div class="al-row"><strong>risk</strong><small>5 calls · 173,688 tokens</small><div class="al-node"><span class="al-state" data-state="SUCCEEDED">Succeeded</span> risk_review <small>×1 · after research_evidence, deck_build, client_brief</small></div></div><div class="al-top"><strong>Timeline</strong></div><div class="al-events"><div class="al-event"><time>+0.0s</time><b>fund_manager</b> · Started  <small></small></div><div class="al-event"><time>+17.6s</time><b>research</b> · Working #1 research_evidence <small></small></div><div class="al-event"><time>+42.5s</time><b>research</b> · Attempt finished #1 research_evidence <small>FAILED</small></div><div class="al-event"><time>+42.5s</time><b>fund_manager</b> · Revision #1  <small></small></div><div class="al-event"><time>+43.7s</time><b>research</b> · Working #2 research_evidence <small></small></div><div class="al-event"><time>+122.0s</time><b>research</b> · Attempt finished #2 research_evidence <small>SUCCEEDED</small></div><div class="al-event"><time>+123.4s</time><b>research</b> · Working #1 deck_build <small></small></div><div class="al-event"><time>+184.2s</time><b>research</b> · Attempt finished #1 deck_build <small>SUCCEEDED</small></div><div class="al-event"><time>+185.7s</time><b>marketing</b> · Working #1 client_brief <small></small></div><div class="al-event"><time>+200.5s</time><b>marketing</b> · Attempt finished #1 client_brief <small>SUCCEEDED</small></div><div class="al-event"><time>+201.8s</time><b>risk</b> · Working #1 risk_review <small></small></div><div class="al-event"><time>+210.7s</time><b>risk</b> · Attempt finished #1 risk_review <small>SUCCEEDED</small></div><div class="al-event"><time>+211.5s</time><b>fund_manager</b> · Finished  <small>SUCCEEDED</small></div></div></div>
+<p>Only recorded checks and model usage are shown. The report excludes prompts, messages and file contents.</p></main></html>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semiconductor Industry Outlook: End-2026 Perspective</title>
+<style>
+:root{--bg:#0b1220;--panel:#121c30;--ink:#e8eefc;--muted:#9fb0cc;--accent:#4fd1c5;--warn:#f6ad55;--bad:#fc8181;--good:#68d391;--line:#24344f;}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Helvetica,Arial,sans-serif;}
+#deck{position:relative;height:100vh;overflow:hidden;}
+.slide{position:absolute;inset:0;padding:4vh 5vw 12vh;display:none;flex-direction:column;overflow-y:auto;}
+.slide.active{display:flex;}
+h1{font-size:3.2vw;line-height:1.15;margin:0 0 1.2vh;}
+h2{font-size:2.2vw;margin:0 0 1.6vh;color:var(--accent);}
+h3{font-size:1.25vw;margin:1.4vh 0 .6vh;color:var(--warn);text-transform:uppercase;letter-spacing:.06em;}
+p,li{font-size:1.28vw;line-height:1.45;}
+ul{margin:.4vh 0 1vh;padding-left:1.4vw;}
+li{margin:.35vh 0;}
+.sub{color:var(--muted);font-size:1.35vw;}
+.tag{display:inline-block;font-size:.95vw;padding:.25vh .7vw;border:1px solid var(--line);border-radius:999px;color:var(--muted);margin-right:.5vw;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2vw;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1.4vh 1.2vw;}
+.card h3{margin-top:0;}
+.judgment{border-left:5px solid var(--accent);}
+.impl{border-left:5px solid var(--good);}
+.risk{border-left:5px solid var(--bad);}
+.note{font-size:1.02vw;color:var(--muted);}
+.cite{font-size:.95vw;color:var(--accent);vertical-align:super;}
+.banner{background:#3a2a12;border:1px solid var(--warn);color:#ffd9a0;padding:.8vh 1vw;border-radius:8px;font-size:1.1vw;margin-bottom:1.2vh;}
+.title-wrap{margin:auto 0;}
+.title-wrap h1{font-size:4.4vw;}
+.title-wrap .sub{font-size:1.7vw;margin-top:1vh;}
+.meta{margin-top:3vh;color:var(--muted);font-size:1.1vw;}
+#bar{position:fixed;left:0;right:0;bottom:0;height:9vh;display:flex;align-items:center;justify-content:space-between;padding:0 3vw;background:linear-gradient(180deg,rgba(11,18,32,0),rgba(11,18,32,.95));}
+#bar button{font-size:1.15vw;padding:1vh 1.6vw;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;}
+#bar button:hover{border-color:var(--accent);}
+#counter{font-size:1.15vw;color:var(--muted);}
+#progress{position:fixed;top:0;left:0;height:4px;background:var(--accent);width:0;transition:width .2s;}
+table{border-collapse:collapse;width:100%;font-size:1.1vw;}
+th,td{border:1px solid var(--line);padding:.6vh .7vw;text-align:left;vertical-align:top;}
+th{background:#182642;color:var(--accent);}
+.src{font-size:.95vw;line-height:1.35;}
+.src li{margin:.25vh 0;}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide active">
+  <div class="title-wrap">
+    <h1>Semiconductor Industry Outlook</h1>
+    <div class="sub">An end-of-2026 analytical perspective across the full value chain</div>
+    <div class="meta">Prepared for the fund team &middot; Investment professionals, not semiconductor engineers<br>
+    Evidence cut-off: 10 December 2026 &middot; Forward-looking content is labeled as scenario analysis, not forecast fact</div>
+  </div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide">
+  <h2>Agenda</h2>
+  <div class="grid">
+    <div class="card"><h3>Framing</h3><ul>
+      <li>How to read this deck: facts vs. judgments vs. scenarios</li>
+      <li>Industry snapshot: size, growth, cycle position</li>
+      <li>Demand driver: AI and data centers</li>
+    </ul></div>
+    <div class="card"><h3>Value-chain segments</h3><ul>
+      <li>Design / fabless (incl. AI accelerators)</li>
+      <li>Foundry: advanced and mature nodes</li>
+      <li>Memory: HBM and conventional</li>
+      <li>Semiconductor equipment</li>
+      <li>Materials</li>
+      <li>Packaging / assembly / OSAT</li>
+    </ul></div>
+    <div class="card"><h3>Outlook</h3><ul>
+      <li>Scenario analysis: base / bull / bear (labeled as scenarios)</li>
+      <li>Consolidated cross-cutting risks</li>
+    </ul></div>
+    <div class="card"><h3>Reference</h3><ul>
+      <li>Glossary for non-engineers</li>
+      <li>Sources and source limitations</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 3 HOW TO READ -->
+<section class="slide">
+  <h2>How to read this deck</h2>
+  <div class="grid3">
+    <div class="card"><h3>Empirical claims</h3><p>Reported figures from cited sources. Each carries a superscript source number that maps to the Sources slide. Where a source is secondary or an industry association, we say so.</p></div>
+    <div class="card"><h3>Analytical judgments</h3><p>Our interpretation of the evidence: what we think it means for positioning. Clearly marked &ldquo;Judgment&rdquo;. These are opinions, not facts.</p></div>
+    <div class="card"><h3>Scenarios &amp; assumptions</h3><p>Forward-looking paths built on stated assumptions. Labeled &ldquo;Scenario analysis&rdquo;. They are not forecasts and carry no probability claim.</p></div>
+  </div>
+  <p class="note">Evidence gaps are disclosed on the Sources slide. Where the deck lacks a sourced figure (e.g., segment market size, valuation multiples), we label the number as an assumption or omit it rather than present it as fact.</p>
+</section>
+
+<!-- 4 INDUSTRY SNAPSHOT -->
+<section class="slide">
+  <h2>Industry snapshot: a record year, an unusual cycle</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>October 2026 global chip sales were <b>$182.7B</b>, +5.9% MoM and <b>+149.9% YoY</b>; the market grew for a 20th consecutive month.<span class="cite">[1]</span></li>
+        <li>WSTS Autumn 2026 forecast: <b>$1.8T in 2026</b> (+126.6%) and <b>&gt;$2.6T in 2027</b>.<span class="cite">[1]</span></li>
+        <li>2025 sales were a record <b>$791.7B</b> (+25.6%), led by AI hardware; logic was the largest category ($301.9B), memory second ($223.1B).<span class="cite">[2]</span></li>
+        <li>Long-run growth ~13%/yr but with &ldquo;significant if not dramatic cyclical swings&rdquo;.<span class="cite">[2]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment">
+      <h3>Judgment</h3>
+      <p>The industry is in an AI-led up-cycle of extraordinary amplitude. The +149.9% YoY and +126.6% 2026 growth rates are far above the ~13% long-run trend, which tells us the current level embeds a demand shock, not a new normal growth rate. Cyclicality has not been repealed &mdash; it has been amplified.</p>
+      <p class="note">Caveat: SIA/WSTS are industry aggregates from member-reported data; treat as reported, not audited.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 AI DEMAND -->
+<section class="slide">
+  <h2>Demand driver: AI and data centers</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>AI hardware demand drove the 2025 record; logic (incl. AI accelerators/GPUs) was the largest product category at $301.9B.<span class="cite">[2]</span></li>
+        <li>HBM vertically interconnects multiple DRAM dies to raise data-processing speed vs conventional DRAM; surging AI demand and data-center power use drive need for higher bandwidth and efficiency.<span class="cite">[3]</span></li>
+        <li>HBM4 doubles bandwidth (2,048 I/O), improves power efficiency &gt;40%, runs &gt;10 Gbps vs the 8 Gbps JEDEC standard.<span class="cite">[3]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment">
+      <h3>Judgment</h3>
+      <p>AI is a genuine structural demand driver, but it is concentrated: a handful of accelerator designs and hyperscale buyers pull through a large share of leading-edge logic, HBM and advanced packaging. That concentration is the source of both the upside and the fragility.</p>
+      <p class="note">Gap: no independent hyperscaler capex or AI-semiconductor market-size estimate was retrieved; we do not quantify AI spend.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 DESIGN / FABLESS -->
+<section class="slide">
+  <h2>Segment: Design / fabless (incl. AI accelerators)</h2>
+  <p class="note">Fabless = companies that design chips but outsource manufacturing. An accelerator is a chip specialized for AI math.</p>
+  <div class="grid3">
+    <div class="card judgment"><h3>Judgment</h3><p>Fabless design is where AI value concentrates: asset-light, high-margin, and able to capture pricing power when a design becomes the reference platform. But it depends entirely on access to leading-edge foundry and HBM capacity.</p></div>
+    <div class="card impl"><h3>Investment implications</h3><ul><li>Own: design franchises with durable software/ecosystem lock-in and priority access to leading-edge capacity.</li><li>Avoid: undifferentiated design houses competing on price.</li><li>Watch: customer concentration and whether accelerator demand broadens beyond a few buyers.</li></ul></div>
+    <div class="card risk"><h3>Key risks</h3><ul><li>Single-customer / single-foundry dependence.</li><li>Export controls limiting addressable market.<span class="cite">[8]</span></li><li>Design-cycle misses in a fast-moving AI roadmap.</li></ul></div>
+  </div>
+</section>
+
+<!-- 7 FOUNDRY -->
+<section class="slide">
+  <h2>Segment: Foundry &mdash; advanced and mature nodes</h2>
+  <p class="note">Foundry = contract manufacturer that builds other companies' chip designs. A &ldquo;node&rdquo; (e.g., 3nm, 2nm) is a generation of manufacturing technology; smaller = more advanced.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>TSMC holds ~<b>70%</b> of the global foundry market; main supplier to Nvidia, Apple, Broadcom, Qualcomm; its role as a supply-chain bottleneck raises concern a disruption could cause another worldwide chip shortage.<span class="cite">[4]</span></li>
+        <li>TSMC FY2025 revenue NT$3.81T (~US$122.2B); 15.02M 12-inch-equivalent wafers produced.<span class="cite">[4]</span></li>
+        <li>Advanced-node fabrication can take up to ~15 weeks (11&ndash;13 average).<span class="cite">[5]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment"><h3>Judgment</h3><p>Advanced-node foundry is a near-monopoly with pricing power and enormous capital intensity &mdash; the single most important chokepoint in the chain. Mature-node foundry is a different business: more competitive, more exposed to China capacity and consumer/industrial demand, and structurally lower-margin.</p></div>
+  </div>
+  <div class="grid">
+    <div class="card impl"><h3>Investment implications</h3><ul><li>Own: the advanced-node leader and its ecosystem; scarcity justifies a premium.</li><li>Avoid / underweight: commodity mature-node capacity with no specialty differentiation.</li><li>Watch: mature-node utilization and pricing (analytical view &mdash; no sourced 2026 data).</li></ul></div>
+    <div class="card risk"><h3>Key risks</h3><ul><li>Geographic concentration (Taiwan) and geopolitical disruption.<span class="cite">[4]</span></li><li>Capex overbuild at mature nodes.</li><li>Export controls on advanced tools and chips.<span class="cite">[8]</span></li></ul></div>
+  </div>
+</section>
+
+<!-- 8 MEMORY -->
+<section class="slide">
+  <h2>Segment: Memory &mdash; HBM and conventional</h2>
+  <p class="note">DRAM = working memory (fast, volatile). NAND = storage (retains data). HBM = stacked DRAM for AI. Memory is historically the most cyclical part of the industry.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>Memory was the largest, fastest-growing category in the 2017 up-cycle: $124.0B (+61.5%), DRAM +76.8%, NAND +47.5% &mdash; illustrating cycle amplitude.<span class="cite">[6]</span></li>
+        <li>Memory totaled $223.1B in 2025, second after logic.<span class="cite">[2]</span></li>
+        <li>SK hynix is one of the &ldquo;Big Three&rdquo; (with Samsung, Micron); FY2025 revenue ~US$72.5B, operating income ~US$35.2B.<span class="cite">[7]</span></li>
+        <li>HBM4 uses Advanced MR-MUF stacking and a 1bnm process.<span class="cite">[3]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment"><h3>Judgment</h3><p>HBM is the premium, capacity-constrained part of memory and behaves more like a technology product than a commodity; conventional DRAM/NAND remain cyclical commodities. The risk is that HBM capacity additions eventually meet or exceed AI demand, turning a shortage into a glut.</p></div>
+  </div>
+  <div class="grid">
+    <div class="card impl"><h3>Investment implications</h3><ul><li>Own: HBM leaders with qualified AI-accelerator supply relationships.</li><li>Avoid: pure commodity memory exposure at cycle peaks.</li><li>Watch: HBM qualification wins and conventional pricing (no sourced 2026 price series).</li></ul></div>
+    <div class="card risk"><h3>Key risks</h3><ul><li>Classic memory down-cycle in conventional DRAM/NAND.</li><li>HBM oversupply as capacity ramps.</li><li>Three-player oligopoly means sharp share shifts.</li></ul></div>
+  </div>
+</section>
+
+<!-- 9 EQUIPMENT -->
+<section class="slide">
+  <h2>Segment: Semiconductor equipment</h2>
+  <p class="note">Equipment makers sell the machines (lithography, deposition, etch) that fabs use. EUV = extreme-ultraviolet lithography, the only way to pattern the most advanced chips.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>ASML is the world's <b>only</b> commercial maker of EUV lithography machines, required for the most advanced chips; largest supplier to the industry.<span class="cite">[9]</span></li>
+        <li>ASML FY2025 revenue &euro;32.7B, net income &euro;9.61B; ~44,175 employees; ~5,000 direct suppliers; market cap ~US$515B (Nov 2026).<span class="cite">[9]</span></li>
+        <li>Equipment makers named in fab process: ASML, Applied Materials, Tokyo Electron, Lam Research.<span class="cite">[5]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment"><h3>Judgment</h3><p>Equipment is a high-concentration, technology-gated oligopoly with the deepest moats in the chain. It is also the most direct lever of export-control policy, making it a policy-sensitive way to own the capex cycle.</p></div>
+  </div>
+  <div class="grid">
+    <div class="card impl"><h3>Investment implications</h3><ul><li>Own: EUV-gated and process-critical suppliers with pricing power.</li><li>Avoid: undifferentiated toolmakers exposed to mature-node capex.</li><li>Watch: export-control scope and China revenue exposure.<span class="cite">[8]</span></li></ul></div>
+    <div class="card risk"><h3>Key risks</h3><ul><li>Export controls cutting China sales.<span class="cite">[8]</span></li><li>Capex cyclicality &mdash; equipment orders swing harder than chip demand.</li><li>Customer concentration in a few fabs.</li></ul></div>
+  </div>
+</section>
+
+<!-- 10 MATERIALS -->
+<section class="slide">
+  <h2>Segment: Materials</h2>
+  <p class="note">Materials = wafers, high-purity chemicals, photoresists, deposition/etch materials. Small share of cost, but a failure stops the line.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>Fabrication requires wafers (typically pure single-crystal silicon), high-purity source chemicals, thin-film deposition and etching materials, and large amounts of liquid nitrogen.<span class="cite">[5]</span></li>
+        <li>The industry relies on a complex supply chain for wafers, high-purity chemicals and equipment, having progressively outsourced these functions.<span class="cite">[2]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment"><h3>Judgment</h3><p>Materials is a structurally important but under-quantified segment: high switching costs and qualification barriers create durable niches, but the segment is smaller and less visible than equipment. We treat sizing as an assumption, not a sourced fact.</p></div>
+  </div>
+  <div class="grid">
+    <div class="card impl"><h3>Investment implications</h3><ul><li>Own: qualified suppliers of critical, hard-to-substitute materials.</li><li>Avoid: commodity chemical suppliers with no qualification moat.</li><li>Watch: supply disruptions and localization policy.</li></ul></div>
+    <div class="card risk"><h3>Key risks</h3><ul><li>Single-source supply disruptions.</li><li>Demand tied to fab utilization.</li><li>Export controls on specialty materials.<span class="cite">[8]</span></li></ul></div>
+  </div>
+</section>
+
+<!-- 11 PACKAGING / OSAT -->
+<section class="slide">
+  <h2>Segment: Packaging / assembly / OSAT</h2>
+  <p class="note">OSAT = outsourced semiconductor assembly and test. Packaging puts the finished die into a usable chip; advanced packaging stacks dies for AI.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Empirical</h3>
+      <ul>
+        <li>After fabrication, dies are separated (die singulation / wafer dicing) and undergo further assembly and packaging.<span class="cite">[5]</span></li>
+        <li>TSMC offers advanced packaging and testing as a service.<span class="cite">[4]</span></li>
+        <li>HBM is packaging-intensive: multiple DRAM dies stacked and interconnected using Advanced MR-MUF &mdash; advanced packaging is a value-add step, not a commodity.<span class="cite">[3]</span></li>
+      </ul>
+    </div>
+    <div class="card judgment"><h3>Judgment</h3><p>Advanced packaging has shifted from back-end commodity to a performance bottleneck and value driver for AI chips. Traditional OSAT remains competitive and cyclical; the premium sits with advanced-packaging capability.</p></div>
+  </div>
+  <div class="grid">
+    <div class="card impl"><h3>Investment implications</h3><ul><li>Own: advanced-packaging capacity tied to AI accelerators and HBM.</li><li>Avoid: commodity assembly with thin margins.</li><li>Watch: packaging capacity as the next AI bottleneck.</li></ul></div>
+    <div class="card risk"><h3>Key risks</h3><ul><li>Capacity constraints limiting AI shipments.</li><li>Concentration among a few advanced-packaging providers.</li><li>Labor/geographic exposure in assembly.</li></ul></div>
+  </div>
+</section>
+
+<!-- 12 SCENARIOS -->
+<section class="slide">
+  <h2>Scenario analysis &mdash; explicitly not a forecast</h2>
+  <div class="banner">SCENARIO ANALYSIS, NOT FORECAST FACT. The paths below are constructed from stated assumptions. They are not predictions, carry no probability, and are not sourced empirical claims.</div>
+  <table>
+    <tr><th>Scenario</th><th>Core assumption (stated)</th><th>Value-chain implication</th></tr>
+    <tr><td><b>Base</b></td><td>AI demand keeps growing but decelerates from the 2026 surge; conventional memory normalizes; no major geopolitical shock.</td><td>Advanced-node foundry and HBM leaders retain pricing power; mature nodes and commodity memory flatten.</td></tr>
+    <tr><td><b>Bull</b></td><td>AI adoption broadens beyond a few buyers; HBM and advanced packaging stay capacity-constrained; export controls ease.</td><td>Broad upside across design, foundry, memory, equipment and packaging; equipment orders re-accelerate.</td></tr>
+    <tr><td><b>Bear</b></td><td>AI capex pauses; HBM capacity overshoots; conventional memory enters a down-cycle; export controls tighten.</td><td>Memory and equipment hit hardest; concentration risk crystallizes; defensive positioning in critical suppliers.</td></tr>
+  </table>
+  <p class="note">Empirical anchor for the cycle framing: the industry's long-run ~13% growth has historically come with &ldquo;significant if not dramatic cyclical swings&rdquo;.<span class="cite">[2]</span> The 2017 memory up-cycle (+61.5%) shows how violent these swings can be.<span class="cite">[6]</span></p>
+</section>
+
+<!-- 13 RISKS -->
+<section class="slide">
+  <h2>Consolidated cross-cutting risks</h2>
+  <div class="grid">
+    <div class="card risk"><h3>Geopolitics / export controls</h3><p>Nov 2026 U.S. interim final rule on remote access to advanced chips; rescission of the prior AI Diffusion Rule; tightening controls on equipment sales to China.<span class="cite">[8]</span><span class="cite">[9]</span> Policy can reprice whole segments overnight.</p></div>
+    <div class="card risk"><h3>Cyclicality</h3><p>Long-run ~13% growth with &ldquo;significant if not dramatic cyclical swings&rdquo;.<span class="cite">[2]</span> Memory is the most violent (2017: +61.5%).<span class="cite">[6]</span></p></div>
+    <div class="card risk"><h3>Concentration</h3><p>~70% foundry share in one company<span class="cite">[4]</span>; one EUV supplier<span class="cite">[9]</span>; three memory makers<span class="cite">[7]</span>. A single disruption can cascade.</p></div>
+    <div class="card risk"><h3>Capex</h3><p>Capital-heavy balance sheets (TSMC assets NT$7.93T vs revenue NT$3.81T; ASML &euro;50.6B vs &euro;32.7B).<span class="cite">[4]</span><span class="cite">[9]</span> Overbuild at mature nodes is a recurring risk.</p></div>
+    <div class="card risk"><h3>Technology transition</h3><p>Node transitions (3nm 2022, 2nm 2025, 1nm ~2027)<span class="cite">[2]</span> and HBM generations<span class="cite">[3]</span> can strand capacity and reorder market share.</p></div>
+    <div class="card risk"><h3>Data / evidence risk</h3><p>Several segment sizes and 2026 price/valuation figures were not retrievable; conclusions relying on them are labeled as assumptions.</p></div>
+  </div>
+</section>
+
+<!-- 14 GLOSSARY -->
+<section class="slide">
+  <h2>Glossary for non-engineers</h2>
+  <div class="grid">
+    <ul>
+      <li><b>Fabless:</b> designs chips, outsources manufacturing.</li>
+      <li><b>Foundry:</b> builds chips for others.</li>
+      <li><b>Node (nm):</b> a manufacturing generation; smaller = more advanced.</li>
+      <li><b>EUV:</b> extreme-ultraviolet lithography, needed for the most advanced chips.</li>
+      <li><b>DRAM / NAND:</b> working memory / storage.</li>
+      <li><b>HBM:</b> stacked DRAM for AI, high bandwidth.</li>
+    </ul>
+    <ul>
+      <li><b>OSAT:</b> outsourced assembly and test.</li>
+      <li><b>Advanced packaging:</b> stacking/interconnecting dies for performance.</li>
+      <li><b>MR-MUF:</b> a process to protect stacked chips.</li>
+      <li><b>WFE:</b> wafer fab equipment (the machines fabs buy).</li>
+      <li><b>Cyclicality:</b> recurring booms and busts in demand and pricing.</li>
+      <li><b>Export controls:</b> government limits on selling certain chips/tools abroad.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 15 SOURCES -->
+<section class="slide">
+  <h2>Sources and source limitations</h2>
+  <p class="note">All retrieved 10 December 2026. [FETCHED] = page text read; secondary sources flagged. Full evidence log in sources.md.</p>
+  <ol class="src">
+    <li>SIA, &ldquo;Global Semiconductor Sales Increase 5.9% Month-to-Month in October&rdquo; (Dec 4, 2026) &mdash; semiconductors.org/global-semiconductor-sales-increase-5-9-month-to-month-in-october/ [FETCHED; industry aggregate]</li>
+    <li>Wikipedia, &ldquo;Semiconductor industry&rdquo; (secondary; cites SIA; flagged as needing updating) &mdash; en.wikipedia.org/wiki/Semiconductor_industry [FETCHED]</li>
+    <li>SK hynix, &ldquo;SK hynix Completes World&rsquo;s First HBM4 Development&hellip;&rdquo; (Sep 12, 2025) &mdash; news.skhynix.com/sk-hynix-completes-worlds-first-hbm4-development-and-readies-mass-production/ [FETCHED; supplier-sourced]</li>
+    <li>Wikipedia, &ldquo;TSMC&rdquo; (secondary) &mdash; en.wikipedia.org/wiki/TSMC [FETCHED]</li>
+    <li>Wikipedia, &ldquo;Semiconductor device fabrication&rdquo; (secondary) &mdash; en.wikipedia.org/wiki/Semiconductor_device_fabrication [FETCHED]</li>
+    <li>SIA, &ldquo;Annual Semiconductor Sales Increase 21.6 Percent&hellip;&rdquo; (Feb 5, 2018) &mdash; semiconductors.org/annual-semiconductor-sales-increase-21.6-percent-top-400-billion-for-first-time/ [FETCHED; historical]</li>
+    <li>Wikipedia, &ldquo;SK Hynix&rdquo; (secondary) &mdash; en.wikipedia.org/wiki/SK_Hynix [FETCHED]</li>
+    <li>SIA, &ldquo;Statement on New Export Control Rule to Address Remote Access to Advanced Semiconductors&rdquo; (Nov 16, 2026) &mdash; semiconductors.org/sia-statement-on-new-export-control-rule-to-address-remote-access-to-advanced-semiconductors/ [FETCHED; advocacy view]</li>
+    <li>Wikipedia, &ldquo;ASML&rdquo; (secondary) &mdash; en.wikipedia.org/wiki/ASML [FETCHED]</li>
+  </ol>
+  <p class="note"><b>Limitations:</b> SIA/WSTS are member-reported aggregates, not audited. Wikipedia is secondary. SK hynix and SIA statements are commercially/advocacy interested. <b>Evidence gaps (not asserted as fact):</b> AI spend quantification; 2026 conventional memory prices; mature-node pricing/utilization; WFE market size; materials and OSAT market size/shares; exact scope of the Nov 2026 rule; 2026 capex figures; valuation multiples.</p>
+</section>
+
+</div>
+
+<div id="bar">
+  <button id="prev" aria-label="Previous slide">Previous</button>
+  <span id="counter">1 / 15</span>
+  <button id="next" aria-label="Next slide">Next</button>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+  function render(){
+    slides.forEach(function(s, k){ s.classList.toggle('active', k === i); });
+    counter.textContent = (i+1) + ' / ' + slides.length;
+    progress.style.width = ((i+1)/slides.length*100) + '%';
+  }
+  function go(n){ i = Math.max(0, Math.min(slides.length-1, n)); render(); }
+  document.getElementById('next').addEventListener('click', function(){ go(i+1); });
+  document.getElementById('prev').addEventListener('click', function(){ go(i-1); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); go(i+1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(i-1); }
+    else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+    else if(e.key === 'End'){ e.preventDefault(); go(slides.length-1); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Book a room - Meeting Room Booking{% endblock %}
+{% block content %}
+<h1>Book a room</h1>
+<p class="lead">Choose a room, date and a 30-minute slot range. Overlapping bookings for the same room are blocked automatically.</p>
+
+<form class="stack-form" method="post" action="{{ url_for('book') }}">
+  <label for="room">Room</label>
+  <select id="room" name="room" required>
+    {% for r in rooms %}
+    <option value="{{ r.name }}" {% if form.room == r.name %}selected{% endif %}>{{ r.name }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="date">Date</label>
+  <input type="date" id="date" name="date" value="{{ form.date }}" required>
+
+  <label for="start">Start time</label>
+  <select id="start" name="start" required>
+    {% for s in slots[:-1] %}
+    <option value="{{ s.index }}" {% if form.start == s.index|string %}selected{% endif %}>{{ s.label }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="end">End time</label>
+  <select id="end" name="end" required>
+    {% for s in slots[1:] %}
+    <option value="{{ s.index }}" {% if form.end == s.index|string %}selected{% endif %}>{{ s.label }}</option>
+    {% endfor %}
+  </select>
+
+  <label for="name">Your name</label>
+  <input type="text" id="name" name="name" value="{{ form.name }}" placeholder="e.g. Alex Chen" required>
+
+  <button type="submit">Confirm booking</button>
+</form>
+
+<p class="muted">Not sure what is free? <a href="{{ url_for('index') }}">Check availability</a> first.</p>
+{% endblock %}

@@ -1,0 +1,114 @@
+:root {
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --ink: #1f2937;
+  --muted: #6b7280;
+  --accent: #2563eb;
+  --accent-dark: #1d4ed8;
+  --danger: #dc2626;
+  --free: #dcfce7;
+  --free-ink: #166534;
+  --booked: #fee2e2;
+  --booked-ink: #991b1b;
+  --border: #e5e7eb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+
+.nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.nav a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.nav a:hover { text-decoration: underline; }
+
+.container { max-width: 1000px; margin: 0 auto; padding: 1.25rem; }
+
+h1 { font-size: 1.6rem; margin: 0.25rem 0 0.5rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+.lead { color: var(--muted); margin-top: 0; }
+.muted { color: var(--muted); }
+
+.flash-area { margin-bottom: 1rem; }
+.flash { padding: 0.7rem 0.9rem; border-radius: 8px; margin: 0 0 0.5rem; }
+.flash-success { background: var(--free); color: var(--free-ink); border: 1px solid #86efac; }
+.flash-error { background: var(--booked); color: var(--booked-ink); border: 1px solid #fca5a5; }
+
+.inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; margin: 1rem 0; }
+.stack-form { display: flex; flex-direction: column; gap: 0.4rem; max-width: 420px; margin: 1rem 0; }
+
+label { font-weight: 600; font-size: 0.9rem; }
+input, select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+button, .button {
+  display: inline-block;
+  padding: 0.55rem 0.95rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .button:hover { background: var(--accent-dark); }
+.button.secondary { background: #e5e7eb; color: var(--ink); }
+.button.danger, button.danger { background: var(--danger); }
+
+.availability { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.room-card, .card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.slot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.slot { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.55rem; border-radius: 6px; font-size: 0.9rem; }
+.slot.free { background: var(--free); color: var(--free-ink); }
+.slot.booked { background: var(--booked); color: var(--booked-ink); }
+.slot-time { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.bookings-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.bookings-table th, .bookings-table td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+.bookings-table th { background: #f9fafb; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+
+.site-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1.5rem 1rem; }
+
+@media (max-width: 640px) {
+  .site-header { flex-direction: column; align-items: flex-start; }
+  .container { padding: 0.9rem; }
+  h1 { font-size: 1.35rem; }
+  .inline-form { flex-direction: column; align-items: stretch; }
+  .inline-form input, .inline-form select, .inline-form button, .inline-form .button { width: 100%; }
+  .availability { grid-template-columns: 1fr; }
+  .bookings-table { min-width: 0; }
+}

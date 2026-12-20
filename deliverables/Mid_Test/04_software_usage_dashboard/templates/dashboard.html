@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Manager Dashboard - Meeting Room Booking{% endblock %}
+{% block content %}
+<h1>Manager Dashboard</h1>
+<p class="lead">Select a date range to see how often each room is booked, the total time reserved, the busiest days and times, and how often bookings are cancelled. The range is inclusive of both the start and end dates and is based on the booking date.</p>
+
+<form class="inline-form" id="dashboard-form" method="get" action="{{ url_for('dashboard') }}">
+  <label for="dash-start">Start date</label>
+  <input type="date" id="dash-start" name="start" value="{{ start }}" required>
+  <label for="dash-end">End date</label>
+  <input type="date" id="dash-end" name="end" value="{{ end }}" required>
+  <button type="submit">Apply range</button>
+</form>
+
+{% if error %}
+<div class="flash flash-error" role="alert">{{ error }}</div>
+{% endif %}
+
+<p class="muted">Showing metrics for <strong>{{ start }}</strong> to <strong>{{ end }}</strong> (inclusive).</p>
+
+<div class="summary-cards">
+  <div class="card kpi">
+    <h2>Total bookings</h2>
+    <p class="kpi-value" id="summary-total-bookings">{{ metrics.total_bookings }}</p>
+    <p class="muted">Active bookings in range</p>
+  </div>
+  <div class="card kpi">
+    <h2>Total reserved time</h2>
+    <p class="kpi-value" id="summary-total-minutes">{{ metrics.total_minutes }}</p>
+    <p class="muted">Minutes ({{ metrics.total_hours }} hours)</p>
+  </div>
+  <div class="card kpi">
+    <h2>Cancellations</h2>
+    <p class="kpi-value" id="summary-cancellations">{{ metrics.total_cancelled }}</p>
+    <p class="muted">Cancelled bookings in range</p>
+  </div>
+  <div class="card kpi">
+    <h2>Cancellation rate</h2>
+    <p class="kpi-value" id="summary-cancellation-rate">{{ metrics.cancel_rate }}%</p>
+    <p class="muted">Cancelled / total bookings</p>
+  </div>
+</div>
+
+{% if metrics.is_empty %}
+<div class="card zero-state" id="dashboard-empty">
+  <h2>No bookings in this range</h2>
+  <p>There are no bookings or cancellations between {{ start }} and {{ end }}. Try widening the date range or <a href="{{ url_for('book') }}">book a room</a>.</p>
+</div>
+{% else %}
+<div class="summary-cards">
+  <div class="card" id="summary-most-used">
+    <h2>Most used room</h2>
+    <p class="kpi-value">{{ metrics.most_used.name }}</p>
+    <p class="muted">{{ metrics.most_used.count }} bookings, {{ metrics.most_used.minutes }} minutes</p>
+  </div>
+  <div class="card" id="summary-least-used">
+    <h2>Least used room</h2>
+    <p class="kpi-value">{{ metrics.least_used.name }}</p>
+    <p class="muted">{{ metrics.least_used.count }} bookings, {{ metrics.least_used.minutes }} minutes</p>
+  </div>
+  <div class="card" id="summary-busiest-day">
+    <h2>Busiest day of week</h2>
+    <p class="kpi-value">{% if metrics.busiest_weekday %}{{ metrics.busiest_weekday.name }}{% else %}&mdash;{% endif %}</p>
+    <p class="muted">{% if metrics.busiest_weekday %}{{ metrics.busiest_weekday.count }} bookings{% else %}No data{% endif %}</p>
+  </div>
+  <div class="card" id="summary-busiest-hour">
+    <h2>Busiest hour</h2>
+    <p class="kpi-value">{% if metrics.busiest_hour %}{{ metrics.busiest_hour.label }}{% else %}&mdash;{% endif %}</p>
+    <p class="muted">{% if metrics.busiest_hour %}{{ metrics.busiest_hour.count }} bookings{% else %}No data{% endif %}</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Bookings per room</h2>
+  <div class="chart" id="chart-rooms">
+    {% set max_count = metrics.rooms | map(attribute='count') | max %}
+    {% for r in metrics.rooms %}
+    <div class="bar-row">
+      <span class="bar-label">{{ r.name }}</span>
+      <span class="bar-track">
+        <span class="bar-fill" style="width: {{ (r.count / max_count * 100) if max_count else 0 }}%"></span>
+      </span>
+      <span class="bar-value">{{ r.count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Total reserved time per room (minutes)</h2>
+  <div class="chart" id="chart-room-time">
+    {% set max_minutes = metrics.rooms | map(attribute='minutes') | max %}
+    {% for r in metrics.rooms %}
+    <div class="bar-row">
+      <span class="bar-label">{{ r.name }}</span>
+      <span class="bar-track">
+        <span class="bar-fill alt" style="width: {{ (r.minutes / max_minutes * 100) if max_minutes else 0 }}%"></span>
+      </span>
+      <span class="bar-value">{{ r.minutes }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Busiest days of week</h2>
+  <div class="chart" id="chart-weekdays">
+    {% set max_wd = metrics.weekday_counts | map(attribute='count') | max %}
+    {% for d in metrics.weekday_counts %}
+    <div class="bar-row">
+      <span class="bar-label">{{ d.name }}</span>
+      <span class="bar-track">
+        <span class="bar-fill" style="width: {{ (d.count / max_wd * 100) if max_wd else 0 }}%"></span>
+      </span>
+      <span class="bar-value">{{ d.count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Busiest hours</h2>
+  <div class="chart" id="chart-hours">
+    {% set max_hr = metrics.hour_counts | map(attribute='count') | max %}
+    {% for h in metrics.hour_counts %}
+    <div class="bar-row">
+      <span class="bar-label">{{ h.label }}</span>
+      <span class="bar-track">
+        <span class="bar-fill alt" style="width: {{ (h.count / max_hr * 100) if max_hr else 0 }}%"></span>
+      </span>
+      <span class="bar-value">{{ h.count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>Per-room detail</h2>
+  <div class="table-wrap">
+    <table class="bookings-table" id="room-detail-table">
+      <thead>
+        <tr><th>Room</th><th>Bookings</th><th>Reserved minutes</th><th>Cancellations</th></tr>
+      </thead>
+      <tbody>
+        {% for r in metrics.rooms %}
+        <tr>
+          <td>{{ r.name }}</td>
+          <td>{{ r.count }}</td>
+          <td>{{ r.minutes }}</td>
+          <td>{{ r.cancelled }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Check availability - Meeting Room Booking{% endblock %}
+{% block content %}
+<h1>Check availability</h1>
+<p class="lead">Pick a date to see each room's booked and free 30-minute slots. Slots run from 08:00 to 18:00.</p>
+
+<form class="inline-form" method="get" action="{{ url_for('index') }}">
+  <label for="date">Date</label>
+  <input type="date" id="date" name="date" value="{{ date }}" required>
+  <button type="submit">Show availability</button>
+</form>
+
+<p class="muted">Showing availability for <strong>{{ date }}</strong>.</p>
+
+<div class="availability">
+  {% for row in grid %}
+  <section class="room-card">
+    <h2>{{ row.room.name }}</h2>
+    <ul class="slot-list">
+      {% for cell in row.cells %}
+      <li class="slot {% if cell.booker %}booked{% else %}free{% endif %}">
+        <span class="slot-time">{{ cell.label }}</span>
+        <span class="slot-state">{% if cell.booker %}Booked &mdash; {{ cell.booker }}{% else %}Free{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+
+<p><a class="button" href="{{ url_for('book') }}">Book a room</a></p>
+{% endblock %}
