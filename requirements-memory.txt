@@ -1,0 +1,2 @@
+# Optional local E5 vector reranking. Core memory works with the standard library.
+sentence-transformers>=5,<7

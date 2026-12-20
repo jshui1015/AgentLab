@@ -152,6 +152,8 @@ Custom team roles retain their own identity, instructions, and tool permissions.
 
 ## Agent memory
 
+For reviewed document conventions and optional offline multilingual E5 retrieval, see the [memory configuration and test guide](docs/memory-hybrid.md).
+
 - Natural-language tasks launched from CLI or Gradio chat enable memory by default. Each Agent retrieves relevant experience by its ID and execution role, then saves outcomes and verification feedback for future tasks. Ordinary questions use the conversation context.
 - Saved task JSON can set `"memory_mode": "on"` or `"memory_mode": "off"`. Open **Memory Lab** in Gradio to compare both modes with isolated databases or replay a saved experiment. See [memory implementation](docs-en/role3-memory.md) and [test results](docs-en/test-results-summary.md).
 

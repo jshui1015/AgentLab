@@ -9,11 +9,13 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 
+from . import conventions, embedding
+
 
 OUTCOMES = {"SUCCEEDED", "FAILED", "CANCELLED", "INVALIDATED"}
 SCOPES = {"final", "local", "local_or_failed", "unverified"}
 FIELDS = {"task_id", "subtask_id", "attempt", "role", "outcome", "validation_scope",
-          "summary", "feedback_summary", "topics", "applicability", "idempotency_key"}
+          "summary", "feedback_summary", "topics", "applicability", "idempotency_key", "convention", "procedure"}
 STOP_WORDS = {"a", "an", "the", "and", "or", "to", "of", "in", "for", "is", "on",
               "with", "task", "tasks", "agent", "agents", "please", "use", "using",
               "this", "that", "from", "should", "must"}
@@ -73,6 +75,20 @@ def _normalize(actor_id, experience):
                   summary=_text(experience.get("summary"), "summary", 1200, required=True),
                   feedback_summary=_text(experience.get("feedback_summary", ""), "feedback_summary", 400),
                   applicability=_text(experience.get("applicability", ""), "applicability", 200))
+    if "procedure" in experience:
+        steps = experience["procedure"]
+        if (outcome != "SUCCEEDED" or scope != "final" or not conventions.valid_steps(steps)):
+            raise ValueError("Invalid procedure")
+        record["procedure"] = steps
+    if "convention" in experience:
+        c = experience["convention"]
+        if (outcome != "SUCCEEDED" or scope != "final" or not isinstance(c, dict)
+                or set(c) != {"output", "rules"} or not conventions.valid(c["rules"])):
+            raise ValueError("Invalid output convention")
+        record["convention"] = {"output": _text(c["output"], "output", 240, required=True),
+                                "rules": {k: _text(v, k, 96) for k, v in c["rules"].items()}}
+        if not conventions.valid(record["convention"]["rules"]):
+            raise ValueError("Redacted convention")
     return record
 
 
@@ -220,7 +236,8 @@ class MemoryStore:
                     (mid, succ_inc, fail_inc, now))
         return len(unique_ids)
 
-    def retrieve_memory(self, actor_id, role, query, limit=3, *, deduplicate=False, include_shared_role=False):
+    def retrieve_memory(self, actor_id, role, query, limit=3, *, deduplicate=False, include_shared_role=False,
+                        convention_request=None):
         _identity(actor_id, "actor_id")
         _identity(role, "role")
         if not isinstance(query, str) or not query.strip() or len(query) > 10000:
@@ -307,11 +324,21 @@ class MemoryStore:
             cross = 0.75 * sum(_idf(t) for t in (expanded_tokens & field_toks)) if expanded_tokens else 0.0
             return exact + cross
 
+        # Use only actor/role/validation-filtered, non-archived records.
+        passages = {row["id"]: rec["summary"] for row, rec, *_ in parsed_rows}
+        passages.update({row["id"]: row["summary"] for row in semantic_rows})
+        dense = embedding.similarities(query, passages)
+
+        def vector_score(mid):
+            # E5 cosines cluster near 1. Scale only above-threshold hits.
+            return (dense[mid] - embedding.MIN_SIMILARITY) / (1 - embedding.MIN_SIMILARITY) if mid in dense else 0
+
         semantic_hits = []
         for srow in semantic_rows:
             s_topic_toks = _tokens(srow["topic"])
             s_summary_toks = _tokens(srow["summary"])
             s_score = 3.0 * _field_score(s_topic_toks) + 2.0 * _field_score(s_summary_toks)
+            s_score += 4 * vector_score(srow["id"])
             if not s_score:
                 continue
             is_shared_sem = srow["actor_id"] != actor_id
@@ -337,12 +364,12 @@ class MemoryStore:
         selected_semantic = semantic_hits[:sem_cap]
 
         found = []
+        convention_hits = []
+        request, output = convention_request or ("", None)
         for row, record, is_shared, topic_toks, summary_toks, extra_toks in parsed_rows:
             topic_score = _field_score(topic_toks)
             summary_score = _field_score(summary_toks)
             extra_score = _field_score(extra_toks)
-            if not (topic_score or summary_score or extra_score):
-                continue
             length_norm = 1.0 / (1.0 + 0.15 * max(0.0, (len(summary_toks) - avg_len) / avg_len))
             raw_score = (
                 3.0 * topic_score
@@ -353,6 +380,12 @@ class MemoryStore:
             # fraction of query terms via ubiquitous low-IDF tokens.
             exact_query_hits = len(query_tokens & (topic_toks | summary_toks | extra_toks))
             if doc_count >= 4 and len(query_tokens) >= 3 and exact_query_hits <= 1 and raw_score < 0.8:
+                raw_score = 0
+            convention = record.get("convention")
+            matches = (output and not is_shared and convention and convention["output"] == output
+                       and record["outcome"] == "SUCCEEDED" and record["validation_scope"] == "final")
+            cosine = vector_score(row["id"])
+            if not (raw_score or cosine or matches):
                 continue
             recency = 1.0
             try:
@@ -383,20 +416,41 @@ class MemoryStore:
             }
             if is_shared:
                 item["shared"] = True
-            found.append(item)
+            if not is_shared and record.get("procedure"):
+                item["procedure"] = record["procedure"]
+            if matches:
+                convention_hits.append((item, convention["rules"]))
+            if raw_score or cosine:
+                item["_vector"] = cosine
+                item["_weight"] = recency * utility * ownership_factor
+                found.append(item)
         filtered = []
         if found:
+            if dense:
+                # Fuse before lexical pruning, so a semantic-only match can enter the shortlist.
+                peak = max(item["_raw_score"] for item in found) or 1.0
+                for item in found:
+                    item["_raw_score"] = 0.55 * item["_raw_score"] / peak + 0.45 * item["_vector"]
+                    item["score"] = round(item["_raw_score"] * item["_weight"], 6)
             best_raw = max(item["_raw_score"] for item in found)
             for item in found:
                 if item["_raw_score"] < 0.45 * best_raw:
                     continue
-                cleaned = {k: v for k, v in item.items() if k != "_raw_score"}
+                cleaned = {k: v for k, v in item.items() if not k.startswith("_")}
                 filtered.append(cleaned)
         def _rank(item):
             tier = 2 if (item["outcome"] == "SUCCEEDED" and item["validation_scope"] == "final") else (
                 1 if item["outcome"] == "SUCCEEDED" else (-1 if item["outcome"] == "INVALIDATED" else 0))
             return (tier, item["score"], item["created_at"], item["id"])
         ordered = selected_semantic + sorted(filtered, key=_rank, reverse=True)
+        if convention_hits:
+            # Only one version, from this actor. Do not mix conflicting historical rules.
+            source, rules = max(convention_hits, key=lambda hit: (hit[0]["created_at"], hit[0]["id"]))
+            rules = conventions.applicable(rules, request)
+            if rules:
+                preferred = {k: v for k, v in source.items() if not k.startswith("_")}
+                preferred.update(conventions=rules, summary=conventions.describe(rules))
+                ordered = [preferred] + [hit for hit in ordered if hit["id"] != source["id"]]
         if not deduplicate:
             return ordered[:limit]
         unique = []
